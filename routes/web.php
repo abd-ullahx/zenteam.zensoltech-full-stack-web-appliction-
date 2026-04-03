@@ -6,8 +6,12 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\VerificationController;
 
 // Authentication Routes
+Route::middleware('throttle:5,1')->group(function () {
+    Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
+    Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
+});
+
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
@@ -79,6 +83,7 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
         Route::get('/calendar', [App\Http\Controllers\Employee\TaskController::class, 'calendar'])->name('calendar');
         Route::get('/performance', [App\Http\Controllers\Employee\TaskController::class, 'performance'])->name('performance');
         Route::get('/export', [App\Http\Controllers\Employee\TaskController::class, 'exportTasks'])->name('export');
+        Route::post('/{task}/update-progress', [App\Http\Controllers\Employee\TaskController::class, 'updateProgress'])->name('update-progress');
     });
     
     Route::prefix('leave')->name('leave.')->group(function () {

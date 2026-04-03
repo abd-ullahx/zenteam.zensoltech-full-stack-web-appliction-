@@ -29,21 +29,21 @@
                 <div class="col-md-4">
                     <div class="card border-0 rounded-4 p-3" style="background: #DBEAFE;">
                         <small class="d-block mb-1" style="color: #2563EB;">Total Updates</small>
-                        <h3 class="fw-bold mb-0" style="color: #2563EB;">3</h3>
+                        <h3 class="fw-bold mb-0" style="color: #2563EB;">{{ $dailyUpdateStats['total_updates'] }}</h3>
                         <small class="text-secondary">Last 30 days</small>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card border-0 rounded-4 p-3" style="background: #F3E8FF;">
                         <small class="d-block mb-1" style="color: #7C3AED;">Total Hours</small>
-                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">23.5</h3>
+                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $dailyUpdateStats['total_hours'] }}</h3>
                         <small class="text-secondary">Hours logged</small>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card border-0 rounded-4 p-3" style="background: #D1FAE5;">
                         <small class="d-block mb-1" style="color: #059669;">Avg Hours/Day</small>
-                        <h3 class="fw-bold mb-0" style="color: #059669;">7.8</h3>
+                        <h3 class="fw-bold mb-0" style="color: #059669;">{{ $dailyUpdateStats['avg_hours_per_day'] }}</h3>
                         <small class="text-secondary">Average productivity</small>
                     </div>
                 </div>

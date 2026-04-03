@@ -24,32 +24,32 @@
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #F3E8FF;">
                         <small class="text-purple d-block mb-1" style="color: #7C3AED;">Total Projects</small>
-                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">4</h3>
+                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $projectStats['total'] }}</h3>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #DBEAFE;">
                         <small class="d-block mb-1" style="color: #2563EB;">Active</small>
-                        <h3 class="fw-bold mb-0" style="color: #2563EB;">3</h3>
+                        <h3 class="fw-bold mb-0" style="color: #2563EB;">{{ $projectStats['active'] }}</h3>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #D1FAE5;">
                         <small class="d-block mb-1" style="color: #059669;">Completed</small>
-                        <h3 class="fw-bold mb-0" style="color: #059669;">1</h3>
+                        <h3 class="fw-bold mb-0" style="color: #059669;">{{ $projectStats['completed'] }}</h3>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #FFEDD5;">
                         <small class="d-block mb-1" style="color: #EA580C;">Avg Progress</small>
-                        <h3 class="fw-bold mb-0" style="color: #EA580C;">70%</h3>
+                        <h3 class="fw-bold mb-0" style="color: #EA580C;">{{ $projectStats['avg_progress'] }}%</h3>
                     </div>
                 </div>
             </div>
 
             <!-- Project Cards -->
             <div class="row g-3">
-                <!-- Project 1 -->
+                @forelse($projects as $project)
                 <div class="col-12">
                     <div class="card border-0 rounded-4 p-3 project-card">
                         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
@@ -58,132 +58,38 @@
                                     <i class="fas fa-folder text-primary"></i>
                                 </div>
                                 <div>
-                                    <h5 class="fw-semibold mb-0">Government Portal Redesign</h5>
+                                    <h5 class="fw-semibold mb-0">{{ $project->title }}</h5>
                                 </div>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">Active</span>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #FEE2E2; color: #DC2626; font-size: 0.7rem;">High</span>
+                                <span class="badge rounded-pill px-2 py-1" style="background: {{ $project->status === 'completed' ? '#D1FAE5' : ($project->status === 'in_progress' || $project->status === 'active' ? '#DBEAFE' : '#FEF3C7') }}; color: {{ $project->status === 'completed' ? '#059669' : ($project->status === 'in_progress' || $project->status === 'active' ? '#2563EB' : '#D97706') }}; font-size: 0.7rem;">{{ ucfirst(str_replace('_', ' ', $project->status)) }}</span>
+                                <span class="badge rounded-pill px-2 py-1" style="background: {{ $project->priority === 'high' ? '#FEE2E2' : ($project->priority === 'medium' ? '#FEF3C7' : '#DBEAFE') }}; color: {{ $project->priority === 'high' ? '#DC2626' : ($project->priority === 'medium' ? '#D97706' : '#2563EB') }}; font-size: 0.7rem;">{{ ucfirst($project->priority ?? 'Medium') }}</span>
                             </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#projectUpdatesModal">
+                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#projectUpdatesModal{{ $project->id }}">
                                 <i class="far fa-comment-alt me-1"></i> View Updates
                             </button>
                         </div>
-                        <p class="text-secondary small mb-2">Complete redesign of the government employee portal with modern UI/UX, improved navigation, and enhanced security features.</p>
+                        <p class="text-secondary small mb-2">{{ $project->description }}</p>
                         <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Sarah Johnson - Project Manager</span>
-                            <span><i class="far fa-calendar me-1"></i> End: May 30, 2026</span>
-                            <span><i class="fas fa-users me-1"></i> 4 members</span>
-                            <span><i class="far fa-comment me-1"></i> 3 updates</span>
+                            <span><i class="fas fa-user me-1"></i> {{ $project->createdBy?->name ?? 'Unknown' }} - Project Manager</span>
+                            <span><i class="far fa-calendar me-1"></i> End: {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('M d, Y') : 'No deadline' }}</span>
+                            <span><i class="fas fa-users me-1"></i> {{ $project->teamMembers->count() }} members</span>
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <div class="progress flex-grow-1" style="height: 8px;">
-                                <div class="progress-bar" role="progressbar" style="width: 65%; background: #2563EB;"></div>
+                                <div class="progress-bar" role="progressbar" style="width: {{ $project->progress }}%; background: {{ $project->progress == 100 ? '#10B981' : '#2563EB' }};"></div>
                             </div>
-                            <small class="fw-medium" style="color: #2563EB;">65%</small>
+                            <small class="fw-medium" style="color: {{ $project->progress == 100 ? '#10B981' : '#2563EB' }};">{{ $project->progress }}%</small>
                         </div>
                     </div>
                 </div>
-
-                <!-- Project 2 -->
+                @empty
                 <div class="col-12">
-                    <div class="card border-0 rounded-4 p-3 project-card">
-                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #EEF2FF;">
-                                    <i class="fas fa-folder text-primary"></i>
-                                </div>
-                                <div>
-                                    <h5 class="fw-semibold mb-0">Employee Attendance System</h5>
-                                </div>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">Active</span>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #FEF3C7; color: #D97706; font-size: 0.7rem;">Medium</span>
-                            </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#projectUpdatesModal">
-                                <i class="far fa-comment-alt me-1"></i> View Updates
-                            </button>
-                        </div>
-                        <p class="text-secondary small mb-2">Develop an automated attendance tracking system with biometric integration, manual attendance requests, and comprehensive reporting.</p>
-                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Michael Chen - Project Manager</span>
-                            <span><i class="far fa-calendar me-1"></i> End: Apr 15, 2026</span>
-                            <span><i class="fas fa-users me-1"></i> 3 members</span>
-                            <span><i class="far fa-comment me-1"></i> 2 updates</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-grow-1" style="height: 8px;">
-                                <div class="progress-bar" role="progressbar" style="width: 80%; background: #2563EB;"></div>
-                            </div>
-                            <small class="fw-medium" style="color: #2563EB;">80%</small>
-                        </div>
+                    <div class="card border-0 rounded-4 p-4 text-center">
+                        <i class="fas fa-folder-open text-secondary mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-secondary">No Projects Assigned</h5>
+                        <p class="text-muted mb-0">You are not assigned to any projects yet. Check back later or contact your manager.</p>
                     </div>
                 </div>
-
-                <!-- Project 3 -->
-                <div class="col-12">
-                    <div class="card border-0 rounded-4 p-3 project-card">
-                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #EEF2FF;">
-                                    <i class="fas fa-folder text-primary"></i>
-                                </div>
-                                <div>
-                                    <h5 class="fw-semibold mb-0">Leave Management System Upgrade</h5>
-                                </div>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">Active</span>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #FEF3C7; color: #D97706; font-size: 0.7rem;">Medium</span>
-                            </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#projectUpdatesModal">
-                                <i class="far fa-comment-alt me-1"></i> View Updates
-                            </button>
-                        </div>
-                        <p class="text-secondary small mb-2">Upgrade the existing leave management system with automated approval workflows, calendar integration, and mobile notifications.</p>
-                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Robert Williams - Project Manager</span>
-                            <span><i class="far fa-calendar me-1"></i> End: Jun 30, 2026</span>
-                            <span><i class="fas fa-users me-1"></i> 3 members</span>
-                            <span><i class="far fa-comment me-1"></i> 1 update</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-grow-1" style="height: 8px;">
-                                <div class="progress-bar" role="progressbar" style="width: 35%; background: #F59E0B;"></div>
-                            </div>
-                            <small class="fw-medium" style="color: #F59E0B;">35%</small>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Project 4 -->
-                <div class="col-12">
-                    <div class="card border-0 rounded-4 p-3 project-card">
-                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #ECFDF5;">
-                                    <i class="fas fa-folder text-success"></i>
-                                </div>
-                                <div>
-                                    <h5 class="fw-semibold mb-0">HR Analytics Dashboard</h5>
-                                </div>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #D1FAE5; color: #059669; font-size: 0.7rem;">Completed</span>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">Low</span>
-                            </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#projectUpdatesModal">
-                                <i class="far fa-comment-alt me-1"></i> View Updates
-                            </button>
-                        </div>
-                        <p class="text-secondary small mb-2">Create a comprehensive analytics dashboard for HR metrics including employee performance, attendance patterns, and leave trends.</p>
-                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Sarah Johnson - Project Manager</span>
-                            <span><i class="far fa-calendar me-1"></i> End: Mar 20, 2026</span>
-                            <span><i class="fas fa-users me-1"></i> 2 members</span>
-                            <span><i class="far fa-comment me-1"></i> 1 update</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-grow-1" style="height: 8px;">
-                                <div class="progress-bar" role="progressbar" style="width: 100%; background: #10B981;"></div>
-                            </div>
-                            <small class="fw-medium" style="color: #10B981;">100%</small>
-                        </div>
-                    </div>
-                </div>
+                @endforelse
             </div>
         </div>
     </main>

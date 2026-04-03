@@ -24,32 +24,32 @@
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #F3E8FF;">
                         <small class="d-block mb-1" style="color: #7C3AED;">Total Tasks</small>
-                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">5</h3>
+                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $taskStats['total'] }}</h3>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #FEF3C7;">
                         <small class="d-block mb-1" style="color: #D97706;">Pending</small>
-                        <h3 class="fw-bold mb-0" style="color: #D97706;">1</h3>
+                        <h3 class="fw-bold mb-0" style="color: #D97706;">{{ $taskStats['pending'] }}</h3>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #DBEAFE;">
                         <small class="d-block mb-1" style="color: #2563EB;">In Progress</small>
-                        <h3 class="fw-bold mb-0" style="color: #2563EB;">3</h3>
+                        <h3 class="fw-bold mb-0" style="color: #2563EB;">{{ $taskStats['in_progress'] }}</h3>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="card border-0 rounded-4 p-3" style="background: #D1FAE5;">
                         <small class="d-block mb-1" style="color: #059669;">Completed</small>
-                        <h3 class="fw-bold mb-0" style="color: #059669;">1</h3>
+                        <h3 class="fw-bold mb-0" style="color: #059669;">{{ $taskStats['completed'] }}</h3>
                     </div>
                 </div>
             </div>
 
             <!-- Task Cards -->
             <div class="row g-3">
-                <!-- Task 1 -->
+                @forelse($tasks as $task)
                 <div class="col-12">
                     <div class="card border-0 rounded-4 p-3 task-card">
                         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
@@ -57,193 +57,88 @@
                                 <div class="rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #EEF2FF;">
                                     <i class="fas fa-tasks text-primary"></i>
                                 </div>
-                                <h5 class="fw-semibold mb-0">Complete Q1 Performance Review</h5>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">In Progress</span>
+                                <h5 class="fw-semibold mb-0">{{ $task->title }}</h5>
+                                <span class="badge rounded-pill px-2 py-1" style="background: {{ $task->status === 'completed' ? '#D1FAE5' : ($task->status === 'in_progress' ? '#DBEAFE' : '#FEF3C7') }}; color: {{ $task->status === 'completed' ? '#059669' : ($task->status === 'in_progress' ? '#2563EB' : '#D97706') }}; font-size: 0.7rem;">{{ ucfirst(str_replace('_', ' ', $task->status)) }}</span>
                             </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#updateTaskModal" onclick="setTaskData('Complete Q1 Performance Review', 60, 'in-progress')">
+                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#updateTaskModal{{ $task->id }}">
                                 Update Task
                             </button>
                         </div>
-                        <p class="text-secondary small mb-2">Review all team members' performance metrics and prepare comprehensive reports for Q1 2026.</p>
+                        <p class="text-secondary small mb-2">{{ $task->description }}</p>
                         <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Sarah Johnson - Project Manager</span>
-                            <span><i class="far fa-clock me-1"></i> Due: Mar 31, 2026</span>
-                            <span class="badge rounded-pill px-2 py-1" style="background: #FEE2E2; color: #DC2626; font-size: 0.7rem;">Priority: High</span>
+                            <span><i class="fas fa-user me-1"></i> {{ $task->project?->createdBy?->name ?? 'Unknown' }} - Project Manager</span>
+                            <span><i class="far fa-clock me-1"></i> Due: {{ $task->deadline ? \Carbon\Carbon::parse($task->deadline)->format('M d, Y') : 'No deadline' }}</span>
+                            <span class="badge rounded-pill px-2 py-1" style="background: {{ ($task->priority ?? 'medium') === 'high' ? '#FEE2E2' : (($task->priority ?? 'medium') === 'medium' ? '#FEF3C7' : '#DBEAFE') }}; color: {{ ($task->priority ?? 'medium') === 'high' ? '#DC2626' : (($task->priority ?? 'medium') === 'medium' ? '#D97706' : '#2563EB') }}; font-size: 0.7rem;">Priority: {{ ucfirst($task->priority ?? 'Medium') }}</span>
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <small class="text-secondary">Progress</small>
                             <div class="progress flex-grow-1" style="height: 6px;">
-                                <div class="progress-bar" style="width: 60%; background: #2563EB;"></div>
+                                <div class="progress-bar" style="width: {{ $task->progress ?? 0 }}%; background: {{ ($task->progress ?? 0) == 100 ? '#10B981' : (($task->progress ?? 0) >= 50 ? '#2563EB' : '#F59E0B') }};"></div>
                             </div>
-                            <small class="fw-medium" style="color: #2563EB;">60%</small>
+                            <small class="fw-medium" style="color: {{ ($task->progress ?? 0) == 100 ? '#10B981' : (($task->progress ?? 0) >= 50 ? '#2563EB' : '#F59E0B') }};">{{ $task->progress ?? 0 }}%</small>
                         </div>
                     </div>
                 </div>
-
-                <!-- Task 2 -->
+                @empty
                 <div class="col-12">
-                    <div class="card border-0 rounded-4 p-3 task-card">
-                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #EEF2FF;">
-                                    <i class="fas fa-file-alt text-primary"></i>
-                                </div>
-                                <h5 class="fw-semibold mb-0">Update Project Documentation</h5>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">In Progress</span>
-                            </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#updateTaskModal" onclick="setTaskData('Update Project Documentation', 30, 'in-progress')">
-                                Update Task
-                            </button>
-                        </div>
-                        <p class="text-secondary small mb-2">Update all technical documentation for the Employee Management System including API docs and user guides.</p>
-                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Michael Chen - Project Manager</span>
-                            <span><i class="far fa-clock me-1"></i> Due: Apr 5, 2026</span>
-                            <span class="badge rounded-pill px-2 py-1" style="background: #FEF3C7; color: #D97706; font-size: 0.7rem;">Priority: Medium</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <small class="text-secondary">Progress</small>
-                            <div class="progress flex-grow-1" style="height: 6px;">
-                                <div class="progress-bar" style="width: 30%; background: #F59E0B;"></div>
-                            </div>
-                            <small class="fw-medium" style="color: #F59E0B;">30%</small>
-                        </div>
+                    <div class="card border-0 rounded-4 p-4 text-center">
+                        <i class="fas fa-clipboard-list text-secondary mb-3" style="font-size: 3rem;"></i>
+                        <h5 class="text-secondary">No Tasks Assigned</h5>
+                        <p class="text-muted mb-0">You don't have any tasks assigned yet. Check back later or contact your manager.</p>
                     </div>
                 </div>
-
-                <!-- Task 3 -->
-                <div class="col-12">
-                    <div class="card border-0 rounded-4 p-3 task-card">
-                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #ECFDF5;">
-                                    <i class="fas fa-code text-success"></i>
-                                </div>
-                                <h5 class="fw-semibold mb-0">Code Review - Authentication Module</h5>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #D1FAE5; color: #059669; font-size: 0.7rem;">Completed</span>
-                            </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#updateTaskModal" onclick="setTaskData('Code Review - Authentication Module', 100, 'completed')">
-                                Update Task
-                            </button>
-                        </div>
-                        <p class="text-secondary small mb-2">Review the new authentication module implementation and provide feedback on security measures.</p>
-                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Sarah Johnson - Project Manager</span>
-                            <span><i class="far fa-clock me-1"></i> Due: Mar 18, 2026</span>
-                            <span class="badge rounded-pill px-2 py-1" style="background: #FEE2E2; color: #DC2626; font-size: 0.7rem;">Priority: High</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <small class="text-secondary">Progress</small>
-                            <div class="progress flex-grow-1" style="height: 6px;">
-                                <div class="progress-bar" style="width: 100%; background: #10B981;"></div>
-                            </div>
-                            <small class="fw-medium" style="color: #10B981;">100%</small>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Task 4 -->
-                <div class="col-12">
-                    <div class="card border-0 rounded-4 p-3 task-card">
-                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #FEF3C7;">
-                                    <i class="fas fa-database text-warning"></i>
-                                </div>
-                                <h5 class="fw-semibold mb-0">Database Migration Planning</h5>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #FEF3C7; color: #D97706; font-size: 0.7rem;">Pending</span>
-                            </div>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#updateTaskModal" onclick="setTaskData('Database Migration Planning', 0, 'pending')">
-                                Update Task
-                            </button>
-                        </div>
-                        <p class="text-secondary small mb-2">Plan and document the database migration strategy for moving to the new cloud infrastructure.</p>
-                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> Robert Williams - Project Manager</span>
-                            <span><i class="far fa-clock me-1"></i> Due: Apr 10, 2026</span>
-                            <span class="badge rounded-pill px-2 py-1" style="background: #FEF3C7; color: #D97706; font-size: 0.7rem;">Priority: Medium</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <small class="text-secondary">Progress</small>
-                            <div class="progress flex-grow-1" style="height: 6px;">
-                                <div class="progress-bar" style="width: 0%; background: #9CA3AF;"></div>
-                            </div>
-                            <small class="fw-medium" style="color: #9CA3AF;">0%</small>
-                        </div>
-                    </div>
-                </div>
+                @endforelse
             </div>
         </div>
     </main>
 
-    <!-- Update Task Modal -->
-    <div class="modal fade" id="updateTaskModal" tabindex="-1" aria-hidden="true">
+    <!-- Update Task Modals - One per task -->
+    @foreach($tasks as $task)
+    <div class="modal fade" id="updateTaskModal{{ $task->id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold">Update Task Progress</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label class="text-secondary small mb-1">Task</label>
-                        <p class="fw-semibold mb-0" id="modalTaskName">Complete Q1 Performance Review</p>
+                <form action="{{ route('tasks.update-progress', $task) }}" method="POST">
+                    @csrf
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">Update Task Progress</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    
-                    <div class="mb-3">
-                        <label class="text-secondary small mb-1">Status</label>
-                        <select class="form-select" id="modalStatus">
-                            <option value="pending">Pending</option>
-                            <option value="in-progress">In Progress</option>
-                            <option value="completed">Completed</option>
-                        </select>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="text-secondary small mb-1">Task</label>
+                            <p class="fw-semibold mb-0">{{ $task->title }}</p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="text-secondary small mb-1">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="pending" {{ $task->status == 'pending' ? 'selected' : '' }}>Pending</option>
+                                <option value="in_progress" {{ $task->status == 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                                <option value="completed" {{ $task->status == 'completed' ? 'selected' : '' }}>Completed</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="text-secondary small mb-1">Progress: <span>{{ $task->progress ?? 0 }}%</span></label>
+                            <input type="range" name="progress" class="form-range" min="0" max="100" value="{{ $task->progress ?? 0 }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="text-secondary small mb-1">Update Notes</label>
+                            <textarea name="notes" class="form-control" rows="4" placeholder="Enter your progress notes or comments..."></textarea>
+                        </div>
                     </div>
-                    
-                    <div class="mb-3">
-                        <label class="text-secondary small mb-1">Progress: <span id="progressValue">60%</span></label>
-                        <input type="range" class="form-range" id="progressSlider" min="0" max="100" value="60">
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Update</button>
                     </div>
-                    
-                    <div class="mb-3">
-                        <label class="text-secondary small mb-1">Update Notes</label>
-                        <textarea class="form-control" id="updateNotes" rows="4" placeholder="Enter your progress notes or comments..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" onclick="saveTaskUpdate()">Save Update</button>
-                </div>
+                </form>
             </div>
         </div>
     </div>
+    @endforeach
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function setTaskData(taskName, progress, status) {
-            document.getElementById('modalTaskName').textContent = taskName;
-            document.getElementById('progressSlider').value = progress;
-            document.getElementById('progressValue').textContent = progress + '%';
-            document.getElementById('modalStatus').value = status;
-            document.getElementById('updateNotes').value = '';
-        }
-
-        document.getElementById('progressSlider').addEventListener('input', function() {
-            document.getElementById('progressValue').textContent = this.value + '%';
-        });
-
-        function saveTaskUpdate() {
-            const progress = document.getElementById('progressSlider').value;
-            const status = document.getElementById('modalStatus').value;
-            const notes = document.getElementById('updateNotes').value;
-            
-            // Here you would typically send data to server
-            console.log('Task updated:', { progress, status, notes });
-            
-            // Close modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('updateTaskModal'));
-            modal.hide();
-        }
-    </script>
     <style>
         .task-card {
             transition: box-shadow 0.3s ease;

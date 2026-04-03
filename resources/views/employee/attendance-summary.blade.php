@@ -70,53 +70,26 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @php
-                                $totalHours = 0;
-                                $totalPayroll = 0;
-                            @endphp
-                            @forelse($attendances as $attendance)
-                                @php
-                                    $date = $attendance->created_at;
-                                    $dayName = $date->format('l');
-                                    
-                                    if ($attendance->check_in_time && $attendance->check_out_time) {
-                                        $hours = $attendance->check_in_time->diffInHours($attendance->check_out_time);
-                                        $payrollHours = min($hours, 8);
-                                        $status = 'present';
-                                    } else {
-                                        $hours = 0;
-                                        $payrollHours = 0;
-                                        $status = 'absent';
-                                    }
-                                    
-                                    $totalHours += $hours;
-                                    $totalPayroll += $payrollHours;
-                                    
-                                    // Check if weekend
-                                    $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
-                                    if ($isWeekend) {
-                                        $status = 'weekend';
-                                    }
-                                @endphp
+                            @forelse($processedAttendances as $attendance)
                             <tr>
-                                <td class="date-cell">{{ $date->format('d M Y') }}</td>
-                                <td class="day-cell">{{ $dayName }}</td>
-                                <td class="time-cell">{{ $attendance->check_in_time ? $attendance->check_in_time->format('h:i A') : '--' }}</td>
-                                <td class="time-cell">{{ $attendance->break_duration ?? '0' }} mins</td>
-                                <td class="time-cell">{{ $attendance->check_out_time ? $attendance->check_out_time->format('h:i A') : '--' }}</td>
-                                <td class="hours-cell">{{ floor($hours) }}h {{ ($hours - floor($hours)) * 60 }}m</td>
-                                <td class="hours-cell">{{ floor($payrollHours) }}h {{ ($payrollHours - floor($payrollHours)) * 60 }}m</td>
+                                <td class="date-cell">{{ $attendance['date']->format('d M Y') }}</td>
+                                <td class="day-cell">{{ $attendance['day_name'] }}</td>
+                                <td class="time-cell">{{ $attendance['check_in'] ?? '--' }}</td>
+                                <td class="time-cell">{{ $attendance['break_duration'] }} mins</td>
+                                <td class="time-cell">{{ $attendance['check_out'] ?? '--' }}</td>
+                                <td class="hours-cell">{{ floor($attendance['hours']) }}h {{ ($attendance['hours'] - floor($attendance['hours'])) * 60 }}m</td>
+                                <td class="hours-cell">{{ floor($attendance['payroll_hours']) }}h {{ ($attendance['payroll_hours'] - floor($attendance['payroll_hours'])) * 60 }}m</td>
                                 <td>
-                                    @if($status == 'weekend')
+                                    @if($attendance['status'] == 'weekend')
                                         <span class="status-badge status-weekend">Weekend/Off</span>
-                                    @elseif($status == 'absent')
+                                    @elseif($attendance['status'] == 'absent')
                                         <span class="status-badge status-absent">Absent</span>
                                     @else
                                         <span class="status-badge status-present">Present</span>
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('employee.attendance.show', $date->format('Y-m-d')) }}" class="btn btn-sm btn-link text-primary">
+                                    <a href="{{ route('employee.attendance.show', $attendance['date']->format('Y-m-d')) }}" class="btn btn-sm btn-link text-primary">
                                         <i class="fas fa-eye"></i>
                                     </a>
                                 </td>

@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -58,6 +59,31 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             
             return response()->view('errors.403', [], 403);
+        });
+        
+        // Handle rate limit exceeded (429)
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            $retryAfter = $e->getHeaders()['Retry-After'] ?? 60;
+            
+            // Custom message for login attempts
+            if ($request->is('*/login') || $request->url() === route('login.submit')) {
+                $message = 'Too many login attempts. Please try again in ' . $retryAfter . ' seconds.';
+            } else {
+                $message = 'Too many requests. Please try again in ' . $retryAfter . ' seconds.';
+            }
+            
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'retry_after' => $retryAfter
+                ], 429);
+            }
+            
+            return response()->view('errors.429', [
+                'retryAfter' => $retryAfter,
+                'message' => $message
+            ], 429);
         });
         
         // Handle all other exceptions

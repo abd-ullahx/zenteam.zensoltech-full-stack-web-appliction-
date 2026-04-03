@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Task;
 use App\Models\TaskAssignment;
+use App\Models\TaskUpdate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -236,5 +237,53 @@ class TaskController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    public function updateProgress(Request $request, Task $task)
+    {
+        // Verify task is assigned to current user
+        $isAssigned = TaskAssignment::where('task_id', $task->id)
+            ->where('user_id', auth()->id())
+            ->exists();
+
+        if (!$isAssigned) {
+            return redirect()->back()->with('error', 'You are not assigned to this task.');
+        }
+
+        $request->validate([
+            'progress' => 'required|integer|min:0|max:100',
+            'status' => 'required|in:pending,in_progress,completed',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $oldProgress = $task->progress ?? 0;
+        $oldStatus = $task->status;
+
+        // Update task
+        $task->update([
+            'progress' => $request->progress,
+            'status' => $request->status,
+        ]);
+
+        // If task is completed, set completion time
+        if ($request->status === 'completed' && $oldStatus !== 'completed') {
+            $task->update([
+                'completed_at' => now(),
+                'completed_by' => auth()->id(),
+            ]);
+        }
+
+        // Create update history record
+        TaskUpdate::create([
+            'task_id' => $task->id,
+            'user_id' => auth()->id(),
+            'progress_before' => $oldProgress,
+            'progress_after' => $request->progress,
+            'status_before' => $oldStatus,
+            'status_after' => $request->status,
+            'notes' => $request->notes,
+        ]);
+
+        return redirect()->back()->with('success', 'Task updated successfully!');
     }
 }

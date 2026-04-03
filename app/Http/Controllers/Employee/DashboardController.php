@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\CandidateProfile;
 use App\Models\EmployeeProfile;
 use App\Models\JobApplication;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\LeaveRequest;
 use App\Services\LeaveBalanceService;
@@ -75,6 +76,9 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        // Get chart data from backend
+        $chartData = $this->getChartData($userId);
+
         return view('employee.dashboard', compact(
             'todayAttendance',
             'assignedTasks',
@@ -82,7 +86,8 @@ class DashboardController extends Controller
             'leaveBalances',
             'recentLeaveRequests',
             'recentAttendance',
-            'upcomingDeadlines'
+            'upcomingDeadlines',
+            'chartData'
         ));
     }
 
@@ -104,6 +109,93 @@ class DashboardController extends Controller
                     ->where('deadline', '<', today())
                     ->where('status', '!=', 'completed')
                     ->count(),
+            ];
+        });
+    }
+
+    /**
+     * Get all chart data for dashboard
+     */
+    private function getChartData($userId)
+    {
+        return Cache::remember('chart_data_' . $userId, 300, function() use ($userId) {
+            // Monthly attendance data (last 6 months)
+            $attendanceLabels = [];
+            $presentDays = [];
+            $absentDays = [];
+            
+            for ($i = 5; $i >= 0; $i--) {
+                $month = now()->subMonths($i);
+                $attendanceLabels[] = $month->format('M');
+                
+                $monthAttendance = Attendance::where('user_id', $userId)
+                    ->whereMonth('created_at', $month->month)
+                    ->whereYear('created_at', $month->year)
+                    ->get();
+                
+                $present = $monthAttendance->whereNotNull('check_out_time')->count();
+                $absent = $monthAttendance->whereNull('check_out_time')->count();
+                
+                $presentDays[] = $present;
+                $absentDays[] = $absent;
+            }
+            
+            // Task distribution data
+            $taskBaseQuery = Task::whereHas('assignments', function($query) use ($userId) {
+                $query->where('user_id', $userId);
+            });
+            
+            $taskDistribution = [
+                'completed' => (clone $taskBaseQuery)->where('status', 'completed')->count(),
+                'in_progress' => (clone $taskBaseQuery)->where('status', 'in_progress')->count(),
+                'pending' => (clone $taskBaseQuery)->where('status', 'pending')->count(),
+            ];
+            
+            // Leave balance data
+            $leaveBalances = $this->leaveBalanceService->getAllLeaveBalances($userId);
+            $leaveData = [
+                'labels' => [],
+                'available' => [],
+                'used' => [],
+            ];
+            
+            foreach ($leaveBalances as $balance) {
+                $leaveData['labels'][] = $balance->leave_type_name;
+                $leaveData['available'][] = $balance->remaining_days ?? 0;
+                $leaveData['used'][] = $balance->used_days ?? 0;
+            }
+            
+            // Weekly hours data (Mon-Fri for current week)
+            $weekStart = now()->startOfWeek();
+            $weeklyHours = [];
+            $weekLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+            
+            for ($i = 0; $i < 5; $i++) {
+                $day = $weekStart->copy()->addDays($i);
+                $dayAttendance = Attendance::where('user_id', $userId)
+                    ->whereDate('created_at', $day)
+                    ->first();
+                
+                if ($dayAttendance && $dayAttendance->check_in_time && $dayAttendance->check_out_time) {
+                    $hours = $dayAttendance->check_in_time->diffInHours($dayAttendance->check_out_time);
+                    $weeklyHours[] = min($hours, 10); // Cap at 10 hours
+                } else {
+                    $weeklyHours[] = 0;
+                }
+            }
+            
+            return [
+                'attendance' => [
+                    'labels' => $attendanceLabels,
+                    'present' => $presentDays,
+                    'absent' => $absentDays,
+                ],
+                'tasks' => $taskDistribution,
+                'leave' => $leaveData,
+                'weeklyHours' => [
+                    'labels' => $weekLabels,
+                    'data' => $weeklyHours,
+                ],
             ];
         });
     }
@@ -252,22 +344,41 @@ class DashboardController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
         
-        // Calculate summary statistics
-        $totalWorkedHours = 0;
-        $totalPayrollHours = 0;
-        $presentDays = 0;
-        $absentDays = 0;
-        
-        foreach ($attendances as $attendance) {
+        // Process attendance records with calculated fields (moved from view)
+        $processedAttendances = $attendances->map(function($attendance) {
+            $date = $attendance->created_at;
+            $dayName = $date->format('l');
+            $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
+            
             if ($attendance->check_in_time && $attendance->check_out_time) {
                 $hours = $attendance->check_in_time->diffInHours($attendance->check_out_time);
-                $totalWorkedHours += $hours;
-                $totalPayrollHours += min($hours, 8); // Cap at 8 hours for payroll
-                $presentDays++;
+                $payrollHours = min($hours, 8);
+                $status = 'present';
             } else {
-                $absentDays++;
+                $hours = 0;
+                $payrollHours = 0;
+                $status = $isWeekend ? 'weekend' : 'absent';
             }
-        }
+            
+            return [
+                'id' => $attendance->id,
+                'date' => $date,
+                'day_name' => $dayName,
+                'check_in' => $attendance->check_in_time?->format('h:i A'),
+                'check_out' => $attendance->check_out_time?->format('h:i A'),
+                'break_duration' => $attendance->break_duration ?? '-',
+                'hours' => $hours,
+                'payroll_hours' => $payrollHours,
+                'status' => $status,
+                'is_weekend' => $isWeekend,
+            ];
+        });
+        
+        // Calculate summary statistics from processed data
+        $totalWorkedHours = $processedAttendances->sum('hours');
+        $totalPayrollHours = $processedAttendances->sum('payroll_hours');
+        $presentDays = $processedAttendances->where('status', 'present')->count();
+        $absentDays = $processedAttendances->where('status', 'absent')->count();
         
         // Get last 7 days of attendance for display
         $recentAttendances = Attendance::where('user_id', $user->id)
@@ -279,7 +390,7 @@ class DashboardController extends Controller
             });
         
         return view('employee.attendance-summary', compact(
-            'attendances',
+            'processedAttendances',
             'recentAttendances',
             'totalWorkedHours',
             'totalPayrollHours',
@@ -301,17 +412,130 @@ class DashboardController extends Controller
 
     public function projects()
     {
-        return view('employee.projects');
+        $user = Auth::user();
+        $userId = $user->id;
+        
+        try {
+            // Get project stats from database using correct teamMembers relationship
+            $baseQuery = \App\Models\Project::whereHas('teamMembers', function($query) use ($userId) {
+                $query->where('user_id', $userId);
+            });
+            
+            $total = (clone $baseQuery)->count();
+            $active = (clone $baseQuery)->where(function($q) {
+                $q->where('status', 'active')->orWhere('status', 'in_progress');
+            })->count();
+            $completed = (clone $baseQuery)->where('status', 'completed')->count();
+            $avgProgress = $total > 0 ? round((clone $baseQuery)->avg('progress') ?? 0) : 0;
+            
+            $projectStats = [
+                'total' => $total,
+                'active' => $active,
+                'completed' => $completed,
+                'avg_progress' => $avgProgress,
+            ];
+            
+            // Get user's assigned projects with relationships
+            $projects = \App\Models\Project::whereHas('teamMembers', function($query) use ($userId) {
+                    $query->where('user_id', $userId);
+                })
+                ->with(['teamMembers', 'createdBy'])
+                ->orderBy('created_at', 'desc')
+                ->get();
+        } catch (\Exception $e) {
+            // If query fails, use static data
+            $projectStats = [
+                'total' => 0,
+                'active' => 0,
+                'completed' => 0,
+                'avg_progress' => 0,
+            ];
+            $projects = collect([]);
+        }
+        
+        return view('employee.projects', compact('projectStats', 'projects'));
     }
 
     public function myTasks()
     {
-        return view('employee.my-tasks');
+        $user = Auth::user();
+        $userId = $user->id;
+        
+        // Get task stats from database
+        $taskStats = $this->getTaskStats($userId);
+        
+        // Get user's assigned tasks
+        $tasks = Task::whereHas('assignments', function($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->with(['project', 'assignments'])
+            ->orderBy('deadline', 'asc')
+            ->get();
+        
+        return view('employee.my-tasks', compact('taskStats', 'tasks'));
+    }
+    
+    /**
+     * Get task statistics for user
+     */
+    private function getTaskStats($userId)
+    {
+        return Cache::remember('my_task_stats_' . $userId, 300, function() use ($userId) {
+            $baseQuery = Task::whereHas('assignments', function($query) use ($userId) {
+                $query->where('user_id', $userId);
+            });
+            
+            $total = (clone $baseQuery)->count();
+            $pending = (clone $baseQuery)->where('status', 'pending')->count();
+            $inProgress = (clone $baseQuery)->where('status', 'in_progress')->count();
+            $completed = (clone $baseQuery)->where('status', 'completed')->count();
+            
+            return [
+                'total' => $total,
+                'pending' => $pending,
+                'in_progress' => $inProgress,
+                'completed' => $completed,
+            ];
+        });
     }
 
     public function dailyUpdates()
     {
-        return view('employee.daily-updates');
+        $user = Auth::user();
+        $userId = $user->id;
+        
+        // Get daily update stats from database
+        $dailyUpdateStats = $this->getDailyUpdateStats($userId);
+        
+        // Get user's daily updates
+        $dailyUpdates = \App\Models\DailyUpdate::where('user_id', $userId)
+            ->orderBy('date', 'desc')
+            ->take(10)
+            ->get();
+        
+        return view('employee.daily-updates', compact('dailyUpdateStats', 'dailyUpdates'));
+    }
+    
+    /**
+     * Get daily update statistics for user
+     */
+    private function getDailyUpdateStats($userId)
+    {
+        return Cache::remember('daily_update_stats_' . $userId, 300, function() use ($userId) {
+            $last30Days = \App\Models\DailyUpdate::where('user_id', $userId)
+                ->where('date', '>=', now()->subDays(30))
+                ->get();
+            
+            $totalUpdates = $last30Days->count();
+            $totalHours = $last30Days->sum('hours_worked');
+            $avgHoursPerDay = $totalUpdates > 0 ? round($totalHours / $totalUpdates, 1) : 0;
+            
+            return [
+                'total_updates' => $totalUpdates,
+                'total_hours' => $totalHours,
+                'avg_hours_per_day' => $avgHoursPerDay,
+            ];
+        });
     }
 
     public function manualAttendance()

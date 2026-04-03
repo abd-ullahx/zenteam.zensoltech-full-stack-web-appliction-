@@ -63,8 +63,12 @@
             <i class="fas fa-bars fa-lg"></i>
         </button>
         
-        <div class="navbar-brand me-auto overflow-hidden" style="white-space: nowrap;">
-            <h1 class="h5 mb-0 d-none d-lg-block">Zenteam</h1>
+        <div class="navbar-brand me-auto overflow-hidden d-flex align-items-center gap-2" style="white-space: nowrap;">
+            <img src="{{ asset('images/zenteams.png') }}" alt="Zenteam" height="52" class="d-none d-lg-block">
+            <div class="d-none d-lg-block">
+                <span class="h3 mb-0 text-white d-block" style="line-height: 1.2;">ZenTeams</span>
+                <span class="text-white-50 small d-block" style="font-size: 0.75rem; letter-spacing: 0.5px; margin-left: 35px; line-height: 1;">Powered by Zensol</span>
+            </div>
         </div>
         
         <!-- User Profile Dropdown -->
