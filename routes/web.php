@@ -1,0 +1,119 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\VerificationController;
+
+// Authentication Routes
+Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
+
+Route::get('/verify/{token}', [VerificationController::class, 'verify'])->name('verification.verify');
+Route::post('/verify/resend', [VerificationController::class, 'resend'])->name('verification.resend');
+
+// OTP Routes
+Route::post('/otp/send', [App\Http\Controllers\Auth\OtpController::class, 'send'])->name('otp.send');
+Route::post('/otp/verify', [App\Http\Controllers\Auth\OtpController::class, 'verify'])->name('otp.verify');
+Route::get('/otp/verify', function () {
+    return view('auth.otp-verify');
+})->name('otp.verify.page');
+Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
+
+// Clear Cache Route (temporary fix)
+Route::get('/clear-cache', function () {
+    \Illuminate\Support\Facades\Artisan::call('cache:clear');
+    \Illuminate\Support\Facades\Artisan::call('config:clear');
+    \Illuminate\Support\Facades\Artisan::call('view:clear');
+    \Illuminate\Support\Facades\Artisan::call('route:clear');
+    return redirect('/register')->with('message', 'Cache cleared successfully!');
+});
+
+// Employee Routes
+Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('employee')->name('employee.')->group(function () {
+    Route::get('/dashboard', [App\Http\Controllers\Employee\DashboardController::class, 'index'])->name('dashboard');
+    
+    // Job Application Routes with profile completion check
+    Route::get('/available-jobs', [App\Http\Controllers\Employee\JobApplicationController::class, 'availableJobs'])->name('available-jobs');
+    Route::get('/apply-jobs/{job}', [App\Http\Controllers\Employee\JobApplicationController::class, 'showApplyForm'])->name('apply-jobs');
+    Route::post('/apply-jobs/{job}', [App\Http\Controllers\Employee\JobApplicationController::class, 'submitApplication'])->name('apply-jobs.submit');
+    Route::get('/view-tracking', [App\Http\Controllers\Employee\JobApplicationController::class, 'viewTracking'])->name('view-tracking');
+    Route::post('/accept-offer/{application}', [App\Http\Controllers\Employee\JobApplicationController::class, 'acceptOffer'])->name('accept-offer');
+    
+    // Profile Routes
+    Route::get('/view-details', [App\Http\Controllers\Employee\DashboardController::class, 'viewDetails'])->name('view-details');
+    Route::put('/profile/update', [App\Http\Controllers\Employee\DashboardController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/offer-letter', [App\Http\Controllers\Employee\DashboardController::class, 'offerLetter'])->name('offer-letter');
+    Route::get('/offer-letter/download', [App\Http\Controllers\Employee\DashboardController::class, 'downloadOfferLetter'])->name('offer-letter.download');
+    Route::get('/attendance-summary', [App\Http\Controllers\Employee\DashboardController::class, 'attendanceSummary'])->name('attendance-summary');
+    Route::get('/my-leaves', [App\Http\Controllers\Employee\DashboardController::class, 'myLeaves'])->name('my-leaves');
+    Route::get('/apply-leave', [App\Http\Controllers\Employee\DashboardController::class, 'applyLeave'])->name('apply-leave');
+    Route::get('/projects', [App\Http\Controllers\Employee\DashboardController::class, 'projects'])->name('projects');
+    Route::get('/my-tasks', [App\Http\Controllers\Employee\DashboardController::class, 'myTasks'])->name('my-tasks');
+    Route::get('/daily-updates', [App\Http\Controllers\Employee\DashboardController::class, 'dailyUpdates'])->name('daily-updates');
+    Route::get('/manual-attendance', [App\Http\Controllers\Employee\DashboardController::class, 'manualAttendance'])->name('manual-attendance');
+    Route::get('/progress-report', [App\Http\Controllers\Employee\DashboardController::class, 'progressReport'])->name('progress-report');
+    
+    Route::prefix('attendance')->name('attendance.')->group(function () {
+        Route::get('/history', [App\Http\Controllers\Employee\AttendanceController::class, 'history'])->name('history');
+        Route::get('/calendar', [App\Http\Controllers\Employee\AttendanceController::class, 'calendar'])->name('calendar');
+        Route::get('/{date}', [App\Http\Controllers\Employee\AttendanceController::class, 'show'])->name('show');
+        Route::get('/correction', [App\Http\Controllers\Employee\AttendanceController::class, 'correctionRequest'])->name('correction');
+        Route::post('/correction', [App\Http\Controllers\Employee\AttendanceController::class, 'submitCorrection'])->name('correction.submit');
+        Route::get('/correction-history', [App\Http\Controllers\Employee\AttendanceController::class, 'correctionHistory'])->name('correction-history');
+        Route::get('/monthly-summary', [App\Http\Controllers\Employee\AttendanceController::class, 'monthlySummary'])->name('monthly-summary');
+        Route::post('/mark', [App\Http\Controllers\Employee\AttendanceController::class, 'markAttendance'])->name('mark');
+        Route::post('/check-out', [App\Http\Controllers\Employee\AttendanceController::class, 'checkOut'])->name('check-out');
+    });
+    
+    Route::prefix('tasks')->name('tasks.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Employee\TaskController::class, 'index'])->name('index');
+        Route::get('/{task}', [App\Http\Controllers\Employee\TaskController::class, 'show'])->name('show');
+        Route::put('/{task}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
+        Route::post('/{task}/comment', [App\Http\Controllers\Employee\TaskController::class, 'addComment'])->name('comment');
+        Route::get('/my-tasks', [App\Http\Controllers\Employee\TaskController::class, 'myTasks'])->name('my-tasks');
+        Route::get('/calendar', [App\Http\Controllers\Employee\TaskController::class, 'calendar'])->name('calendar');
+        Route::get('/performance', [App\Http\Controllers\Employee\TaskController::class, 'performance'])->name('performance');
+        Route::get('/export', [App\Http\Controllers\Employee\TaskController::class, 'exportTasks'])->name('export');
+    });
+    
+    Route::prefix('leave')->name('leave.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Employee\LeaveController::class, 'index'])->name('index');
+        Route::get('/create', [App\Http\Controllers\Employee\LeaveController::class, 'create'])->name('create');
+        Route::post('/', [App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('store');
+        Route::get('/{leaveRequest}', [App\Http\Controllers\Employee\LeaveController::class, 'show'])->name('show');
+        Route::get('/balance', [App\Http\Controllers\Employee\LeaveController::class, 'balance'])->name('balance');
+        Route::get('/calendar', [App\Http\Controllers\Employee\LeaveController::class, 'calendar'])->name('calendar');
+        Route::post('/{leaveRequest}/cancel', [App\Http\Controllers\Employee\LeaveController::class, 'cancel'])->name('cancel');
+        Route::get('/{leaveRequest}/edit', [App\Http\Controllers\Employee\LeaveController::class, 'edit'])->name('edit');
+        Route::put('/{leaveRequest}', [App\Http\Controllers\Employee\LeaveController::class, 'update'])->name('update');
+        Route::get('/history', [App\Http\Controllers\Employee\LeaveController::class, 'history'])->name('history');
+        Route::get('/statistics', [App\Http\Controllers\Employee\LeaveController::class, 'statistics'])->name('statistics');
+    });
+    
+    Route::prefix('profile')->name('profile.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Employee\ProfileController::class, 'show'])->name('show');
+        Route::get('/edit', [App\Http\Controllers\Employee\ProfileController::class, 'edit'])->name('edit');
+        Route::put('/', [App\Http\Controllers\Employee\ProfileController::class, 'update'])->name('update');
+        Route::get('/change-password', [App\Http\Controllers\Employee\ProfileController::class, 'changePassword'])->name('change-password');
+        Route::put('/password', [App\Http\Controllers\Employee\ProfileController::class, 'updatePassword'])->name('password.update');
+        Route::post('/upload-photo', [App\Http\Controllers\Employee\ProfileController::class, 'uploadPhoto'])->name('upload-photo');
+        Route::get('/preferences', [App\Http\Controllers\Employee\ProfileController::class, 'preferences'])->name('preferences');
+        Route::put('/preferences', [App\Http\Controllers\Employee\ProfileController::class, 'updatePreferences'])->name('preferences.update');
+        Route::get('/documents', [App\Http\Controllers\Employee\ProfileController::class, 'documents'])->name('documents');
+        Route::post('/upload-document', [App\Http\Controllers\Employee\ProfileController::class, 'uploadDocument'])->name('upload-document');
+        Route::delete('/document/{index}', [App\Http\Controllers\Employee\ProfileController::class, 'deleteDocument'])->name('delete-document');
+        Route::get('/activity-log', [App\Http\Controllers\Employee\ProfileController::class, 'activityLog'])->name('activity-log');
+    });
+    
+    Route::get('/apply-manual-attendance', [App\Http\Controllers\Employee\DashboardController::class, 'applyManualAttendance'])->name('apply-manual-attendance');
+});
+
+// Default route
+Route::get('/', function () {
+    return redirect()->route('login');
+});

@@ -1,0 +1,264 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
+use App\Services\LeaveBalanceService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+
+class LeaveController extends Controller
+{
+    protected $leaveBalanceService;
+
+    public function __construct(LeaveBalanceService $leaveBalanceService)
+    {
+        $this->leaveBalanceService = $leaveBalanceService;
+    }
+
+    public function index()
+    {
+        $user = Auth::user();
+        
+        $leaveRequests = LeaveRequest::where('user_id', $user->id)
+            ->with('leaveType')
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
+
+        return view('employee.leave.index', compact('leaveRequests'));
+    }
+
+    public function create()
+    {
+        $leaveTypes = LeaveType::where('is_active', true)->get();
+        
+        return view('employee.leave.request', compact('leaveTypes'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'leave_type_id' => 'required|exists:leave_types,id',
+            'start_date' => 'required|date|after_or_equal:today',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'reason' => 'required|string|max:1000',
+            'emergency_contact' => 'nullable|string|max:255',
+            'emergency_phone' => 'nullable|string|max:20',
+        ]);
+
+        $user = Auth::user();
+        
+        // Check leave balance
+        $leaveType = LeaveType::findOrFail($request->leave_type_id);
+        $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
+        $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
+
+        if ($availableBalance < $requestedDays) {
+            return back()->with('error', "Insufficient leave balance. Available: {$availableBalance} days, Requested: {$requestedDays} days");
+        }
+
+        // Check for overlapping leave requests
+        $overlappingLeave = LeaveRequest::where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->where(function($query) use ($request) {
+                $query->whereBetween('start_date', [$request->start_date, $request->end_date])
+                      ->orWhereBetween('end_date', [$request->start_date, $request->end_date]);
+            })
+            ->first();
+
+        if ($overlappingLeave) {
+            return back()->with('error', 'You already have approved leave during this period.');
+        }
+
+        LeaveRequest::create([
+            'user_id' => $user->id,
+            'leave_type_id' => $request->leave_type_id,
+            'start_date' => $request->start_date,
+            'end_date' => $request->end_date,
+            'reason' => $request->reason,
+            'emergency_contact' => $request->emergency_contact,
+            'emergency_phone' => $request->emergency_phone,
+            'status' => 'pending',
+            'requested_days' => $requestedDays,
+        ]);
+
+        return redirect()->route('employee.leave.index')
+            ->with('success', 'Leave request submitted successfully. HR will review it shortly.');
+    }
+
+    public function show(LeaveRequest $leaveRequest)
+    {
+        // Ensure user can only view their own leave requests
+        if ($leaveRequest->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $leaveRequest->load('leaveType');
+
+        return view('employee.leave.show', compact('leaveRequest'));
+    }
+
+    public function balance()
+    {
+        $user = Auth::user();
+        
+        $leaveBalances = $this->leaveBalanceService->getAllLeaveBalances($user->id);
+        
+        $leaveTypes = LeaveType::with(['leaveRequests' => function($query) use ($user) {
+                $query->where('user_id', $user->id)
+                      ->where('status', 'approved')
+                      ->whereYear('start_date', now()->year);
+            }])
+            ->where('is_active', true)
+            ->get();
+
+        $balanceDetails = $leaveTypes->map(function($leaveType) use ($leaveBalances) {
+            $usedDays = $leaveType->leaveRequests->sum('requested_days');
+            $balance = $leaveBalances->where('leave_type_id', $leaveType->id)->first();
+            
+            return [
+                'leave_type' => $leaveType,
+                'total_days' => $balance ? $balance->total_days : 0,
+                'used_days' => $usedDays,
+                'remaining_days' => $balance ? ($balance->total_days - $usedDays) : 0,
+            ];
+        });
+
+        return view('employee.leave.balance', compact('balanceDetails'));
+    }
+
+    public function calendar()
+    {
+        $user = Auth::user();
+        
+        $leaveRequests = LeaveRequest::where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->where('end_date', '>=', now()->startOfMonth())
+            ->with('leaveType')
+            ->get();
+
+        return view('employee.leave.calendar', compact('leaveRequests'));
+    }
+
+    public function cancel(LeaveRequest $leaveRequest)
+    {
+        // Ensure user can only cancel their own pending requests
+        if ($leaveRequest->user_id !== auth()->id() || $leaveRequest->status !== 'pending') {
+            abort(403);
+        }
+
+        $leaveRequest->update([
+            'status' => 'cancelled',
+            'cancelled_at' => now(),
+            'cancellation_reason' => request('cancellation_reason'),
+        ]);
+
+        return back()->with('success', 'Leave request cancelled successfully.');
+    }
+
+    public function edit(LeaveRequest $leaveRequest)
+    {
+        // Ensure user can only edit their own pending requests
+        if ($leaveRequest->user_id !== auth()->id() || $leaveRequest->status !== 'pending') {
+            abort(403);
+        }
+
+        $leaveTypes = LeaveType::where('is_active', true)->get();
+        
+        return view('employee.leave.edit', compact('leaveRequest', 'leaveTypes'));
+    }
+
+    public function update(Request $request, LeaveRequest $leaveRequest)
+    {
+        // Ensure user can only update their own pending requests
+        if ($leaveRequest->user_id !== auth()->id() || $leaveRequest->status !== 'pending') {
+            abort(403);
+        }
+
+        $request->validate([
+            'leave_type_id' => 'required|exists:leave_types,id',
+            'start_date' => 'required|date|after_or_equal:today',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'reason' => 'required|string|max:1000',
+            'emergency_contact' => 'nullable|string|max:255',
+            'emergency_phone' => 'nullable|string|max:20',
+        ]);
+
+        $user = Auth::user();
+        
+        // Check leave balance
+        $leaveType = LeaveType::findOrFail($request->leave_type_id);
+        $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
+        $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
+
+        if ($availableBalance < $requestedDays) {
+            return back()->with('error', "Insufficient leave balance. Available: {$availableBalance} days, Requested: {$requestedDays} days");
+        }
+
+        $leaveRequest->update([
+            'leave_type_id' => $request->leave_type_id,
+            'start_date' => $request->start_date,
+            'end_date' => $request->end_date,
+            'reason' => $request->reason,
+            'emergency_contact' => $request->emergency_contact,
+            'emergency_phone' => $request->emergency_phone,
+            'requested_days' => $requestedDays,
+        ]);
+
+        return redirect()->route('employee.leave.index')
+            ->with('success', 'Leave request updated successfully.');
+    }
+
+    public function history()
+    {
+        $user = Auth::user();
+        
+        $leaveRequests = LeaveRequest::where('user_id', $user->id)
+            ->with('leaveType')
+            ->whereIn('status', ['approved', 'rejected', 'cancelled'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
+
+        return view('employee.leave.history', compact('leaveRequests'));
+    }
+
+    public function statistics()
+    {
+        $user = Auth::user();
+        
+        $stats = [
+            'total_requests' => LeaveRequest::where('user_id', $user->id)->count(),
+            'approved_this_year' => LeaveRequest::where('user_id', $user->id)
+                ->where('status', 'approved')
+                ->whereYear('start_date', now()->year)
+                ->count(),
+            'pending_requests' => LeaveRequest::where('user_id', $user->id)
+                ->where('status', 'pending')
+                ->count(),
+            'rejected_this_year' => LeaveRequest::where('user_id', $user->id)
+                ->where('status', 'rejected')
+                ->whereYear('start_date', now()->year)
+                ->count(),
+            'total_days_taken_this_year' => LeaveRequest::where('user_id', $user->id)
+                ->where('status', 'approved')
+                ->whereYear('start_date', now()->year)
+                ->sum('days_requested'),
+        ];
+
+        // Leave taken by type this year
+        $leaveByType = LeaveRequest::where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->whereYear('start_date', now()->year)
+            ->with('leaveType')
+            ->get()
+            ->groupBy('leaveType.name')
+            ->map(function($requests) {
+                return $requests->sum('requested_days');
+            });
+
+        return view('employee.leave.statistics', compact('stats', 'leaveByType'));
+    }
+}
