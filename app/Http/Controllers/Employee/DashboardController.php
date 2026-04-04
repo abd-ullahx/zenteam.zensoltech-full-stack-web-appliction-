@@ -106,49 +106,43 @@ class DashboardController extends Controller
     {
         $actions = [];
 
-        if ($role !== 'employee') {
+        // Candidate: Available Jobs, View Tracking only
+        if ($role === 'candidate') {
             $actions[] = [
                 'route' => 'employee.available-jobs',
                 'icon' => 'fa-briefcase',
                 'title' => 'Available Jobs',
                 'description' => 'Browse and apply for open positions'
             ];
-        }
-
-        if ($role === 'employee') {
-            $actions[] = [
-                'route' => 'employee.apply-leave',
-                'icon' => 'fa-calendar-alt',
-                'title' => 'Apply Leave',
-                'description' => 'Request time off'
-            ];
-        }
-
-        if ($role !== 'employee') {
             $actions[] = [
                 'route' => 'employee.view-tracking',
                 'icon' => 'fa-route',
                 'title' => 'View Tracking',
                 'description' => 'Track application status'
             ];
+
+            return $actions;
         }
 
-        if ($role === 'employee') {
-            $actions[] = [
-                'route' => 'employee.attendance-summary',
-                'icon' => 'fa-user-check',
-                'title' => 'Attendance Summary',
-                'description' => 'View attendance records'
-            ];
-        }
-
+        // Employee, Manager, HR: Apply Leave, Attendance Summary, Monthly Report, Daily Tasks
+        $actions[] = [
+            'route' => 'employee.apply-leave',
+            'icon' => 'fa-calendar-alt',
+            'title' => 'Apply Leave',
+            'description' => 'Request time off'
+        ];
+        $actions[] = [
+            'route' => 'employee.attendance-summary',
+            'icon' => 'fa-user-check',
+            'title' => 'Attendance Summary',
+            'description' => 'View attendance records'
+        ];
         $actions[] = [
             'route' => 'employee.progress-report',
             'icon' => 'fa-chart-bar',
             'title' => 'Monthly Report',
             'description' => 'View monthly work report'
         ];
-
         $actions[] = [
             'route' => 'employee.daily-updates',
             'icon' => 'fa-clipboard-check',
