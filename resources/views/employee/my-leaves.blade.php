@@ -24,7 +24,7 @@
                     <div class="card border-0 shadow-sm rounded-4 h-100" style="background: linear-gradient(135deg, #E6F7F0 0%, #F0FDF4 100%);">
                         <div class="card-body p-3">
                             <small class="text-success d-block mb-1">Total Leave Balance</small>
-                            <h3 class="fw-bold text-success mb-0">18 Days</h3>
+                            <h3 class="fw-bold text-success mb-0">{{ $leaveRequests->where('status', 'approved')->sum('requested_days') }} Days</h3>
                         </div>
                     </div>
                 </div>
@@ -32,21 +32,22 @@
                     <div class="card border-0 shadow-sm rounded-4 h-100" style="background: linear-gradient(135deg, #E8F4FD 0%, #F0F9FF 100%);">
                         <div class="card-body p-3">
                             <small class="text-primary d-block mb-1">Leave Taken</small>
-                            <h3 class="fw-bold text-primary mb-0">9 Days</h3>
+                            <h3 class="fw-bold text-primary mb-0">{{ $leaveRequests->where('status', 'approved')->count() }} Requests</h3>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card border-0 shadow-sm rounded-4 h-100" style="background: linear-gradient(135deg, #F3E8FD 0%, #FAF5FF 100%);">
                         <div class="card-body p-3">
-                            <small class="text-purple d-block mb-1" style="color: #7C3AED;">Remaining</small>
-                            <h3 class="fw-bold mb-0" style="color: #7C3AED;">9 Days</h3>
+                            <small class="text-purple d-block mb-1" style="color: #7C3AED;">Pending</small>
+                            <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $leaveRequests->where('status', 'pending')->count() }} Requests</h3>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Leave Request Cards -->
+            @forelse($leaveRequests as $leave)
             <div class="card border-0 shadow-sm rounded-4 mb-3">
                 <div class="card-body p-3 p-lg-4">
                     <div class="d-flex justify-content-between align-items-start mb-3">
@@ -55,108 +56,52 @@
                                 <i class="fas fa-calendar-check text-primary fs-4"></i>
                             </div>
                             <div>
-                                <h5 class="fw-semibold mb-1">Annual Leave</h5>
-                                <small class="text-secondary">Applied on Feb 10, 2024</small>
+                                <h5 class="fw-semibold mb-1">{{ $leave->leaveType->name ?? 'Leave' }}</h5>
+                                <small class="text-secondary">Applied on {{ $leave->created_at->format('M d, Y') }}</small>
                             </div>
                         </div>
-                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success">
-                            <i class="fas fa-check-circle me-1"></i> Approved
+                        <span class="badge rounded-pill bg-{{ $leave->status === 'approved' ? 'success' : ($leave->status === 'pending' ? 'warning' : 'danger') }} bg-opacity-10 text-{{ $leave->status === 'approved' ? 'success' : ($leave->status === 'pending' ? 'warning' : 'danger') }}">
+                            <i class="fas fa-{{ $leave->status === 'approved' ? 'check-circle' : ($leave->status === 'pending' ? 'clock' : 'times-circle') }} me-1"></i> {{ ucfirst($leave->status) }}
                         </span>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-6 col-md-3">
                             <small class="text-secondary d-block">Start Date</small>
-                            <span class="fw-medium">March 15, 2024</span>
+                            <span class="fw-medium">{{ \Carbon\Carbon::parse($leave->start_date)->format('F d, Y') }}</span>
                         </div>
                         <div class="col-6 col-md-3">
                             <small class="text-secondary d-block">End Date</small>
-                            <span class="fw-medium">March 20, 2024</span>
+                            <span class="fw-medium">{{ \Carbon\Carbon::parse($leave->end_date)->format('F d, Y') }}</span>
                         </div>
                         <div class="col-6 col-md-3">
                             <small class="text-secondary d-block">Total Days</small>
-                            <span class="fw-medium">6 days</span>
+                            <span class="fw-medium">{{ $leave->requested_days }} days</span>
                         </div>
                     </div>
                     <div class="bg-light rounded-3 p-3">
                         <small class="text-secondary d-block mb-1">Reason</small>
-                        <p class="mb-0">Family vacation</p>
+                        <p class="mb-0">{{ $leave->reason }}</p>
                     </div>
                 </div>
             </div>
+            @empty
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4 text-center">
+                    <div class="text-muted">
+                        <i class="fas fa-calendar-xmark fa-3x mb-3 text-secondary opacity-50"></i>
+                        <p>No leave requests found.</p>
+                        <a href="{{ route('employee.apply-leave') }}" class="btn btn-primary">Apply for Leave</a>
+                    </div>
+                </div>
+            </div>
+            @endforelse
 
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                <div class="card-body p-3 p-lg-4">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-danger bg-opacity-10 rounded-3 p-2" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
-                                <i class="fas fa-first-aid text-danger fs-4"></i>
-                            </div>
-                            <div>
-                                <h5 class="fw-semibold mb-1">Sick Leave</h5>
-                                <small class="text-secondary">Applied on Feb 5, 2024</small>
-                            </div>
-                        </div>
-                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success">
-                            <i class="fas fa-check-circle me-1"></i> Approved
-                        </span>
-                    </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-6 col-md-3">
-                            <small class="text-secondary d-block">Start Date</small>
-                            <span class="fw-medium">February 5, 2024</span>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <small class="text-secondary d-block">End Date</small>
-                            <span class="fw-medium">February 6, 2024</span>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <small class="text-secondary d-block">Total Days</small>
-                            <span class="fw-medium">2 days</span>
-                        </div>
-                    </div>
-                    <div class="bg-light rounded-3 p-3">
-                        <small class="text-secondary d-block mb-1">Reason</small>
-                        <p class="mb-0">Medical emergency</p>
-                    </div>
-                </div>
+            <!-- Pagination -->
+            @if($leaveRequests->hasPages())
+            <div class="d-flex justify-content-center mt-4">
+                {{ $leaveRequests->links() }}
             </div>
-
-            <div class="card border-0 shadow-sm rounded-4 mb-3">
-                <div class="card-body p-3 p-lg-4">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-warning bg-opacity-10 rounded-3 p-2" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
-                                <i class="fas fa-coffee text-warning fs-4"></i>
-                            </div>
-                            <div>
-                                <h5 class="fw-semibold mb-1">Casual Leave</h5>
-                                <small class="text-secondary">Applied on Jan 18, 2024</small>
-                            </div>
-                        </div>
-                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success">
-                            <i class="fas fa-check-circle me-1"></i> Approved
-                        </span>
-                    </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-6 col-md-3">
-                            <small class="text-secondary d-block">Start Date</small>
-                            <span class="fw-medium">January 20, 2024</span>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <small class="text-secondary d-block">End Date</small>
-                            <span class="fw-medium">January 20, 2024</span>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <small class="text-secondary d-block">Total Days</small>
-                            <span class="fw-medium">1 days</span>
-                        </div>
-                    </div>
-                    <div class="bg-light rounded-3 p-3">
-                        <small class="text-secondary d-block mb-1">Reason</small>
-                        <p class="mb-0">Personal matters</p>
-                    </div>
-                </div>
-            </div>
+            @endif
         </div>
     </main>
 
