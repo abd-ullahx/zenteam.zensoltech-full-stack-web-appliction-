@@ -79,6 +79,9 @@ class DashboardController extends Controller
         // Get chart data from backend
         $chartData = $this->getChartData($userId);
 
+        // Get dashboard stats
+        $dashboardStats = $this->getDashboardStats($userId);
+
         return view('employee.dashboard', compact(
             'todayAttendance',
             'assignedTasks',
@@ -87,7 +90,8 @@ class DashboardController extends Controller
             'recentLeaveRequests',
             'recentAttendance',
             'upcomingDeadlines',
-            'chartData'
+            'chartData',
+            'dashboardStats'
         ));
     }
 
@@ -197,6 +201,69 @@ class DashboardController extends Controller
                     'data' => $weeklyHours,
                 ],
             ];
+        });
+    }
+
+    /**
+     * Get dashboard stats for employee
+     */
+    private function getDashboardStats($userId)
+    {
+        return Cache::remember('dashboard_stats_' . $userId, 300, function() use ($userId) {
+            try {
+                // Project stats - projects assigned to user via teamMembers
+                $projectBaseQuery = Project::whereHas('teamMembers', function($query) use ($userId) {
+                    $query->where('user_id', $userId);
+                });
+
+                $totalProjects = $projectBaseQuery->count();
+                $activeProjects = (clone $projectBaseQuery)
+                    ->where(function($q) {
+                        $q->where('status', 'active')
+                          ->orWhere('status', 'in_progress');
+                    })
+                    ->count();
+
+                // Task stats - tasks assigned to user
+                $taskBaseQuery = Task::whereHas('assignments', function($query) use ($userId) {
+                    $query->where('user_id', $userId);
+                });
+
+                $totalTasks = $taskBaseQuery->count();
+                $activeTasks = (clone $taskBaseQuery)
+                    ->where(function($q) {
+                        $q->where('status', 'pending')
+                          ->orWhere('status', 'in_progress');
+                    })
+                    ->count();
+
+                // Leave stats
+                $approvedLeaves = LeaveRequest::where('user_id', $userId)
+                    ->where('status', 'approved')
+                    ->count();
+                $pendingLeaves = LeaveRequest::where('user_id', $userId)
+                    ->where('status', 'pending')
+                    ->count();
+
+                return [
+                    'total_projects' => $totalProjects,
+                    'active_projects' => $activeProjects,
+                    'total_tasks' => $totalTasks,
+                    'active_tasks' => $activeTasks,
+                    'approved_leaves' => $approvedLeaves,
+                    'pending_leaves' => $pendingLeaves,
+                ];
+            } catch (\Exception $e) {
+                // Return default values if database query fails
+                return [
+                    'total_projects' => 0,
+                    'active_projects' => 0,
+                    'total_tasks' => 0,
+                    'active_tasks' => 0,
+                    'approved_leaves' => 0,
+                    'pending_leaves' => 0,
+                ];
+            }
         });
     }
 

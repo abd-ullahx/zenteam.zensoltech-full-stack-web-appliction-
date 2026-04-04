@@ -42,7 +42,7 @@
                                     @endif
                                 </div>
                                 <h6 class="stat-label">@if(Auth::user()->role === 'employee') Total Projects @else Total Applications @endif</h6>
-                                <div class="stat-value">@if(Auth::user()->role === 'employee') 3 @else 3 @endif</div>
+                                <div class="stat-value">{{ $dashboardStats['total_projects'] ?? 0 }}</div>
                                 <small class="stat-change text-success"><i class="fas fa-arrow-up me-1"></i>+12% this month</small>
                             </div>
                         </div>
@@ -62,7 +62,7 @@
                                     @endif
                                 </div>
                                 <h6 class="stat-label">@if(Auth::user()->role === 'employee') Active Projects @else Pending Leaves @endif</h6>
-                                <div class="stat-value">@if(Auth::user()->role === 'employee') 2 @else 1 @endif</div>
+                                <div class="stat-value">{{ $dashboardStats['active_projects'] ?? 0 }}</div>
                                 <small class="stat-change text-info"><i class="fas fa-minus me-1"></i>No change</small>
                             </div>
                         </div>
@@ -78,7 +78,7 @@
                                     <i class="fas fa-tasks"></i>
                                 </div>
                                 <h6 class="stat-label">Total Tasks</h6>
-                                <div class="stat-value">12</div>
+                                <div class="stat-value">{{ $dashboardStats['total_tasks'] ?? 0 }}</div>
                                 <small class="stat-change text-success"><i class="fas fa-arrow-up me-1"></i>+5 this week</small>
                             </div>
                         </div>
@@ -94,7 +94,7 @@
                                     <i class="fas fa-list-check"></i>
                                 </div>
                                 <h6 class="stat-label">Active Tasks</h6>
-                                <div class="stat-value">5</div>
+                                <div class="stat-value">{{ $dashboardStats['active_tasks'] ?? 0 }}</div>
                                 <small class="stat-change text-warning"><i class="fas fa-exclamation-circle me-1"></i>Due soon</small>
                             </div>
                         </div>
@@ -110,7 +110,7 @@
                                     <i class="fas fa-check-circle"></i>
                                 </div>
                                 <h6 class="stat-label">Approved Leaves</h6>
-                                <div class="stat-value">8</div>
+                                <div class="stat-value">{{ $dashboardStats['approved_leaves'] ?? 0 }}</div>
                                 <small class="stat-change text-muted">This year</small>
                             </div>
                         </div>
@@ -126,7 +126,7 @@
                                     <i class="fas fa-hourglass-half"></i>
                                 </div>
                                 <h6 class="stat-label">Pending Leaves</h6>
-                                <div class="stat-value">2</div>
+                                <div class="stat-value">{{ $dashboardStats['pending_leaves'] ?? 0 }}</div>
                                 <small class="stat-change text-warning"><i class="fas fa-clock me-1"></i>Under review</small>
                             </div>
                         </div>

@@ -21,10 +21,47 @@ class RegisterController extends Controller
     public function register(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
+            'name' => [
+                'required',
+                'string',
+                'min:2',
+                'max:50',
+                'regex:/^[\p{L}\s\-\'.]+$/u',
+                function ($attribute, $value, $fail) {
+                    // Block titles
+                    $titles = ['mr', 'mrs', 'ms', 'miss', 'dr', 'prof', 'sir', 'madam', 'lord', 'lady'];
+                    $lowerValue = strtolower($value);
+                    foreach ($titles as $title) {
+                        if (str_starts_with($lowerValue, $title . ' ') || 
+                            str_starts_with($lowerValue, $title . '.') ||
+                            $lowerValue === $title) {
+                            $fail('Please enter your name without titles (Mr., Mrs., Dr., etc.).');
+                            return;
+                        }
+                    }
+                    
+                    // Check for numbers
+                    if (preg_match('/[0-9]/', $value)) {
+                        $fail('Name cannot contain numbers.');
+                        return;
+                    }
+                    
+                    // Check minimum 3 letters (not just spaces)
+                    if (strlen(preg_replace('/[^\p{L}]/u', '', $value)) < 3) {
+                        $fail('Name must contain at least 3 letters.');
+                    }
+                }
+            ],
             'email' => 'required|string|email|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => 'required|string|size:11|regex:/^[0-9]+$/',
             'password' => 'required|string|min:8|confirmed',
+        ], [
+            'name.regex' => 'Name can only contain letters, spaces, hyphens, and apostrophes.',
+            'name.min' => 'Name must be at least 2 characters.',
+            'name.max' => 'Name cannot exceed 50 characters.',
+            'phone.size' => 'Phone number must be exactly 11 digits.',
+            'phone.regex' => 'Phone number must contain only numbers.',
+            'password.min' => 'Password must be at least 8 characters.',
         ]);
 
         if ($validator->fails()) {
@@ -44,9 +81,12 @@ class RegisterController extends Controller
         try {
             $role = 'candidate';
 
+            // Auto-capitalize each word in the name
+            $formattedName = ucwords(strtolower(trim($request->name)));
+
             // Store user data in cache (not database) - expires in 10 minutes
             $userData = [
-                'name' => $request->name,
+                'name' => $formattedName,
                 'email' => $request->email,
                 'phone' => $request->phone,
                 'password' => Hash::make($request->password),

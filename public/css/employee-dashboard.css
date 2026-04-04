@@ -11,7 +11,16 @@ body {
 
 /* Desktop: Add margin for sidebar */
 @media (min-width: 992px) {
-    .main-content { margin-left: 280px; }
+    .main-content { 
+        margin-left: 280px;
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
 }
 
 /* Logout button styles */
