@@ -188,68 +188,20 @@
 
             <!-- Quick Actions -->
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-semibold mb-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up w-6 h-6 text-gray-700"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
-                Quick Actions</h5>
+                <h5 class="fw-semibold mb-3"><i class="fas fa-bolt text-warning me-2"></i> Quick Actions</h5>
             </div>
             <div class="row g-3 mb-4">
+                @foreach($quickActions as $action)
                 <div class="col-6 col-md-4 col-xl-3">
-                    <a href="{{ route('employee.available-jobs') }}" class="text-decoration-none">
+                    <a href="{{ route($action['route']) }}" class="text-decoration-none">
                         <div class="card action-card h-100 text-center p-3">
-                            <div class="action-icon-lg mx-auto mb-3"><i class="fas fa-briefcase"></i></div>
-                            <h6 class="fw-semibold text-dark">Available Jobs</h6>
-                            <p class="text-secondary small mb-0">Browse and apply for open positions</p>
+                            <div class="action-icon-lg mx-auto mb-3"><i class="fas {{ $action['icon'] }}"></i></div>
+                            <h6 class="fw-semibold text-dark">{{ $action['title'] }}</h6>
+                            <p class="text-secondary small mb-0">{{ $action['description'] }}</p>
                         </div>
                     </a>
                 </div>
-                @if(Auth::user()->role === 'employee')
-                <div class="col-6 col-md-4 col-xl-3">
-                    <a href="{{ route('employee.apply-leave') }}" class="text-decoration-none">
-                        <div class="card action-card h-100 text-center p-3">
-                            <div class="action-icon-lg mx-auto mb-3"><i class="fas fa-calendar-alt"></i></div>
-                            <h6 class="fw-semibold text-dark">Apply Leave</h6>
-                            <p class="text-secondary small mb-0">Request time off</p>
-                        </div>
-                    </a>
-                </div>
-                @endif
-                <div class="col-6 col-md-4 col-xl-3">
-                    <a href="{{ route('employee.view-tracking') }}" class="text-decoration-none">
-                        <div class="card action-card h-100 text-center p-3">
-                            <div class="action-icon-lg mx-auto mb-3"><i class="fas fa-route"></i></div>
-                            <h6 class="fw-semibold text-dark">View Tracking</h6>
-                            <p class="text-secondary small mb-0">Track application status</p>
-                        </div>
-                    </a>
-                </div>
-                @if(Auth::user()->role === 'employee')
-                <div class="col-6 col-md-4 col-xl-3">
-                    <a href="{{ route('employee.attendance-summary') }}" class="text-decoration-none">
-                        <div class="card action-card h-100 text-center p-3">
-                            <div class="action-icon-lg mx-auto mb-3"><i class="fas fa-user-check"></i></div>
-                            <h6 class="fw-semibold text-dark">Attendance Summary</h6>
-                            <p class="text-secondary small mb-0">View attendance records</p>
-                        </div>
-                    </a>
-                </div>
-                <div class="col-6 col-md-4 col-xl-3">
-                    <a href="{{ route('employee.progress-report') }}" class="text-decoration-none">
-                        <div class="card action-card h-100 text-center p-3">
-                            <div class="action-icon-lg mx-auto mb-3"><i class="fas fa-chart-bar"></i></div>
-                            <h6 class="fw-semibold text-dark">Monthly Report</h6>
-                            <p class="text-secondary small mb-0">View monthly work report</p>
-                        </div>
-                    </a>
-                </div>
-                <div class="col-6 col-md-4 col-xl-3">
-                    <a href="{{ route('employee.daily-updates') }}" class="text-decoration-none">
-                        <div class="card action-card h-100 text-center p-3">
-                            <div class="action-icon-lg mx-auto mb-3"><i class="fas fa-clipboard-check"></i></div>
-                            <h6 class="fw-semibold text-dark">Daily Tasks</h6>
-                            <p class="text-secondary small mb-0">Manage today's tasks</p>
-                        </div>
-                    </a>
-                </div>
-                @endif
+                @endforeach
             </div>
 
             <!-- Recent Activities -->

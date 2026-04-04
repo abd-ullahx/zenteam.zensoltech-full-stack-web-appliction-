@@ -82,6 +82,9 @@ class DashboardController extends Controller
         // Get dashboard stats
         $dashboardStats = $this->getDashboardStats($userId);
 
+        // Get visible quick actions based on user role
+        $quickActions = $this->getQuickActions($user->role);
+
         return view('employee.dashboard', compact(
             'todayAttendance',
             'assignedTasks',
@@ -91,8 +94,69 @@ class DashboardController extends Controller
             'recentAttendance',
             'upcomingDeadlines',
             'chartData',
-            'dashboardStats'
+            'dashboardStats',
+            'quickActions'
         ));
+    }
+
+    /**
+     * Get quick actions visible to user based on role
+     */
+    private function getQuickActions($role)
+    {
+        $actions = [];
+
+        if ($role !== 'employee') {
+            $actions[] = [
+                'route' => 'employee.available-jobs',
+                'icon' => 'fa-briefcase',
+                'title' => 'Available Jobs',
+                'description' => 'Browse and apply for open positions'
+            ];
+        }
+
+        if ($role === 'employee') {
+            $actions[] = [
+                'route' => 'employee.apply-leave',
+                'icon' => 'fa-calendar-alt',
+                'title' => 'Apply Leave',
+                'description' => 'Request time off'
+            ];
+        }
+
+        if ($role !== 'employee') {
+            $actions[] = [
+                'route' => 'employee.view-tracking',
+                'icon' => 'fa-route',
+                'title' => 'View Tracking',
+                'description' => 'Track application status'
+            ];
+        }
+
+        if ($role === 'employee') {
+            $actions[] = [
+                'route' => 'employee.attendance-summary',
+                'icon' => 'fa-user-check',
+                'title' => 'Attendance Summary',
+                'description' => 'View attendance records'
+            ];
+        }
+
+        $actions[] = [
+            'route' => 'employee.progress-report',
+            'icon' => 'fa-chart-bar',
+            'title' => 'Monthly Report',
+            'description' => 'View monthly work report'
+        ];
+
+        $actions[] = [
+            'route' => 'employee.daily-updates',
+            'icon' => 'fa-clipboard-check',
+            'title' => 'Daily Tasks',
+            'description' => "Manage today's tasks"
+        ];
+
+        return $actions;
     }
 
     /**
