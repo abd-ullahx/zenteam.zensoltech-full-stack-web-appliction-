@@ -164,7 +164,7 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
                 
                 <!-- Edit Mode (Hidden by default) -->
                 <div id="editMode" style="display: none;">
-                    <form action="{{ route('employee.profile.update') }}" method="POST">
+                    <form method="POST" action="{{ route('employee.profile.update-candidate') }}" class="mt-4">
                         @csrf
                         @method('PUT')
                         
@@ -233,8 +233,8 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
                             
                             <!-- Current Address -->
                             <div class="col-12">
-                                <label class="form-label text-uppercase text-secondary small" style="font-size: 0.75rem; letter-spacing: 0.5px;">Current Address <span class="text-muted">(Optional)</span></label>
-                                <textarea class="form-control @error('current_address') is-invalid @enderror" name="current_address" rows="2">{{ old('current_address', $profile->current_address ?? '') }}</textarea>
+                                <label class="form-label text-uppercase text-secondary small" style="font-size: 0.75rem; letter-spacing: 0.5px;">Current Address <span class="text-danger">*</span></label>
+                                <textarea class="form-control @error('current_address') is-invalid @enderror" name="current_address" rows="2" required>{{ old('current_address', $profile->current_address ?? '') }}</textarea>
                                 @error('current_address')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -251,8 +251,8 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
                             
                             <!-- Emergency Contact Name -->
                             <div class="col-md-6">
-                                <label class="form-label text-uppercase text-secondary small" style="font-size: 0.75rem; letter-spacing: 0.5px;">Emergency Contact Name <span class="text-muted">(Optional)</span></label>
-                                <input type="text" class="form-control @error('emergency_contact_name') is-invalid @enderror" name="emergency_contact_name" value="{{ old('emergency_contact_name', $profile->emergency_contact_name ?? '') }}">
+                                <label class="form-label text-uppercase text-secondary small" style="font-size: 0.75rem; letter-spacing: 0.5px;">Emergency Contact Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control @error('emergency_contact_name') is-invalid @enderror" name="emergency_contact_name" value="{{ old('emergency_contact_name', $profile->emergency_contact_name ?? '') }}" required>
                                 @error('emergency_contact_name')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -260,8 +260,8 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
                             
                             <!-- Emergency Contact Phone -->
                             <div class="col-md-6">
-                                <label class="form-label text-uppercase text-secondary small" style="font-size: 0.75rem; letter-spacing: 0.5px;">Emergency Contact Phone <span class="text-muted">(Optional)</span></label>
-                                <input type="tel" class="form-control @error('emergency_contact_phone') is-invalid @enderror" name="emergency_contact_phone" value="{{ old('emergency_contact_phone', $profile->emergency_contact_phone ?? '') }}">
+                                <label class="form-label text-uppercase text-secondary small" style="font-size: 0.75rem; letter-spacing: 0.5px;">Emergency Contact Phone <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control @error('emergency_contact_phone') is-invalid @enderror" name="emergency_contact_phone" value="{{ old('emergency_contact_phone', $profile->emergency_contact_phone ?? '') }}" required>
                                 @error('emergency_contact_phone')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror

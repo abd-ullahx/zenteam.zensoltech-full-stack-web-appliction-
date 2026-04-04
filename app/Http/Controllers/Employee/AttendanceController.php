@@ -214,4 +214,94 @@ class AttendanceController extends Controller
 
         return back()->with('success', 'Checked out successfully.');
     }
+
+    /**
+     * Show attendance summary page with monthly filter
+     */
+    public function attendanceSummary(Request $request)
+    {
+        $user = Auth::user();
+        
+        // Get month filter (default to current month)
+        $month = $request->input('month', now()->format('Y-m'));
+        $monthDate = \Carbon\Carbon::parse($month);
+        
+        // Fetch attendance records for the selected month
+        $attendances = Attendance::where('user_id', $user->id)
+            ->whereMonth('created_at', $monthDate->month)
+            ->whereYear('created_at', $monthDate->year)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        // Process attendance records with calculated fields
+        $processedAttendances = $attendances->map(function($attendance) {
+            $date = $attendance->created_at;
+            $dayName = $date->format('l');
+            $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
+            
+            if ($attendance->check_in_time && $attendance->check_out_time) {
+                $hours = $attendance->check_in_time->diffInHours($attendance->check_out_time);
+                $payrollHours = min($hours, 8);
+                $status = 'present';
+            } else {
+                $hours = 0;
+                $payrollHours = 0;
+                $status = $isWeekend ? 'weekend' : 'absent';
+            }
+            
+            return [
+                'id' => $attendance->id,
+                'date' => $date,
+                'day_name' => $dayName,
+                'check_in' => $attendance->check_in_time?->format('h:i A'),
+                'check_out' => $attendance->check_out_time?->format('h:i A'),
+                'break_duration' => $attendance->break_duration ?? '-',
+                'hours' => $hours,
+                'payroll_hours' => $payrollHours,
+                'status' => $status,
+                'is_weekend' => $isWeekend,
+            ];
+        });
+        
+        // Calculate summary statistics from processed data
+        $totalWorkedHours = $processedAttendances->sum('hours');
+        $totalPayrollHours = $processedAttendances->sum('payroll_hours');
+        $presentDays = $processedAttendances->where('status', 'present')->count();
+        $absentDays = $processedAttendances->where('status', 'absent')->count();
+        
+        // Get last 7 days of attendance for display
+        $recentAttendances = Attendance::where('user_id', $user->id)
+            ->whereDate('created_at', '>=', now()->subDays(7))
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->keyBy(function($item) {
+                return $item->created_at->format('Y-m-d');
+            });
+        
+        return view('employee.attendance-summary', compact(
+            'processedAttendances',
+            'recentAttendances',
+            'totalWorkedHours',
+            'totalPayrollHours',
+            'presentDays',
+            'absentDays',
+            'month'
+        ));
+    }
+
+    /**
+     * Show manual attendance request form
+     */
+    public function manualAttendance()
+    {
+        return view('employee.manual-attendance');
+    }
+
+    /**
+     * Show apply for manual attendance form
+     */
+    public function applyManualAttendance()
+    {
+        return view('employee.apply-manual-attendance');
+    }
 }

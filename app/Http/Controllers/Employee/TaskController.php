@@ -115,28 +115,25 @@ class TaskController extends Controller
         $tasks = Task::whereHas('assignments', function($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
-            ->with('project')
+            ->with(['project', 'assignments'])
             ->orderBy('deadline', 'asc')
             ->paginate(15);
 
         // Get task statistics
-        $stats = [
-            'total_tasks' => $tasks->total(),
-            'completed_tasks' => Task::whereHas('assignments', function($query) use ($user) {
-                $query->where('user_id', $user->id);
-            })->where('status', 'completed')->count(),
-            'in_progress_tasks' => Task::whereHas('assignments', function($query) use ($user) {
-                $query->where('user_id', $user->id);
-            })->where('status', 'in_progress')->count(),
-            'pending_tasks' => Task::whereHas('assignments', function($query) use ($user) {
+        $taskStats = [
+            'total' => $tasks->total(),
+            'pending' => Task::whereHas('assignments', function($query) use ($user) {
                 $query->where('user_id', $user->id);
             })->where('status', 'pending')->count(),
-            'overdue_tasks' => Task::whereHas('assignments', function($query) use ($user) {
+            'in_progress' => Task::whereHas('assignments', function($query) use ($user) {
                 $query->where('user_id', $user->id);
-            })->where('deadline', '<', today())->where('status', '!=', 'completed')->count(),
+            })->where('status', 'in_progress')->count(),
+            'completed' => Task::whereHas('assignments', function($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->where('status', 'completed')->count(),
         ];
 
-        return view('employee.tasks.my_tasks', compact('tasks', 'stats'));
+        return view('employee.my-tasks', compact('tasks', 'taskStats'));
     }
 
     public function calendar()

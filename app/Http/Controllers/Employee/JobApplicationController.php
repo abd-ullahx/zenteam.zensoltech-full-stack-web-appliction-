@@ -7,8 +7,11 @@ use App\Models\CandidateProfile;
 use App\Models\JobApplication;
 use App\Models\JobPosition;
 use App\Models\User;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class JobApplicationController extends Controller
@@ -390,7 +393,7 @@ class JobApplicationController extends Controller
             if ($candidateProfile) {
                 EmployeeProfile::create([
                     'user_id' => $user->id,
-                    'employee_id' => 'EMP' . str_pad($user->id, 4, '0', STR_PAD_LEFT),
+                    'gender' => $candidateProfile->gender,
                     'department' => $application->jobPosition->department ?? 'General',
                     'designation' => $application->jobPosition->title,
                     'joining_date' => now(),
@@ -416,5 +419,72 @@ class JobApplicationController extends Controller
             return redirect()->route('employee.view-tracking')
                 ->with('error', 'Failed to accept offer. Please try again.');
         }
+    }
+
+    /**
+     * Show offer letter page
+     */
+    public function offerLetter()
+    {
+        $user = Auth::user();
+
+        // Check if user has an offer sent by HR
+        $application = JobApplication::where('candidate_id', $user->id)
+            ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
+            ->with(['jobPosition'])
+            ->orderBy('applied_at', 'desc')
+            ->first();
+
+        if (!$application) {
+            return redirect()->route('employee.view-tracking')
+                ->with('info', 'No offer letter available at the moment. Please wait for HR to send an offer.');
+        }
+
+        return view('employee.offer-letter', compact('application'));
+    }
+
+    /**
+     * Download offer letter as PDF
+     */
+    public function downloadOfferLetter()
+    {
+        $user = Auth::user();
+
+        // Check if user has an offer sent by HR
+        $application = JobApplication::where('candidate_id', $user->id)
+            ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
+            ->with(['jobPosition'])
+            ->orderBy('applied_at', 'desc')
+            ->first();
+
+        if (!$application) {
+            return response()->json(['error' => 'No offer letter available'], 404);
+        }
+
+        // Configure dompdf
+        $options = new Options();
+        $options->set('defaultFont', 'Helvetica');
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('isRemoteEnabled', true);
+
+        $dompdf = new Dompdf($options);
+
+        // Generate HTML content
+        $html = view('employee.offer-letter-pdf', compact('application', 'user'))->render();
+
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        // Get PDF content
+        $pdfContent = $dompdf->output();
+
+        // Generate filename
+        $filename = 'Offer_Letter_' . str_replace(' ', '_', $user->name) . '_' . date('Y-m-d') . '.pdf';
+
+        return response($pdfContent)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->header('Content-Length', strlen($pdfContent));
     }
 }

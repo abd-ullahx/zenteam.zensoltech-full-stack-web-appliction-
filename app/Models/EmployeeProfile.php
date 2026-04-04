@@ -21,7 +21,45 @@ class EmployeeProfile extends Model
         'emergency_contact_phone',
         'emergency_contact_relationship',
         'hr_notes',
+        'gender',
     ];
+
+    /**
+     * Generate next employee ID based on gender
+     * TSM for male, TSF for female
+     */
+    public static function generateEmployeeId($gender)
+    {
+        $prefix = strtolower($gender) === 'female' ? 'TSF' : 'TSM';
+        
+        // Get the latest employee_id with this prefix
+        $latest = self::where('employee_id', 'like', $prefix . '%')
+            ->orderBy('employee_id', 'desc')
+            ->first();
+        
+        if ($latest) {
+            // Extract number from existing ID (e.g., TSM001 -> 001)
+            $number = intval(substr($latest->employee_id, 3));
+            $nextNumber = $number + 1;
+        } else {
+            $nextNumber = 1;
+        }
+        
+        // Format with leading zeros (3 digits)
+        return $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+        
+        static::creating(function ($profile) {
+            // Auto-generate employee_id if not provided
+            if (empty($profile->employee_id) && $profile->gender) {
+                $profile->employee_id = self::generateEmployeeId($profile->gender);
+            }
+        });
+    }
 
     protected $casts = [
         'hire_date' => 'date',

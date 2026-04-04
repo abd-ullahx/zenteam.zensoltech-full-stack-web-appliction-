@@ -5,17 +5,22 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\EmployeeProfile;
+use App\Models\CandidateProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class ProfileController extends Controller
 {
+    /**
+     * Show employee profile
+     */
     public function show()
     {
         $user = Auth::user();
-        $user->load('employeeProfile');
+        $profile = $user->employeeProfile;
         
+        return view('employee.profile.show', compact('user', 'profile'));
         return view('employee.profile.show', compact('user'));
     }
 
@@ -32,16 +37,27 @@ class ProfileController extends Controller
         $user = Auth::user();
         
         $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
-            'address' => 'nullable|string|max:500',
-            'emergency_contact_name' => 'nullable|string|max:255',
-            'emergency_contact_phone' => 'nullable|string|max:20',
-            'emergency_contact_relationship' => 'nullable|string|max:100',
+            'name' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:255',
+            'phone' => 'required|string|regex:/^\d{11}$/',
+            'address' => 'required|string|regex:/^[a-zA-Z0-9\s,.-]+$/|min:5|max:255',
+            'emergency_contact_name' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:255',
+            'emergency_contact_phone' => 'required|string|regex:/^\d{11}$/',
+            'emergency_contact_relationship' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:100',
+        ], [
+            'name.regex' => 'Name should only contain letters and spaces.',
+            'phone.regex' => 'Phone number must be exactly 11 digits.',
+            'address.regex' => 'Address should only contain letters, numbers, spaces, and punctuation.',
+            'address.required' => 'Address is required.',
+            'emergency_contact_name.regex' => 'Emergency contact name should only contain letters and spaces.',
+            'emergency_contact_phone.regex' => 'Emergency contact phone must be exactly 11 digits.',
+            'emergency_contact_relationship.regex' => 'Relationship should only contain letters and spaces.',
         ]);
 
+        // Format name to proper case (First Letter Capitalized)
+        $formattedName = ucwords(strtolower($request->name));
+
         $user->update([
-            'name' => $request->name,
+            'name' => $formattedName,
             'phone' => $request->phone,
         ]);
 
@@ -49,9 +65,9 @@ class ProfileController extends Controller
         if ($user->employeeProfile) {
             $user->employeeProfile->update([
                 'address' => $request->address,
-                'emergency_contact_name' => $request->emergency_contact_name,
+                'emergency_contact_name' => ucwords(strtolower($request->emergency_contact_name)),
                 'emergency_contact_phone' => $request->emergency_contact_phone,
-                'emergency_contact_relationship' => $request->emergency_contact_relationship,
+                'emergency_contact_relationship' => ucwords(strtolower($request->emergency_contact_relationship)),
             ]);
         }
 
@@ -227,5 +243,64 @@ class ProfileController extends Controller
         ]);
 
         return view('employee.profile.activity_log', compact('activities'));
+    }
+
+    /**
+     * Show candidate profile details
+     */
+    public function viewDetails()
+    {
+        $user = Auth::user();
+        $profile = CandidateProfile::firstOrCreate(
+            ['user_id' => $user->id],
+            ['application_status' => 'pending']
+        );
+        
+        return view('employee.view-details', compact('user', 'profile'));
+    }
+
+    /**
+     * Update candidate profile
+     */
+    public function updateCandidateProfile(Request $request)
+    {
+        $user = Auth::user();
+        $profile = CandidateProfile::where('user_id', $user->id)->first();
+
+        $validated = $request->validate([
+            'phone' => 'required|string|regex:/^\d{11}$/',
+            'cnic' => 'required|string|regex:/^\d{13}$/',
+            'date_of_birth' => 'required|date|before:today',
+            'gender' => 'required|in:male,female,other',
+            'nationality' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:50',
+            'current_address' => 'required|string|regex:/^[a-zA-Z0-9\s,.-]+$/|min:5|max:255',
+            'permanent_address' => 'required|string|regex:/^[a-zA-Z0-9\s,.-]+$/|min:5|max:255',
+            'emergency_contact_name' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:255',
+            'emergency_contact_phone' => 'required|string|regex:/^\d{11}$/',
+        ], [
+            'phone.regex' => 'Phone number must be exactly 11 digits.',
+            'cnic.regex' => 'CNIC must be exactly 13 digits (without dashes).',
+            'nationality.regex' => 'Nationality should only contain letters and spaces.',
+            'current_address.required' => 'Current address is required.',
+            'current_address.regex' => 'Current address should only contain letters, numbers, spaces, and punctuation.',
+            'permanent_address.required' => 'Permanent address is required.',
+            'permanent_address.regex' => 'Permanent address should only contain letters, numbers, spaces, and punctuation.',
+            'emergency_contact_name.required' => 'Emergency contact name is required.',
+            'emergency_contact_name.regex' => 'Emergency contact name should only contain letters and spaces.',
+            'emergency_contact_phone.required' => 'Emergency contact phone is required.',
+            'emergency_contact_phone.regex' => 'Emergency contact phone must be exactly 11 digits.',
+        ]);
+
+        $validated['nationality'] = ucwords(strtolower($validated['nationality']));
+        $validated['emergency_contact_name'] = ucwords(strtolower($validated['emergency_contact_name']));
+
+        $user->update([
+            'phone' => $validated['phone'],
+        ]);
+
+        $profile->update($validated);
+
+        return redirect()->route('employee.view-details')
+            ->with('success', 'Profile updated successfully!');
     }
 }

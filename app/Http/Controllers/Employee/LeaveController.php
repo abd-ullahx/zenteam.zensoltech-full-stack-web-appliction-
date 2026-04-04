@@ -28,14 +28,14 @@ class LeaveController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
-        return view('employee.leave.index', compact('leaveRequests'));
+        return view('employee.my-leaves', compact('leaveRequests'));
     }
 
     public function create()
     {
         $leaveTypes = LeaveType::where('is_active', true)->get();
         
-        return view('employee.leave.request', compact('leaveTypes'));
+        return view('employee.apply-leave', compact('leaveTypes'));
     }
 
     public function store(Request $request)

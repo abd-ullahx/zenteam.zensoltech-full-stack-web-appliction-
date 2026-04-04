@@ -22,6 +22,7 @@ return new class extends Migration
 
             $table->index('role');
             $table->index('status');
+            $table->index('email');
         });
     }
 

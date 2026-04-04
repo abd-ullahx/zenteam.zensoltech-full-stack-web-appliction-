@@ -49,17 +49,17 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::post('/accept-offer/{application}', [App\Http\Controllers\Employee\JobApplicationController::class, 'acceptOffer'])->name('accept-offer');
     
     // Profile Routes
-    Route::get('/view-details', [App\Http\Controllers\Employee\DashboardController::class, 'viewDetails'])->name('view-details');
-    Route::put('/profile/update', [App\Http\Controllers\Employee\DashboardController::class, 'updateProfile'])->name('profile.update');
-    Route::get('/offer-letter', [App\Http\Controllers\Employee\DashboardController::class, 'offerLetter'])->name('offer-letter');
-    Route::get('/offer-letter/download', [App\Http\Controllers\Employee\DashboardController::class, 'downloadOfferLetter'])->name('offer-letter.download');
-    Route::get('/attendance-summary', [App\Http\Controllers\Employee\DashboardController::class, 'attendanceSummary'])->name('attendance-summary');
-    Route::get('/my-leaves', [App\Http\Controllers\Employee\DashboardController::class, 'myLeaves'])->name('my-leaves');
-    Route::get('/apply-leave', [App\Http\Controllers\Employee\DashboardController::class, 'applyLeave'])->name('apply-leave');
-    Route::get('/projects', [App\Http\Controllers\Employee\DashboardController::class, 'projects'])->name('projects');
-    Route::get('/my-tasks', [App\Http\Controllers\Employee\DashboardController::class, 'myTasks'])->name('my-tasks');
-    Route::get('/daily-updates', [App\Http\Controllers\Employee\DashboardController::class, 'dailyUpdates'])->name('daily-updates');
-    Route::get('/manual-attendance', [App\Http\Controllers\Employee\DashboardController::class, 'manualAttendance'])->name('manual-attendance');
+    Route::get('/view-details', [App\Http\Controllers\Employee\ProfileController::class, 'viewDetails'])->name('view-details');
+    Route::put('/profile/update-candidate', [App\Http\Controllers\Employee\ProfileController::class, 'updateCandidateProfile'])->name('profile.update-candidate');
+    Route::get('/offer-letter', [App\Http\Controllers\Employee\JobApplicationController::class, 'offerLetter'])->name('offer-letter');
+    Route::get('/offer-letter/download', [App\Http\Controllers\Employee\JobApplicationController::class, 'downloadOfferLetter'])->name('offer-letter.download');
+    Route::get('/attendance-summary', [App\Http\Controllers\Employee\AttendanceController::class, 'attendanceSummary'])->name('attendance-summary');
+    Route::get('/my-leaves', [App\Http\Controllers\Employee\LeaveController::class, 'index'])->name('my-leaves');
+    Route::get('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'create'])->name('apply-leave');
+    Route::get('/projects', [App\Http\Controllers\Employee\ProjectController::class, 'index'])->name('projects');
+    Route::get('/my-tasks', [App\Http\Controllers\Employee\TaskController::class, 'myTasks'])->name('my-tasks');
+    Route::get('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'index'])->name('daily-updates');
+    Route::get('/manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'manualAttendance'])->name('manual-attendance');
     Route::get('/progress-report', [App\Http\Controllers\Employee\DashboardController::class, 'progressReport'])->name('progress-report');
     
     Route::prefix('attendance')->name('attendance.')->group(function () {
@@ -79,8 +79,6 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
         Route::get('/{task}', [App\Http\Controllers\Employee\TaskController::class, 'show'])->name('show');
         Route::put('/{task}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
         Route::post('/{task}/comment', [App\Http\Controllers\Employee\TaskController::class, 'addComment'])->name('comment');
-        Route::get('/my-tasks', [App\Http\Controllers\Employee\TaskController::class, 'myTasks'])->name('my-tasks');
-        Route::get('/calendar', [App\Http\Controllers\Employee\TaskController::class, 'calendar'])->name('calendar');
         Route::get('/performance', [App\Http\Controllers\Employee\TaskController::class, 'performance'])->name('performance');
         Route::get('/export', [App\Http\Controllers\Employee\TaskController::class, 'exportTasks'])->name('export');
         Route::post('/{task}/update-progress', [App\Http\Controllers\Employee\TaskController::class, 'updateProgress'])->name('update-progress');
@@ -115,7 +113,7 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
         Route::get('/activity-log', [App\Http\Controllers\Employee\ProfileController::class, 'activityLog'])->name('activity-log');
     });
     
-    Route::get('/apply-manual-attendance', [App\Http\Controllers\Employee\DashboardController::class, 'applyManualAttendance'])->name('apply-manual-attendance');
+    Route::get('/apply-manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'applyManualAttendance'])->name('apply-manual-attendance');
 });
 
 // Default route
