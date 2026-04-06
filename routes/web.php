@@ -60,6 +60,7 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::get('/my-tasks', [App\Http\Controllers\Employee\TaskController::class, 'myTasks'])->name('my-tasks');
     Route::get('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'index'])->name('daily-updates');
     Route::post('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'store'])->name('daily-updates.store');
+    Route::put('/daily-updates/{dailyUpdate}', [App\Http\Controllers\Employee\DailyUpdateController::class, 'update'])->name('daily-updates.update');
     Route::delete('/daily-updates/{dailyUpdate}', [App\Http\Controllers\Employee\DailyUpdateController::class, 'destroy'])->name('daily-updates.destroy');
     Route::get('/manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'manualAttendance'])->name('manual-attendance');
     Route::get('/progress-report', [App\Http\Controllers\Employee\DashboardController::class, 'progressReport'])->name('progress-report');

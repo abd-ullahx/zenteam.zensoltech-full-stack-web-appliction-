@@ -16,6 +16,7 @@ class DailyUpdate extends Model
         'hours_worked',
         'tasks_completed',
         'notes',
+        'challenges',
     ];
 
     protected $casts = [

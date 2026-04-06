@@ -40,8 +40,9 @@ class DailyUpdateController extends Controller
         $request->validate([
             'date' => 'required|date|before_or_equal:today',
             'hours_worked' => 'required|numeric|min:0|max:24',
-            'tasks_completed' => 'required|integer|min:0',
-            'notes' => 'nullable|string|max:1000',
+            'tasks_completed' => 'required|string|min:1|max:1000',
+            'notes' => 'required|string|min:5|max:1000',
+            'challenges' => 'nullable|string|max:1000',
         ]);
 
         // Check if update already exists for this date
@@ -55,6 +56,7 @@ class DailyUpdateController extends Controller
                 'hours_worked' => $request->hours_worked,
                 'tasks_completed' => $request->tasks_completed,
                 'notes' => $request->notes,
+                'challenges' => $request->challenges,
             ]);
 
             return redirect()->route('employee.daily-updates')
@@ -68,6 +70,7 @@ class DailyUpdateController extends Controller
             'hours_worked' => $request->hours_worked,
             'tasks_completed' => $request->tasks_completed,
             'notes' => $request->notes,
+            'challenges' => $request->challenges,
         ]);
 
         // Clear cached stats
@@ -75,6 +78,39 @@ class DailyUpdateController extends Controller
 
         return redirect()->route('employee.daily-updates')
             ->with('success', 'Daily update submitted successfully.');
+    }
+
+    /**
+     * Update an existing daily update
+     */
+    public function update(Request $request, DailyUpdate $dailyUpdate)
+    {
+        // Ensure user can only update their own updates
+        if ($dailyUpdate->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $request->validate([
+            'date' => 'required|date|before_or_equal:today',
+            'hours_worked' => 'required|numeric|min:0|max:24',
+            'tasks_completed' => 'required|string|min:1|max:1000',
+            'notes' => 'required|string|min:5|max:1000',
+            'challenges' => 'nullable|string|max:1000',
+        ]);
+
+        $dailyUpdate->update([
+            'date' => $request->date,
+            'hours_worked' => $request->hours_worked,
+            'tasks_completed' => $request->tasks_completed,
+            'notes' => $request->notes,
+            'challenges' => $request->challenges,
+        ]);
+
+        // Clear cached stats
+        Cache::forget('daily_update_stats_' . auth()->id());
+
+        return redirect()->route('employee.daily-updates')
+            ->with('success', 'Daily update updated successfully.');
     }
 
     /**
