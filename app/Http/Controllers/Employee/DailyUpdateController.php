@@ -45,25 +45,7 @@ class DailyUpdateController extends Controller
             'challenges' => 'nullable|string|max:1000',
         ]);
 
-        // Check if update already exists for this date
-        $existingUpdate = DailyUpdate::where('user_id', $user->id)
-            ->where('date', $request->date)
-            ->first();
-
-        if ($existingUpdate) {
-            // Update existing record
-            $existingUpdate->update([
-                'hours_worked' => $request->hours_worked,
-                'tasks_completed' => $request->tasks_completed,
-                'notes' => $request->notes,
-                'challenges' => $request->challenges,
-            ]);
-
-            return redirect()->route('employee.daily-updates')
-                ->with('success', 'Daily update updated successfully.');
-        }
-
-        // Create new daily update
+        // Create new daily update (allow multiple per day)
         DailyUpdate::create([
             'user_id' => $user->id,
             'date' => $request->date,
@@ -151,5 +133,31 @@ class DailyUpdateController extends Controller
                 'avg_hours_per_day' => $avgHoursPerDay,
             ];
         });
+    }
+
+    /**
+     * Get recent daily update activities for dashboard
+     */
+    public static function getRecentActivities($userId, $limit = 3)
+    {
+        $activities = [];
+        
+        $dailyUpdates = DailyUpdate::where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->take($limit)
+            ->get();
+
+        foreach ($dailyUpdates as $update) {
+            $activities[] = [
+                'type' => 'daily_update',
+                'title' => 'Daily Update Submitted',
+                'description' => $update->hours_worked . ' hours worked on ' . $update->date->format('M d, Y'),
+                'time' => $update->created_at,
+                'icon' => 'fa-clipboard-check',
+                'badge_class' => 'badge-soft-info'
+            ];
+        }
+        
+        return $activities;
     }
 }

@@ -296,31 +296,33 @@ class AttendanceController extends Controller
     {
         $user = Auth::user();
         
-        // Get month filter (default to current month)
-        $month = $request->input('month', now()->format('Y-m'));
-        $monthDate = \Carbon\Carbon::parse($month);
+        // Get month filter (default to 'all' for overall summary)
+        $month = $request->input('month', 'all');
         
-        // Get user's manual attendance requests filtered by month
-        $manualAttendanceRequests = AttendanceCorrection::where('user_id', $user->id)
-            ->whereYear('request_date', $monthDate->year)
-            ->whereMonth('request_date', $monthDate->month)
-            ->orderBy('created_at', 'desc')
-            ->get();
+        // Get user's manual attendance requests
+        $query = AttendanceCorrection::where('user_id', $user->id)
+            ->orderBy('created_at', 'desc');
         
-        // Get dynamic available months from user's requests (plus current month)
-        $userMonths = AttendanceCorrection::where('user_id', $user->id)
-            ->selectRaw('DISTINCT DATE_FORMAT(request_date, "%Y-%m") as month_value, DATE_FORMAT(request_date, "%M %Y") as month_label')
-            ->orderBy('month_value', 'desc')
-            ->get()
-            ->mapWithKeys(function ($item) {
-                return [$item->month_value => $item->month_label];
-            })
-            ->toArray();
+        // Filter by specific month if selected
+        if ($month !== 'all') {
+            $monthDate = \Carbon\Carbon::parse($month);
+            $query->whereYear('request_date', $monthDate->year)
+                  ->whereMonth('request_date', $monthDate->month);
+        }
         
-        // Add current month if not exists
-        $currentMonth = now()->format('Y-m');
-        $currentMonthLabel = now()->format('F Y');
-        $availableMonths = array_merge([$currentMonth => $currentMonthLabel], $userMonths);
+        $manualAttendanceRequests = $query->get();
+        
+        // Generate all months for the last 12 months
+        $allMonths = [];
+        for ($i = 0; $i < 12; $i++) {
+            $date = now()->subMonths($i);
+            $value = $date->format('Y-m');
+            $label = $date->format('F Y');
+            $allMonths[$value] = $label;
+        }
+        
+        // Add 'All' option at the beginning
+        $availableMonths = ['all' => 'All Months'] + $allMonths;
         
         return view('employee.manual-attendance', compact('manualAttendanceRequests', 'month', 'availableMonths'));
     }
@@ -414,5 +416,31 @@ class AttendanceController extends Controller
         
         return redirect()->route('employee.manual-attendance')
             ->with('success', 'Manual attendance request deleted successfully.');
+    }
+
+    /**
+     * Get recent manual attendance activities for dashboard
+     */
+    public static function getRecentActivities($userId, $limit = 3)
+    {
+        $activities = [];
+        
+        $manualAttendance = AttendanceCorrection::where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->take($limit)
+            ->get();
+
+        foreach ($manualAttendance as $request) {
+            $activities[] = [
+                'type' => 'manual_attendance',
+                'title' => 'Manual Attendance ' . ucfirst($request->status),
+                'description' => 'Request for ' . $request->request_date->format('M d, Y'),
+                'time' => $request->created_at,
+                'icon' => 'fa-fingerprint',
+                'badge_class' => 'badge-soft-warning'
+            ];
+        }
+        
+        return $activities;
     }
 }

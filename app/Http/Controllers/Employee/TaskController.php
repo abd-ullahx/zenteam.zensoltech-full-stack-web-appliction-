@@ -283,4 +283,33 @@ class TaskController extends Controller
 
         return redirect()->back()->with('success', 'Task updated successfully!');
     }
+
+    /**
+     * Get recent task activities for dashboard
+     */
+    public static function getRecentActivities($userId, $limit = 5)
+    {
+        $activities = [];
+        
+        $recentTasks = Task::whereHas('assignments', function($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->with('project')
+            ->orderBy('created_at', 'desc')
+            ->take($limit)
+            ->get();
+
+        foreach ($recentTasks as $task) {
+            $activities[] = [
+                'type' => 'task',
+                'title' => 'New Task Assigned',
+                'description' => $task->title . ($task->project ? ' (' . $task->project->title . ')' : ''),
+                'time' => $task->created_at,
+                'icon' => 'fa-clipboard-list',
+                'badge_class' => 'badge-soft-primary'
+            ];
+        }
+        
+        return $activities;
+    }
 }

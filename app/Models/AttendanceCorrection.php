@@ -28,6 +28,7 @@ class AttendanceCorrection extends Model
     ];
 
     protected $casts = [
+        'request_date' => 'date',
         'requested_check_in' => 'datetime',
         'requested_check_out' => 'datetime',
         'approved_at' => 'datetime',

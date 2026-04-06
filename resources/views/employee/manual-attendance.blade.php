@@ -100,8 +100,8 @@
                     <div class="empty-icon">
                         <i class="far fa-calendar-times"></i>
                     </div>
-                    <h5>No requests for {{ \Carbon\Carbon::parse($month)->format('F Y') }}</h5>
-                    <p>Select a different month or apply for manual attendance</p>
+                    <h5>No requests {{ $month === 'all' ? 'found' : 'for ' . \Carbon\Carbon::parse($month)->format('F Y') }}</h5>
+                    <p>{{ $month === 'all' ? 'You have no manual attendance requests' : 'Select a different month or apply for manual attendance' }}</p>
                 </div>
                 @endforelse
             </div>

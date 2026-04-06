@@ -203,44 +203,31 @@
                 </div>
                 @endforeach
             </div>
-
+    
             <!-- Recent Activities -->
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="fw-semibold mb-0"><i class="fas fa-history text-info me-2"></i> Recent Activities</h5>
-                <a href="#" class="text-decoration-none small">View All <i class="fas fa-arrow-right ms-1"></i></a>
+                <a href="{{ route('employee.recent-activities') }}" class="text-decoration-none small">View All <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="list-group list-group-flush">
+                    @forelse($recentActivities as $activity)
                     <div class="list-group-item d-flex gap-3 p-3">
-                        <div class="badge-soft-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
-                            <i class="fas fa-check-circle"></i>
+                        <div class="{{ $activity['badge_class'] }} rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                            <i class="fas {{ $activity['icon'] }}"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <h6 class="fw-semibold mb-1">Leave Application Approved</h6>
-                            <p class="text-secondary small mb-1">Your sick leave for Feb 20–21 has been approved</p>
-                            <small class="text-muted"><i class="far fa-clock me-1"></i> 2 days ago</small>
+                            <h6 class="fw-semibold mb-1">{{ $activity['title'] }}</h6>
+                            <p class="text-secondary small mb-1">{{ $activity['description'] }}</p>
+                            <small class="text-muted"><i class="far fa-clock me-1"></i> {{ $activity['time']->diffForHumans() }}</small>
                         </div>
                     </div>
-                    <div class="list-group-item d-flex gap-3 p-3">
-                        <div class="badge-soft-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
-                            <i class="fas fa-clipboard-list"></i>
-                        </div>
-                        <div class="flex-grow-1">
-                            <h6 class="fw-semibold mb-1">New Task Assigned</h6>
-                            <p class="text-secondary small mb-1">Complete monthly progress report</p>
-                            <small class="text-muted"><i class="far fa-clock me-1"></i> Yesterday</small>
-                        </div>
+                    @empty
+                    <div class="list-group-item text-center py-4 text-muted">
+                        <i class="fas fa-inbox fa-2x mb-2"></i>
+                        <p class="mb-0">No recent activities found</p>
                     </div>
-                    <div class="list-group-item d-flex gap-3 p-3">
-                        <div class="badge-soft-warning rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
-                            <i class="fas fa-fingerprint"></i>
-                        </div>
-                        <div class="flex-grow-1">
-                            <h6 class="fw-semibold mb-1">Attendance Marked</h6>
-                            <p class="text-secondary small mb-1">Check-in recorded at 9:05 AM</p>
-                            <small class="text-muted"><i class="far fa-clock me-1"></i> Today, 09:05 AM</small>
-                        </div>
-                    </div>
+                    @endforelse
                 </div>
             </div>
         </div>

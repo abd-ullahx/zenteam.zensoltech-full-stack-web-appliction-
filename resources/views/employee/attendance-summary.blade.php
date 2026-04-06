@@ -66,7 +66,6 @@
                                 <th>Worked Hours</th>
                                 <th>Payroll Hours</th>
                                 <th>Status</th>
-                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -88,15 +87,10 @@
                                         <span class="status-badge status-present">Present</span>
                                     @endif
                                 </td>
-                                <td>
-                                    <a href="{{ route('employee.attendance.show', $attendance['date']->format('Y-m-d')) }}" class="btn btn-sm btn-link text-primary">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="9" class="text-center py-4 text-secondary">
+                                <td colspan="8" class="text-center py-4 text-secondary">
                                     No attendance records found for this month.
                                 </td>
                             </tr>

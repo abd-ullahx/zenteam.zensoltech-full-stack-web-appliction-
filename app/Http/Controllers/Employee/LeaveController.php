@@ -261,4 +261,39 @@ class LeaveController extends Controller
 
         return view('employee.leave.statistics', compact('stats', 'leaveByType'));
     }
+
+    /**
+     * Get recent leave activities for dashboard
+     */
+    public static function getRecentActivities($userId, $limit = 5)
+    {
+        $activities = [];
+        
+        $leaveRequests = LeaveRequest::where('user_id', $userId)
+            ->with('leaveType')
+            ->orderBy('created_at', 'desc')
+            ->take($limit)
+            ->get();
+
+        foreach ($leaveRequests as $leave) {
+            $statusClass = match($leave->status) {
+                'approved' => 'success',
+                'rejected' => 'danger',
+                default => 'warning'
+            };
+            $icon = $leave->status === 'approved' ? 'fa-check-circle' : 
+                    ($leave->status === 'rejected' ? 'fa-times-circle' : 'fa-hourglass-half');
+            
+            $activities[] = [
+                'type' => 'leave',
+                'title' => 'Leave ' . ucfirst($leave->status),
+                'description' => $leave->leaveType->name . ' leave from ' . $leave->start_date->format('M d') . ' to ' . $leave->end_date->format('M d'),
+                'time' => $leave->created_at,
+                'icon' => $icon,
+                'badge_class' => 'badge-soft-' . $statusClass
+            ];
+        }
+        
+        return $activities;
+    }
 }

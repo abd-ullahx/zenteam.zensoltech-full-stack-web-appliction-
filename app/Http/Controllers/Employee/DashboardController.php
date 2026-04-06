@@ -7,6 +7,8 @@ use App\Models\Attendance;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\LeaveRequest;
+use App\Models\AttendanceCorrection;
+use App\Models\DailyUpdate;
 use App\Services\LeaveBalanceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -79,6 +81,9 @@ class DashboardController extends Controller
         // Get visible quick actions based on user role
         $quickActions = $this->getQuickActions($user->role);
 
+        // Get recent activities for the dashboard
+        $recentActivities = $this->getRecentActivities($userId);
+
         return view('employee.dashboard', compact(
             'todayAttendance',
             'assignedTasks',
@@ -89,7 +94,8 @@ class DashboardController extends Controller
             'upcomingDeadlines',
             'chartData',
             'dashboardStats',
-            'quickActions'
+            'quickActions',
+            'recentActivities'
         ));
     }
 
@@ -319,8 +325,69 @@ class DashboardController extends Controller
         });
     }
 
+    /**
+     * Get recent activities for the dashboard
+     */
+    private function getRecentActivities($userId)
+    {
+        $activities = [];
+
+        // 1. Recent leave requests (last 5) - from LeaveController
+        $leaveActivities = LeaveController::getRecentActivities($userId, 5);
+        $activities = array_merge($activities, $leaveActivities);
+
+        // 2. Recent task assignments (last 5) - from TaskController
+        $taskActivities = TaskController::getRecentActivities($userId, 5);
+        $activities = array_merge($activities, $taskActivities);
+
+        // 3. Recent daily updates (last 3) - from DailyUpdateController
+        $dailyUpdateActivities = DailyUpdateController::getRecentActivities($userId, 3);
+        $activities = array_merge($activities, $dailyUpdateActivities);
+
+        // 4. Recent manual attendance requests (last 3) - from AttendanceController
+        $attendanceActivities = AttendanceController::getRecentActivities($userId, 3);
+        $activities = array_merge($activities, $attendanceActivities);
+
+        // Sort all activities by time (newest first) and take top 6
+        usort($activities, function($a, $b) {
+            return $b['time']->timestamp - $a['time']->timestamp;
+        });
+
+        return array_slice($activities, 0, 6);
+    }
+
     public function progressReport()
     {
         return view('employee.progress-report');
+    }
+
+    /**
+     * Show all recent activities page
+     */
+    public function recentActivities()
+    {
+        $userId = Auth::id();
+        
+        $activities = [];
+
+        // Get ALL activities (not limited like dashboard)
+        $leaveActivities = LeaveController::getRecentActivities($userId, 50);
+        $activities = array_merge($activities, $leaveActivities);
+
+        $taskActivities = TaskController::getRecentActivities($userId, 50);
+        $activities = array_merge($activities, $taskActivities);
+
+        $dailyUpdateActivities = DailyUpdateController::getRecentActivities($userId, 50);
+        $activities = array_merge($activities, $dailyUpdateActivities);
+
+        $attendanceActivities = AttendanceController::getRecentActivities($userId, 50);
+        $activities = array_merge($activities, $attendanceActivities);
+
+        // Sort by time (newest first)
+        usort($activities, function($a, $b) {
+            return $b['time']->timestamp - $a['time']->timestamp;
+        });
+
+        return view('employee.recent-activities', compact('activities'));
     }
 }
