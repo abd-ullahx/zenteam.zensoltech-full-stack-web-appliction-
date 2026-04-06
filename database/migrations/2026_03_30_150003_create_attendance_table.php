@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->string('month', 50)->nullable();
             $table->date('date');
-            $table->dateTime('check_in');
+            $table->dateTime('check_in')->nullable();
             $table->dateTime('check_out')->nullable();
             $table->decimal('total_hours', 5, 2)->nullable();
             $table->decimal('latitude', 10, 8)->nullable();

@@ -290,11 +290,39 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Show manual attendance request form
+     * Show manual attendance request form with user's requests
      */
-    public function manualAttendance()
+    public function manualAttendance(Request $request)
     {
-        return view('employee.manual-attendance');
+        $user = Auth::user();
+        
+        // Get month filter (default to current month)
+        $month = $request->input('month', now()->format('Y-m'));
+        $monthDate = \Carbon\Carbon::parse($month);
+        
+        // Get user's manual attendance requests filtered by month
+        $manualAttendanceRequests = AttendanceCorrection::where('user_id', $user->id)
+            ->whereYear('request_date', $monthDate->year)
+            ->whereMonth('request_date', $monthDate->month)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        // Get dynamic available months from user's requests (plus current month)
+        $userMonths = AttendanceCorrection::where('user_id', $user->id)
+            ->selectRaw('DISTINCT DATE_FORMAT(request_date, "%Y-%m") as month_value, DATE_FORMAT(request_date, "%M %Y") as month_label')
+            ->orderBy('month_value', 'desc')
+            ->get()
+            ->mapWithKeys(function ($item) {
+                return [$item->month_value => $item->month_label];
+            })
+            ->toArray();
+        
+        // Add current month if not exists
+        $currentMonth = now()->format('Y-m');
+        $currentMonthLabel = now()->format('F Y');
+        $availableMonths = array_merge([$currentMonth => $currentMonthLabel], $userMonths);
+        
+        return view('employee.manual-attendance', compact('manualAttendanceRequests', 'month', 'availableMonths'));
     }
 
     /**
@@ -303,5 +331,88 @@ class AttendanceController extends Controller
     public function applyManualAttendance()
     {
         return view('employee.apply-manual-attendance');
+    }
+
+    /**
+     * Store manual attendance application
+     */
+    public function storeApplyManualAttendance(Request $request)
+    {
+        $user = Auth::user();
+
+        $request->validate([
+            'date' => 'required|date|before_or_equal:today',
+            'attendance_type' => 'required|in:missed_check_in,missed_check_out,missed_both',
+            'check_in_time' => 'required|date_format:H:i',
+            'check_out_time' => 'required|date_format:H:i|after:check_in_time',
+            'reason' => 'required|string|max:1000',
+        ]);
+
+        // Check if attendance already exists for this date
+        $existingAttendance = Attendance::where('user_id', $user->id)
+            ->whereDate('created_at', $request->date)
+            ->first();
+
+        // Check if a correction request already exists for this date
+        if ($existingAttendance) {
+            $existingCorrection = AttendanceCorrection::where('attendance_id', $existingAttendance->id)
+                ->where('user_id', $user->id)
+                ->where('status', 'pending')
+                ->first();
+
+            if ($existingCorrection) {
+                return back()->with('error', 'A correction request is already pending for this date.');
+            }
+        }
+
+        // If no attendance exists, create a placeholder attendance record
+        if (!$existingAttendance) {
+            $existingAttendance = Attendance::create([
+                'user_id' => $user->id,
+                'date' => $request->date,
+                'month' => \Carbon\Carbon::parse($request->date)->format('F Y'),
+                'check_in' => null,
+                'check_out' => null,
+                'attendance_type' => 'on_site',
+            ]);
+        }
+
+        // Create correction request
+        AttendanceCorrection::create([
+            'attendance_id' => $existingAttendance->id,
+            'user_id' => $user->id,
+            'request_date' => $request->date,
+            'attendance_type' => $request->attendance_type,
+            'requested_check_in' => $request->date . ' ' . $request->check_in_time,
+            'requested_check_out' => $request->date . ' ' . $request->check_out_time,
+            'reason' => $request->reason,
+            'status' => 'pending',
+        ]);
+
+        return redirect()->route('employee.manual-attendance')
+            ->with('success', 'Manual attendance request submitted successfully. HR will review it shortly.');
+    }
+
+    /**
+     * Delete manual attendance request
+     */
+    public function destroyManualAttendance(AttendanceCorrection $attendanceCorrection)
+    {
+        $user = Auth::user();
+        
+        // Ensure user can only delete their own requests
+        if ($attendanceCorrection->user_id !== $user->id) {
+            return back()->with('error', 'Unauthorized action.');
+        }
+        
+        // Only allow deletion of pending requests
+        if ($attendanceCorrection->status !== 'pending') {
+            return back()->with('error', 'Only pending requests can be deleted.');
+        }
+        
+        $attendanceCorrection->delete();
+        
+        return redirect()->route('employee.manual-attendance')
+            ->with('success', 'Manual attendance request deleted successfully.');
     }
 }

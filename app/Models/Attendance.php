@@ -13,22 +13,21 @@ class Attendance extends Model
 
     protected $fillable = [
         'user_id',
-        'check_in_time',
-        'check_out_time',
-        'attendance_type',
+        'month',
+        'date',
+        'check_in',
+        'check_out',
+        'total_hours',
         'latitude',
         'longitude',
-        'location_address',
-        'corrected_at',
-        'corrected_by',
-        'correction_reason',
-        'notes',
+        'attendance_type',
+        'verified_by',
     ];
 
     protected $casts = [
-        'check_in_time' => 'datetime',
-        'check_out_time' => 'datetime',
-        'corrected_at' => 'datetime',
+        'check_in' => 'datetime',
+        'check_out' => 'datetime',
+        'date' => 'date',
     ];
 
     // Relationships

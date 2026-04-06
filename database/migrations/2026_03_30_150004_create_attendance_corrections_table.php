@@ -13,6 +13,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('attendance_id')->nullable()->constrained('attendance')->onDelete('set null');
             $table->date('request_date');
+            $table->enum('attendance_type', ['missed_check_in', 'missed_check_out', 'missed_both'])->default('missed_both');
             $table->dateTime('original_check_in')->nullable();
             $table->dateTime('original_check_out')->nullable();
             $table->dateTime('requested_check_in');

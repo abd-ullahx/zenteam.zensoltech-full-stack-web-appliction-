@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\DailyUpdate;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
@@ -27,6 +28,71 @@ class DailyUpdateController extends Controller
             ->get();
         
         return view('employee.daily-updates', compact('dailyUpdateStats', 'dailyUpdates'));
+    }
+
+    /**
+     * Store a new daily update
+     */
+    public function store(Request $request)
+    {
+        $user = Auth::user();
+        
+        $request->validate([
+            'date' => 'required|date|before_or_equal:today',
+            'hours_worked' => 'required|numeric|min:0|max:24',
+            'tasks_completed' => 'required|integer|min:0',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        // Check if update already exists for this date
+        $existingUpdate = DailyUpdate::where('user_id', $user->id)
+            ->where('date', $request->date)
+            ->first();
+
+        if ($existingUpdate) {
+            // Update existing record
+            $existingUpdate->update([
+                'hours_worked' => $request->hours_worked,
+                'tasks_completed' => $request->tasks_completed,
+                'notes' => $request->notes,
+            ]);
+
+            return redirect()->route('employee.daily-updates')
+                ->with('success', 'Daily update updated successfully.');
+        }
+
+        // Create new daily update
+        DailyUpdate::create([
+            'user_id' => $user->id,
+            'date' => $request->date,
+            'hours_worked' => $request->hours_worked,
+            'tasks_completed' => $request->tasks_completed,
+            'notes' => $request->notes,
+        ]);
+
+        // Clear cached stats
+        Cache::forget('daily_update_stats_' . $user->id);
+
+        return redirect()->route('employee.daily-updates')
+            ->with('success', 'Daily update submitted successfully.');
+    }
+
+    /**
+     * Delete a daily update
+     */
+    public function destroy(DailyUpdate $dailyUpdate)
+    {
+        // Ensure user can only delete their own updates
+        if ($dailyUpdate->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $dailyUpdate->delete();
+
+        // Clear cached stats
+        Cache::forget('daily_update_stats_' . auth()->id());
+
+        return back()->with('success', 'Daily update deleted successfully.');
     }
     
     /**

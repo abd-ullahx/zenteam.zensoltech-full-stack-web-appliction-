@@ -12,6 +12,9 @@ class AttendanceCorrection extends Model
     protected $fillable = [
         'attendance_id',
         'user_id',
+        'request_date',
+        'attendance_type',
+        'original_check_in',
         'requested_check_in',
         'requested_check_out',
         'reason',

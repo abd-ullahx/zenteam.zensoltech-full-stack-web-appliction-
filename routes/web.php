@@ -59,6 +59,8 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::get('/projects', [App\Http\Controllers\Employee\ProjectController::class, 'index'])->name('projects');
     Route::get('/my-tasks', [App\Http\Controllers\Employee\TaskController::class, 'myTasks'])->name('my-tasks');
     Route::get('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'index'])->name('daily-updates');
+    Route::post('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'store'])->name('daily-updates.store');
+    Route::delete('/daily-updates/{dailyUpdate}', [App\Http\Controllers\Employee\DailyUpdateController::class, 'destroy'])->name('daily-updates.destroy');
     Route::get('/manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'manualAttendance'])->name('manual-attendance');
     Route::get('/progress-report', [App\Http\Controllers\Employee\DashboardController::class, 'progressReport'])->name('progress-report');
     
@@ -114,6 +116,8 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     });
     
     Route::get('/apply-manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'applyManualAttendance'])->name('apply-manual-attendance');
+    Route::post('/apply-manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'storeApplyManualAttendance'])->name('apply-manual-attendance.store');
+    Route::delete('/manual-attendance/{attendanceCorrection}', [App\Http\Controllers\Employee\AttendanceController::class, 'destroyManualAttendance'])->name('manual-attendance.destroy');
 });
 
 // Default route
