@@ -19,7 +19,8 @@ class SendOtpMail extends Mailable
 
     public function build()
     {
-        return $this->subject('Your OTP Code')
+        return $this->from(config('mail.from.address'), 'ZenTeams')
+                    ->subject('Your ZenTeams Verification Code')
                     ->view('emails.otp');
     }
 }

@@ -80,6 +80,65 @@
                             <small class="fw-medium" style="color: {{ $project->progress == 100 ? '#10B981' : '#2563EB' }};">{{ $project->progress }}%</small>
                         </div>
                     </div>
+
+                    <!-- Project Updates Modal - Dynamic for each project -->
+                    <div class="modal fade" id="projectUpdatesModal{{ $project->id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                                <!-- Modal Header with Gradient -->
+                                <div class="modal-header border-0 text-white p-4" style="background: linear-gradient(135deg, #581845 0%, #900C3F 100%);">
+                                    <div>
+                                        <h5 class="modal-title fw-bold mb-1">{{ $project->title }}</h5>
+                                        <small class="opacity-75">Team Updates & Progress</small>
+                                    </div>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                
+                                <!-- Project Stats -->
+                                <div class="px-4 py-3 border-bottom">
+                                    <div class="row g-3 text-center">
+                                        <div class="col-3">
+                                            <small class="text-secondary d-block">Status</small>
+                                            <span class="fw-medium">{{ ucfirst(str_replace('_', ' ', $project->status)) }}</span>
+                                        </div>
+                                        <div class="col-3">
+                                            <small class="text-secondary d-block">Progress</small>
+                                            <span class="fw-medium">{{ $project->progress }}%</span>
+                                        </div>
+                                        <div class="col-3">
+                                            <small class="text-secondary d-block">Team Size</small>
+                                            <span class="fw-medium">{{ $project->teamMembers->count() }} members</span>
+                                        </div>
+                                        <div class="col-3">
+                                            <small class="text-secondary d-block">Deadline</small>
+                                            <span class="fw-medium">{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('M d, Y') : 'No deadline' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Updates/Chat Section -->
+                                <div class="modal-body p-4" style="max-height: 400px; overflow-y: auto;" id="chatContainer{{ $project->id }}">
+                                    <div class="text-center text-muted">
+                                        <i class="fas fa-comments fa-2x mb-2"></i>
+                                        <p>No updates yet. Start the conversation!</p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Input Area -->
+                                <div class="modal-footer border-top bg-light p-3">
+                                    <div class="w-100">
+                                        <div class="input-group">
+                                            <input type="text" class="form-control chat-input" data-project-id="{{ $project->id }}" placeholder="Share your progress update for today..." style="border-radius: 20px 0 0 20px;">
+                                            <button class="btn btn-primary send-btn" type="button" data-project-id="{{ $project->id }}" style="border-radius: 0 20px 20px 0;">
+                                                <i class="fas fa-paper-plane me-1"></i> Send
+                                            </button>
+                                        </div>
+                                        <small class="text-secondary mt-1 d-block">Press Enter to send, Shift+Enter for new line</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 @empty
                 <div class="col-12">
@@ -94,149 +153,144 @@
         </div>
     </main>
 
-    <!-- Project Updates Modal -->
-    <div class="modal fade" id="projectUpdatesModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                <!-- Modal Header with Gradient -->
-                <div class="modal-header border-0 text-white p-4" style="background: linear-gradient(135deg, #581845 0%, #900C3F 100%);">
-                    <div>
-                        <h5 class="modal-title fw-bold mb-1">Government Portal Redesign</h5>
-                        <small class="opacity-75">Team Updates & Progress</small>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                
-                <!-- Project Stats -->
-                <div class="px-4 py-3 border-bottom">
-                    <div class="row g-3 text-center">
-                        <div class="col-3">
-                            <small class="text-secondary d-block">Status</small>
-                            <span class="fw-medium">Active</span>
-                        </div>
-                        <div class="col-3">
-                            <small class="text-secondary d-block">Progress</small>
-                            <span class="fw-medium">65%</span>
-                        </div>
-                        <div class="col-3">
-                            <small class="text-secondary d-block">Team Size</small>
-                            <span class="fw-medium">4 members</span>
-                        </div>
-                        <div class="col-3">
-                            <small class="text-secondary d-block">Deadline</small>
-                            <span class="fw-medium">May 30, 2026</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Updates/Chat Section -->
-                <div class="modal-body p-4" style="max-height: 400px; overflow-y: auto;">
-                    <!-- Update 1 -->
-                    <div class="d-flex gap-3 mb-4">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: #1E40AF;">
-                            <span class="text-white fw-semibold small">JA</span>
-                        </div>
-                        <div class="flex-grow-1">
-                            <div class="bg-primary bg-opacity-10 rounded-3 p-3">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-semibold">John Anderson</span>
-                                    <small class="text-secondary">Mar 27, 2026 at 2:45 PM</small>
-                                </div>
-                                <p class="text-secondary small mb-0">Completed the authentication module redesign. Implemented two-factor authentication and improved password security. Ready for code review.</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Update 2 -->
-                    <div class="d-flex gap-3 mb-4">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: #9333EA;">
-                            <span class="text-white fw-semibold small">EC</span>
-                        </div>
-                        <div class="flex-grow-1">
-                            <div class="bg-purple bg-opacity-10 rounded-3 p-3" style="background: #F3E8FF;">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-semibold">Emily Chen</span>
-                                    <small class="text-secondary">Mar 27, 2026 at 11:30 AM</small>
-                                </div>
-                                <p class="text-secondary small mb-0">Finalized the dashboard wireframes. Shared designs with the team for feedback. Starting development tomorrow.</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Update 3 -->
-                    <div class="d-flex gap-3 mb-4">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: #1E40AF;">
-                            <span class="text-white fw-semibold small">JA</span>
-                        </div>
-                        <div class="flex-grow-1">
-                            <div class="bg-primary bg-opacity-10 rounded-3 p-3">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-semibold">John Anderson</span>
-                                    <small class="text-secondary">Mar 26, 2026 at 4:20 PM</small>
-                                </div>
-                                <p class="text-secondary small mb-0">Fixed navigation bugs reported yesterday. All sidebar links now working correctly. Updated unit tests to cover the fixes.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Input Area -->
-                <div class="modal-footer border-top bg-light p-3">
-                    <div class="w-100">
-                        <div class="input-group">
-                            <input type="text" id="chatInput" class="form-control" placeholder="Share your progress update for today..." style="border-radius: 20px 0 0 20px;">
-                            <button class="btn btn-primary" type="button" id="sendBtn" style="border-radius: 0 20px 20px 0;">
-                                <i class="fas fa-paper-plane me-1"></i> Send
-                            </button>
-                        </div>
-                        <small class="text-secondary mt-1 d-block">Press Enter to send, Shift+Enter for new line</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const chatInput = document.getElementById('chatInput');
-        const sendBtn = document.getElementById('sendBtn');
-        const chatContainer = document.querySelector('.modal-body');
+        // Store polling intervals for each project
+        const pollIntervals = {};
 
-        function sendMessage() {
-            const message = chatInput.value.trim();
-            if (message) {
-                const now = new Date();
-                const timeString = now.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+        // Load messages for a project
+        async function loadMessages(projectId) {
+            const chatContainer = document.getElementById(`chatContainer${projectId}`);
+            
+            try {
+                const response = await fetch(`/employee/projects/${projectId}/updates`);
+                const messages = await response.json();
                 
-                const messageHTML = `
+                if (messages.length === 0) {
+                    chatContainer.innerHTML = `
+                        <div class="text-center text-muted">
+                            <i class="fas fa-comments fa-2x mb-2"></i>
+                            <p>No updates yet. Start the conversation!</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                chatContainer.innerHTML = messages.map(msg => `
                     <div class="d-flex gap-3 mb-4">
-                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: #1E40AF;">
-                            <span class="text-white fw-semibold small">JA</span>
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: ${msg.user_color};">
+                            <span class="text-white fw-semibold small">${msg.user_initials}</span>
                         </div>
                         <div class="flex-grow-1">
-                            <div class="bg-primary bg-opacity-10 rounded-3 p-3">
+                            <div class="${msg.is_me ? 'bg-primary bg-opacity-10' : 'bg-light'} rounded-3 p-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="fw-semibold">John Anderson</span>
-                                    <small class="text-secondary">${timeString}</small>
+                                    <span class="fw-semibold">${msg.user_name}</span>
+                                    <small class="text-secondary">${msg.time}</small>
                                 </div>
-                                <p class="text-secondary small mb-0">${message}</p>
+                                <p class="text-secondary small mb-0">${msg.message}</p>
                             </div>
                         </div>
                     </div>
-                `;
+                `).join('');
                 
-                chatContainer.insertAdjacentHTML('beforeend', messageHTML);
+                // Scroll to bottom
                 chatContainer.scrollTop = chatContainer.scrollHeight;
-                chatInput.value = '';
+            } catch (error) {
+                console.error('Failed to load messages:', error);
             }
         }
 
-        sendBtn.addEventListener('click', sendMessage);
-        chatInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
+        // Send message
+        async function sendMessage(projectId, message) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            
+            try {
+                const response = await fetch(`/employee/projects/${projectId}/updates`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+                
+                if (response.ok) {
+                    // Reload messages to show the new one
+                    loadMessages(projectId);
+                }
+            } catch (error) {
+                console.error('Failed to send message:', error);
             }
+        }
+
+        // Start polling for a project
+        function startPolling(projectId) {
+            // Load immediately
+            loadMessages(projectId);
+            
+            // Then poll every 3 seconds
+            pollIntervals[projectId] = setInterval(() => {
+                loadMessages(projectId);
+            }, 3000);
+        }
+
+        // Stop polling for a project
+        function stopPolling(projectId) {
+            if (pollIntervals[projectId]) {
+                clearInterval(pollIntervals[projectId]);
+                delete pollIntervals[projectId];
+            }
+        }
+
+        // Handle send buttons
+        document.querySelectorAll('.send-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const projectId = this.getAttribute('data-project-id');
+                const input = document.querySelector(`.chat-input[data-project-id="${projectId}"]`);
+                const message = input.value.trim();
+                
+                if (message) {
+                    sendMessage(projectId, message);
+                    input.value = '';
+                }
+            });
+        });
+
+        // Handle Enter key
+        document.querySelectorAll('.chat-input').forEach(input => {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    const projectId = this.getAttribute('data-project-id');
+                    const sendBtn = document.querySelector(`.send-btn[data-project-id="${projectId}"]`);
+                    sendBtn.click();
+                }
+            });
+        });
+
+        // Handle modal open/close for polling
+        document.querySelectorAll('[data-bs-toggle="modal"]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const target = this.getAttribute('data-bs-target');
+                const projectId = target.replace('#projectUpdatesModal', '');
+                
+                // Start polling when modal opens
+                const modal = document.querySelector(target);
+                modal.addEventListener('shown.bs.modal', () => {
+                    startPolling(projectId);
+                });
+                
+                modal.addEventListener('hidden.bs.modal', () => {
+                    stopPolling(projectId);
+                });
+            });
+        });
+
+        // Stop all polling when leaving page
+        window.addEventListener('beforeunload', () => {
+            Object.keys(pollIntervals).forEach(projectId => {
+                stopPolling(projectId);
+            });
         });
     </script>
     <style>

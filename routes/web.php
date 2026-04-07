@@ -40,7 +40,8 @@ Route::get('/clear-cache', function () {
 // Employee Routes
 Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('employee')->name('employee.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Employee\DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/recent-activities', [App\Http\Controllers\Employee\DashboardController::class, 'recentActivities'])->name('recent-activities');
+    
+    // Job Application Routes with profile completion check
     Route::get('/available-jobs', [App\Http\Controllers\Employee\JobApplicationController::class, 'availableJobs'])->name('available-jobs');
     Route::get('/apply-jobs/{job}', [App\Http\Controllers\Employee\JobApplicationController::class, 'showApplyForm'])->name('apply-jobs');
     Route::post('/apply-jobs/{job}', [App\Http\Controllers\Employee\JobApplicationController::class, 'submitApplication'])->name('apply-jobs.submit');
@@ -56,6 +57,8 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::get('/my-leaves', [App\Http\Controllers\Employee\LeaveController::class, 'index'])->name('my-leaves');
     Route::get('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'create'])->name('apply-leave');
     Route::get('/projects', [App\Http\Controllers\Employee\ProjectController::class, 'index'])->name('projects');
+    Route::get('/projects/{project}/updates', [App\Http\Controllers\Employee\ProjectController::class, 'getUpdates'])->name('projects.updates');
+    Route::post('/projects/{project}/updates', [App\Http\Controllers\Employee\ProjectController::class, 'storeUpdate'])->name('projects.updates.store');
     Route::get('/my-tasks', [App\Http\Controllers\Employee\TaskController::class, 'myTasks'])->name('my-tasks');
     Route::post('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('apply-leave.store');
     Route::get('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'index'])->name('daily-updates');

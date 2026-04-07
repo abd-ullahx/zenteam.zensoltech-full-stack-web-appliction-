@@ -370,17 +370,17 @@ class DashboardController extends Controller
         
         $activities = [];
 
-        // Get ALL activities (not limited like dashboard)
-        $leaveActivities = LeaveController::getRecentActivities($userId, 50);
+        // Get all activities with higher limits (20 each)
+        $leaveActivities = LeaveController::getRecentActivities($userId, 20);
         $activities = array_merge($activities, $leaveActivities);
 
-        $taskActivities = TaskController::getRecentActivities($userId, 50);
+        $taskActivities = TaskController::getRecentActivities($userId, 20);
         $activities = array_merge($activities, $taskActivities);
 
-        $dailyUpdateActivities = DailyUpdateController::getRecentActivities($userId, 50);
+        $dailyUpdateActivities = DailyUpdateController::getRecentActivities($userId, 20);
         $activities = array_merge($activities, $dailyUpdateActivities);
 
-        $attendanceActivities = AttendanceController::getRecentActivities($userId, 50);
+        $attendanceActivities = AttendanceController::getRecentActivities($userId, 20);
         $activities = array_merge($activities, $attendanceActivities);
 
         // Sort by time (newest first)
@@ -388,6 +388,13 @@ class DashboardController extends Controller
             return $b['time']->timestamp - $a['time']->timestamp;
         });
 
-        return view('employee.recent-activities', compact('activities'));
+        // Group by date
+        $groupedActivities = [];
+        foreach ($activities as $activity) {
+            $date = $activity['time']->format('Y-m-d');
+            $groupedActivities[$date][] = $activity;
+        }
+
+        return view('employee.recent-activities', compact('groupedActivities'));
     }
 }

@@ -53,7 +53,7 @@ class RegisterController extends Controller
                 }
             ],
             'email' => 'required|string|email|max:255',
-            'phone' => 'required|string|size:11|regex:/^[0-9]+$/',
+            'phone' => 'required|string|size:11|regex:/^[0-9]+$/|unique:users,phone',
             'password' => 'required|string|min:8|confirmed',
         ], [
             'name.regex' => 'Name can only contain letters, spaces, hyphens, and apostrophes.',
@@ -61,6 +61,7 @@ class RegisterController extends Controller
             'name.max' => 'Name cannot exceed 50 characters.',
             'phone.size' => 'Phone number must be exactly 11 digits.',
             'phone.regex' => 'Phone number must contain only numbers.',
+            'phone.unique' => 'This phone number is already registered. Please use a different phone number.',
             'password.min' => 'Password must be at least 8 characters.',
         ]);
 
