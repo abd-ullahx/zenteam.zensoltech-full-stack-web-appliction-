@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Projects | GovPortal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://js.pusher.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' * ws://* wss://* http://* https://*;">
 </head>
 <body>
     @include('employee.header')
@@ -58,10 +60,9 @@
                                     <i class="fas fa-folder text-primary"></i>
                                 </div>
                                 <div>
-                                    <h5 class="fw-semibold mb-0">{{ $project->title }}</h5>
+                                    <h5 class="fw-semibold mb-0">{{ $project->name }}</h5>
                                 </div>
                                 <span class="badge rounded-pill px-2 py-1" style="background: {{ $project->status === 'completed' ? '#D1FAE5' : ($project->status === 'in_progress' || $project->status === 'active' ? '#DBEAFE' : '#FEF3C7') }}; color: {{ $project->status === 'completed' ? '#059669' : ($project->status === 'in_progress' || $project->status === 'active' ? '#2563EB' : '#D97706') }}; font-size: 0.7rem;">{{ ucfirst(str_replace('_', ' ', $project->status)) }}</span>
-                                <span class="badge rounded-pill px-2 py-1" style="background: {{ $project->priority === 'high' ? '#FEE2E2' : ($project->priority === 'medium' ? '#FEF3C7' : '#DBEAFE') }}; color: {{ $project->priority === 'high' ? '#DC2626' : ($project->priority === 'medium' ? '#D97706' : '#2563EB') }}; font-size: 0.7rem;">{{ ucfirst($project->priority ?? 'Medium') }}</span>
                             </div>
                             <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#projectUpdatesModal{{ $project->id }}">
                                 <i class="far fa-comment-alt me-1"></i> View Updates
@@ -73,12 +74,6 @@
                             <span><i class="far fa-calendar me-1"></i> End: {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('M d, Y') : 'No deadline' }}</span>
                             <span><i class="fas fa-users me-1"></i> {{ $project->teamMembers->count() }} members</span>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-grow-1" style="height: 8px;">
-                                <div class="progress-bar" role="progressbar" style="width: {{ $project->progress }}%; background: {{ $project->progress == 100 ? '#10B981' : '#2563EB' }};"></div>
-                            </div>
-                            <small class="fw-medium" style="color: {{ $project->progress == 100 ? '#10B981' : '#2563EB' }};">{{ $project->progress }}%</small>
-                        </div>
                     </div>
 
                     <!-- Project Updates Modal - Dynamic for each project -->
@@ -88,7 +83,7 @@
                                 <!-- Modal Header with Gradient -->
                                 <div class="modal-header border-0 text-white p-4" style="background: linear-gradient(135deg, #581845 0%, #900C3F 100%);">
                                     <div>
-                                        <h5 class="modal-title fw-bold mb-1">{{ $project->title }}</h5>
+                                        <h5 class="modal-title fw-bold mb-1">{{ $project->name }}</h5>
                                         <small class="opacity-75">Team Updates & Progress</small>
                                     </div>
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -100,10 +95,6 @@
                                         <div class="col-3">
                                             <small class="text-secondary d-block">Status</small>
                                             <span class="fw-medium">{{ ucfirst(str_replace('_', ' ', $project->status)) }}</span>
-                                        </div>
-                                        <div class="col-3">
-                                            <small class="text-secondary d-block">Progress</small>
-                                            <span class="fw-medium">{{ $project->progress }}%</span>
                                         </div>
                                         <div class="col-3">
                                             <small class="text-secondary d-block">Team Size</small>
@@ -154,9 +145,59 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+    <script src="https://unpkg.com/laravel-echo@1.15.3/dist/echo.iife.js"></script>
     <script>
-        // Store polling intervals for each project
-        const pollIntervals = {};
+        console.log('Projects JS loading...');
+        
+        // Store active project IDs
+        const activeProjectIds = new Set();
+
+        // Initialize Laravel Echo with Reverb
+        window.Pusher = Pusher;
+        try {
+            // Use current hostname for WebSocket (works across different devices)
+            const wsHost = window.location.hostname;
+            const wsPort = 8080;
+            
+            window.Echo = new Echo({
+                broadcaster: 'pusher',
+                key: '{{ env('VITE_REVERB_APP_KEY') }}',
+                cluster: 'mt1',
+                wsHost: wsHost,
+                wsPort: wsPort,
+                wssPort: wsPort,
+                forceTLS: false,
+                enabledTransports: ['ws', 'wss'],
+            });
+            
+            // Log connection state
+            window.Echo.connector.pusher.connection.bind('connected', () => {
+                console.log('WebSocket CONNECTED to:', wsHost + ':' + wsPort);
+            });
+            window.Echo.connector.pusher.connection.bind('disconnected', () => {
+                console.log('WebSocket DISCONNECTED');
+            });
+            window.Echo.connector.pusher.connection.bind('error', (err) => {
+                console.error('WebSocket ERROR:', err);
+            });
+
+            console.log('Echo initialized successfully with host:', wsHost);
+
+            // Listen for project updates on the 'projects' channel
+            window.Echo.channel('projects')
+                .listen('.project.updated', (e) => {
+                    console.log('Received project update:', e);
+                    console.log('Active projects:', Array.from(activeProjectIds));
+                    // Reload messages for all active projects when an update comes in
+                    activeProjectIds.forEach(projectId => {
+                        console.log('Reloading messages for project:', projectId);
+                        loadMessages(projectId);
+                    });
+                });
+        } catch (e) {
+            console.error('Echo initialization failed:', e);
+        }
 
         // Load messages for a project
         async function loadMessages(projectId) {
@@ -203,7 +244,42 @@
         // Send message
         async function sendMessage(projectId, message) {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const chatContainer = document.getElementById(`chatContainer${projectId}`);
             
+            // Get current user info from the page (we'll add this as data attributes)
+            const currentUserName = '{{ Auth::user()->name }}';
+            const currentUserId = {{ Auth::user()->id }};
+            const currentUserInitials = currentUserName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            const currentUserColor = ['#1E40AF', '#9333EA', '#059669', '#DC2626', '#D97706', '#2563EB'][currentUserId % 6];
+            const currentTime = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+            
+            // Create optimistic message HTML
+            const optimisticMsg = `
+                <div class="d-flex gap-3 mb-4">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background: ${currentUserColor};">
+                        <span class="text-white fw-semibold small">${currentUserInitials}</span>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="bg-primary bg-opacity-10 rounded-3 p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-semibold">${currentUserName}</span>
+                                <small class="text-secondary">${currentTime}</small>
+                            </div>
+                            <p class="text-secondary small mb-0">${message}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add message to UI immediately (optimistic update)
+            if (chatContainer.querySelector('.text-center')) {
+                chatContainer.innerHTML = optimisticMsg;
+            } else {
+                chatContainer.insertAdjacentHTML('beforeend', optimisticMsg);
+            }
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // Send to server in background
             try {
                 const response = await fetch(`/employee/projects/${projectId}/updates`, {
                     method: 'POST',
@@ -214,32 +290,29 @@
                     body: JSON.stringify({ message: message })
                 });
                 
-                if (response.ok) {
-                    // Reload messages to show the new one
-                    loadMessages(projectId);
+                if (!response.ok) {
+                    console.error('Failed to send message');
                 }
+                // No need to reload messages - WebSocket will update other users
             } catch (error) {
                 console.error('Failed to send message:', error);
             }
         }
 
-        // Start polling for a project
-        function startPolling(projectId) {
+        // Start tracking a project for updates
+        function startTracking(projectId) {
+            console.log('Starting tracking for project:', projectId);
+            activeProjectIds.add(projectId);
+            console.log('Active projects after adding:', Array.from(activeProjectIds));
             // Load immediately
             loadMessages(projectId);
-            
-            // Then poll every 3 seconds
-            pollIntervals[projectId] = setInterval(() => {
-                loadMessages(projectId);
-            }, 3000);
         }
 
-        // Stop polling for a project
-        function stopPolling(projectId) {
-            if (pollIntervals[projectId]) {
-                clearInterval(pollIntervals[projectId]);
-                delete pollIntervals[projectId];
-            }
+        // Stop tracking a project
+        function stopTracking(projectId) {
+            console.log('Stopping tracking for project:', projectId);
+            activeProjectIds.delete(projectId);
+            console.log('Active projects after removing:', Array.from(activeProjectIds));
         }
 
         // Handle send buttons
@@ -268,29 +341,28 @@
             });
         });
 
-        // Handle modal open/close for polling
-        document.querySelectorAll('[data-bs-toggle="modal"]').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const target = this.getAttribute('data-bs-target');
-                const projectId = target.replace('#projectUpdatesModal', '');
+        // Handle modal open/close for WebSocket tracking
+        document.querySelectorAll('.modal').forEach(modal => {
+            const modalId = modal.getAttribute('id');
+            if (modalId && modalId.startsWith('projectUpdatesModal')) {
+                const projectId = modalId.replace('projectUpdatesModal', '');
                 
-                // Start polling when modal opens
-                const modal = document.querySelector(target);
+                // Use Bootstrap's modal events
                 modal.addEventListener('shown.bs.modal', () => {
-                    startPolling(projectId);
+                    console.log('Modal shown for project:', projectId);
+                    startTracking(projectId);
                 });
                 
                 modal.addEventListener('hidden.bs.modal', () => {
-                    stopPolling(projectId);
+                    console.log('Modal hidden for project:', projectId);
+                    stopTracking(projectId);
                 });
-            });
+            }
         });
 
-        // Stop all polling when leaving page
+        // Clear all tracked projects when leaving page
         window.addEventListener('beforeunload', () => {
-            Object.keys(pollIntervals).forEach(projectId => {
-                stopPolling(projectId);
-            });
+            activeProjectIds.clear();
         });
     </script>
     <style>

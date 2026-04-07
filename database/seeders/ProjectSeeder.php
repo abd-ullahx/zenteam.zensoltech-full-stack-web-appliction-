@@ -24,41 +24,33 @@ class ProjectSeeder extends Seeder
         // Sample projects
         $projects = [
             [
-                'title' => 'Government Portal Redesign',
+                'name' => 'Government Portal Redesign',
                 'description' => 'Complete redesign of the government employee portal with modern UI/UX, improved navigation, and better accessibility features.',
                 'status' => 'active',
-                'priority' => 'high',
-                'progress' => 65,
                 'start_date' => now()->subMonths(2),
                 'end_date' => now()->addMonth(),
                 'created_by' => $userId,
             ],
             [
-                'title' => 'Employee Attendance System',
+                'name' => 'Employee Attendance System',
                 'description' => 'Implementing a digital attendance tracking system with biometric integration and automated payroll calculations.',
                 'status' => 'in_progress',
-                'priority' => 'high',
-                'progress' => 40,
                 'start_date' => now()->subMonth(),
                 'end_date' => now()->addMonths(2),
                 'created_by' => $userId,
             ],
             [
-                'title' => 'Leave Management Module',
+                'name' => 'Leave Management Module',
                 'description' => 'Developing a comprehensive leave management system with approval workflows and balance tracking.',
                 'status' => 'completed',
-                'priority' => 'medium',
-                'progress' => 100,
                 'start_date' => now()->subMonths(3),
                 'end_date' => now()->subWeek(),
                 'created_by' => $userId,
             ],
             [
-                'title' => 'API Integration for Mobile App',
+                'name' => 'API Integration for Mobile App',
                 'description' => 'Creating RESTful APIs to support the upcoming mobile application for employees.',
                 'status' => 'active',
-                'priority' => 'medium',
-                'progress' => 25,
                 'start_date' => now()->subWeeks(2),
                 'end_date' => now()->addMonths(3),
                 'created_by' => $userId,
@@ -80,7 +72,7 @@ class ProjectSeeder extends Seeder
                 ]);
             }
             
-            $this->command->info("Created project: {$project->title} with team members: " . implode(', ', $teamMembers));
+            $this->command->info("Created project: {$project->name} with team members: " . implode(', ', $teamMembers));
         }
 
         $this->command->info('Project seeding completed successfully!');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\ProjectUpdate;
+use App\Events\ProjectUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,17 +20,30 @@ class ProjectController extends Controller
         $userId = $user->id;
         
         try {
-            // Get project stats from database using correct teamMembers relationship
-            $baseQuery = Project::whereHas('teamMembers', function($query) use ($userId) {
-                $query->where('user_id', $userId);
-            });
+            // Get user's assigned projects through the relationship
+            $projects = $user->projects()
+                ->with(['createdBy'])
+                ->orderBy('projects.created_at', 'desc')
+                ->get();
             
-            $total = (clone $baseQuery)->count();
-            $active = (clone $baseQuery)->where(function($q) {
-                $q->where('status', 'active')->orWhere('status', 'in_progress');
-            })->count();
-            $completed = (clone $baseQuery)->where('status', 'completed')->count();
-            $avgProgress = $total > 0 ? round((clone $baseQuery)->avg('progress') ?? 0) : 0;
+            // Get project stats
+            $total = $projects->count();
+            $active = $projects->where('status', 'active')->count() + $projects->where('status', 'in_progress')->count();
+            $completed = $projects->where('status', 'completed')->count();
+            
+            // Calculate average progress based on tasks
+            $avgProgress = 0;
+            if ($projects->count() > 0) {
+                $totalProgress = 0;
+                foreach ($projects as $project) {
+                    $totalTasks = $project->tasks()->count();
+                    if ($totalTasks > 0) {
+                        $completedTasks = $project->tasks()->where('status', 'completed')->count();
+                        $totalProgress += ($completedTasks / $totalTasks) * 100;
+                    }
+                }
+                $avgProgress = round($totalProgress / $projects->count());
+            }
             
             $projectStats = [
                 'total' => $total,
@@ -37,16 +51,9 @@ class ProjectController extends Controller
                 'completed' => $completed,
                 'avg_progress' => $avgProgress,
             ];
-            
-            // Get user's assigned projects with relationships
-            $projects = Project::whereHas('teamMembers', function($query) use ($userId) {
-                    $query->where('user_id', $userId);
-                })
-                ->with(['teamMembers', 'createdBy'])
-                ->orderBy('created_at', 'desc')
-                ->get();
         } catch (\Exception $e) {
-            // If query fails, use static data
+            // If query fails, use static data and log the error
+            \Log::error('Project query failed: ' . $e->getMessage());
             $projectStats = [
                 'total' => 0,
                 'active' => 0,
@@ -95,35 +102,49 @@ class ProjectController extends Controller
      */
     public function storeUpdate(Request $request, $projectId)
     {
-        $user = Auth::user();
-        
-        // Check if user is part of this project
-        $project = Project::whereHas('teamMembers', function($query) use ($user) {
-            $query->where('user_id', $user->id);
-        })->findOrFail($projectId);
+        try {
+            $user = Auth::user();
+            
+            \Log::info('storeUpdate called', ['project_id' => $projectId, 'user_id' => $user->id, 'request_data' => $request->all()]);
+            
+            // Check if user is part of this project
+            $project = Project::whereHas('teamMembers', function($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->findOrFail($projectId);
 
-        $request->validate([
-            'message' => 'required|string|max:1000'
-        ]);
+            $validated = $request->validate([
+                'message' => 'required|string|max:1000'
+            ]);
+            
+            \Log::info('Validation passed', ['validated' => $validated]);
 
-        $update = ProjectUpdate::create([
-            'project_id' => $projectId,
-            'user_id' => $user->id,
-            'message' => $request->message
-        ]);
+            $update = ProjectUpdate::create([
+                'project_id' => $projectId,
+                'user_id' => $user->id,
+                'message' => $request->message
+            ]);
+            
+            \Log::info('Update created', ['update_id' => $update->id]);
 
-        return response()->json([
-            'success' => true,
-            'update' => [
-                'id' => $update->id,
-                'message' => $update->message,
-                'user_name' => $user->name,
-                'user_initials' => $this->getInitials($user->name),
-                'user_color' => $this->getUserColor($user->id),
-                'time' => $update->created_at->format('M d, Y \a\t g:i A'),
-                'is_me' => true
-            ]
-        ]);
+            // Broadcast the event to all connected clients
+            broadcast(new ProjectUpdated($project, $user))->toOthers();
+
+            return response()->json([
+                'success' => true,
+                'update' => [
+                    'id' => $update->id,
+                    'message' => $update->message,
+                    'user_name' => $user->name,
+                    'user_initials' => $this->getInitials($user->name),
+                    'user_color' => $this->getUserColor($user->id),
+                    'time' => $update->created_at->format('M d, Y \a\t g:i A'),
+                    'is_me' => true
+                ]
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('storeUpdate failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 
     /**

@@ -37,7 +37,8 @@ class Project extends Model
 
     public function teamMembers()
     {
-        return $this->belongsToMany(User::class, 'project_team_members')
+        return $this->belongsToMany(User::class, 'project_team_members', 'project_id', 'user_id')
+            ->withPivot('role', 'joined_at', 'added_by')
             ->withTimestamps();
     }
 

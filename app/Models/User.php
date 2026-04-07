@@ -96,6 +96,13 @@ class User extends Authenticatable
         return $this->hasMany(Interview::class, 'candidate_id');
     }
 
+    public function projects()
+    {
+        return $this->belongsToMany(Project::class, 'project_team_members', 'user_id', 'project_id')
+            ->withPivot('role', 'joined_at', 'added_by')
+            ->withTimestamps();
+    }
+
     public function createdProjects()
     {
         return $this->hasMany(Project::class, 'created_by');
