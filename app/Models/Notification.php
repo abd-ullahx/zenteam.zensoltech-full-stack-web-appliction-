@@ -150,7 +150,7 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'New message in ' . $project->project_name,
+            'New message in ' . ($project->name ?? 'Unknown Project'),
             $sender->name . ': ' . \Illuminate\Support\Str::limit($message, 100),
             'info',
             [
@@ -168,7 +168,7 @@ class Notification extends Model
         return self::createNotification(
             $userId,
             'New Project Assigned',
-            "You have been assigned to project: {$project->project_name}",
+            "You have been assigned to project: {$project->name}",
             'info',
             ['project_id' => $project->id]
         );
@@ -179,7 +179,7 @@ class Notification extends Model
         return self::createNotification(
             $userId,
             'Project Status Updated',
-            "Project '{$project->project_name}' status changed from " . str_replace('_', ' ', $oldStatus) . " to " . str_replace('_', ' ', $newStatus),
+            "Project '{$project->name}' status changed from " . str_replace('_', ' ', $oldStatus) . " to " . str_replace('_', ' ', $newStatus),
             'warning',
             ['project_id' => $project->id, 'old_status' => $oldStatus, 'new_status' => $newStatus]
         );
@@ -190,7 +190,7 @@ class Notification extends Model
         return self::createNotification(
             $userId,
             'Project Deadline Approaching',
-            "Project '{$project->project_name}' deadline is in {$daysLeft} days.",
+            "Project '{$project->name}' deadline is in {$daysLeft} days.",
             'warning',
             ['project_id' => $project->id, 'days_left' => $daysLeft]
         );
@@ -199,7 +199,7 @@ class Notification extends Model
     // Task Notifications
     public static function notifyTaskAssigned($userId, $task, $project = null)
     {
-        $projectName = $project ? " in {$project->project_name}" : '';
+        $projectName = $project ? " in {$project->name}" : '';
         return self::createNotification(
             $userId,
             'New Task Assigned',

@@ -447,5 +447,6 @@
             margin: 0; 
         }
     </style>
+    @stack('scripts')
 </body>
 </html>

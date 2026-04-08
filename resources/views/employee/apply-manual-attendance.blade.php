@@ -234,5 +234,6 @@
             font-size: 16px;
         }
     </style>
+    @stack('scripts')
 </body>
 </html>

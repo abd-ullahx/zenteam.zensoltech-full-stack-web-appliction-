@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\EmployeeProfile;
 use App\Models\CandidateProfile;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -71,6 +72,15 @@ class ProfileController extends Controller
             ]);
         }
 
+        // Notify user about profile update
+        Notification::createNotification(
+            $user->id,
+            'Profile Updated',
+            'Your profile information has been updated successfully.',
+            'info',
+            ['action' => 'profile_updated']
+        );
+
         return redirect()->route('employee.profile.show')
             ->with('success', 'Profile updated successfully.');
     }
@@ -96,6 +106,15 @@ class ProfileController extends Controller
         $user->update([
             'password' => Hash::make($request->password),
         ]);
+
+        // Notify user about password change
+        Notification::createNotification(
+            $user->id,
+            'Password Changed',
+            'Your password has been changed successfully.',
+            'warning',
+            ['action' => 'password_changed']
+        );
 
         return redirect()->route('employee.profile.show')
             ->with('success', 'Password changed successfully.');
@@ -124,6 +143,15 @@ class ProfileController extends Controller
             
             $user->update(['profile_photo' => $photoName]);
         }
+
+        // Notify user about photo update
+        Notification::createNotification(
+            $user->id,
+            'Profile Photo Updated',
+            'Your profile photo has been updated successfully.',
+            'info',
+            ['action' => 'photo_updated']
+        );
 
         return back()->with('success', 'Profile photo updated successfully.');
     }
@@ -156,6 +184,15 @@ class ProfileController extends Controller
             'language' => $request->language,
             'timezone' => $request->timezone,
         ]);
+
+        // Notify user about preferences update
+        Notification::createNotification(
+            $user->id,
+            'Preferences Updated',
+            'Your notification preferences have been updated.',
+            'info',
+            ['action' => 'preferences_updated']
+        );
 
         return back()->with('success', 'Preferences updated successfully.');
     }
@@ -194,6 +231,15 @@ class ProfileController extends Controller
             ];
             
             $user->update(['documents' => json_encode($documents)]);
+
+            // Notify user about document upload
+            Notification::createNotification(
+                $user->id,
+                'Document Uploaded',
+                "Your {$request->document_type} has been uploaded successfully.",
+                'info',
+                ['action' => 'document_uploaded', 'document_type' => $request->document_type]
+            );
         }
 
         return back()->with('success', 'Document uploaded successfully.');
@@ -216,6 +262,15 @@ class ProfileController extends Controller
             $documents = array_values($documents); // Re-index array
             
             $user->update(['documents' => json_encode($documents)]);
+
+            // Notify user about document deletion
+            Notification::createNotification(
+                $user->id,
+                'Document Deleted',
+                "Your {$document['type']} has been deleted successfully.",
+                'warning',
+                ['action' => 'document_deleted', 'document_type' => $document['type']]
+            );
         }
 
         return back()->with('success', 'Document deleted successfully.');

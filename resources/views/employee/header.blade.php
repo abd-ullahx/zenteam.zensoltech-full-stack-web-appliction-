@@ -101,7 +101,7 @@
             <div class="dropdown">
                 <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="text-white text-end d-none d-sm-block">
-                        <div class="fw-semibold small" style="font-size: 0.8rem;">{{ Auth::user()->name }}</div>
+                        <div class="fw-semibold small" style="font-size: 0.8rem;">{{ Auth::user()?->name ?? 'Guest' }}</div>
                         <small class="text-white-50" style="font-size: 0.65rem;">{{ now()->format('M d, h:i A') }}</small>
                     </div>
                     <div class="profile-icon d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(255,255,255,0.2); border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);">
@@ -139,7 +139,7 @@
                     <span>Dashboard</span>
                 </a>
             </li>
-            @if(Auth::user()->role === 'candidate')
+            @if(Auth::user()?->role === 'candidate')
             <li class="nav-item mb-1">
                 <a class="nav-link d-flex align-items-center gap-2 rounded py-2 px-3 {{ request()->routeIs('employee.available-jobs', 'employee.apply-jobs') ? 'active' : '' }}" href="{{ route('employee.available-jobs') }}" style="color: #C0D0E6; {{ request()->routeIs('employee.available-jobs', 'employee.apply-jobs') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg>
@@ -155,7 +155,7 @@
                 </a>
             </li>
             --}}
-            @if(Auth::user()->role === 'candidate')
+            @if(Auth::user()?->role === 'candidate')
             <li class="nav-item mb-1">
                 <a class="nav-link d-flex align-items-center gap-2 rounded py-2 px-3 {{ request()->routeIs('employee.view-tracking') ? 'active' : '' }}" href="{{ route('employee.view-tracking') }}" style="color: #C0D0E6; {{ request()->routeIs('employee.view-tracking') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
@@ -163,7 +163,7 @@
                 </a>
             </li>
             @endif
-            @if(Auth::user()->role === 'candidate' && $hasOfferLetter)
+            @if(Auth::user()?->role === 'candidate' && $hasOfferLetter)
             <li class="nav-item mb-1">
                 <a class="nav-link d-flex align-items-center gap-2 rounded py-2 px-3 {{ request()->routeIs('employee.offer-letter') ? 'active' : '' }}" href="{{ route('employee.offer-letter') }}" style="color: {{ $hasOfferLetter ? '#10B981' : '#C0D0E6' }}; {{ request()->routeIs('employee.offer-letter') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22h6a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M5 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path><path d="M7 16.5 8 22l-3-1-3 1 1-5.5"></path></svg>
@@ -175,7 +175,7 @@
             </li>
             @endif
             @endif
-            @if(Auth::user()->role !== 'candidate')
+            @if(Auth::user()?->role !== 'candidate')
             <li class="nav-item mb-1">
                 <a class="nav-link d-flex align-items-center gap-2 rounded py-2 px-3 {{ request()->routeIs('employee.attendance-summary') ? 'active' : '' }}" href="{{ route('employee.attendance-summary') }}" style="color: #C0D0E6; {{ request()->routeIs('employee.attendance-summary') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
@@ -249,7 +249,7 @@
                     <span>Dashboard</span>
                 </a>
             </li>
-            @if(Auth::user()->role === 'candidate')
+            @if(Auth::user()?->role === 'candidate')
             <li class="nav-item">
                 <a class="nav-link d-flex align-items-center gap-2 py-3 px-3 {{ request()->routeIs('employee.available-jobs') ? 'active' : '' }}" href="{{ route('employee.available-jobs') }}" style="color: #C0D0E6; {{ request()->routeIs('employee.available-jobs') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg>
@@ -265,7 +265,7 @@
                 </a>
             </li>
             --}}
-            @if(Auth::user()->role === 'candidate')
+            @if(Auth::user()?->role === 'candidate')
             <li class="nav-item">
                 <a class="nav-link d-flex align-items-center gap-2 py-3 px-3 {{ request()->routeIs('employee.view-tracking') ? 'active' : '' }}" href="{{ route('employee.view-tracking') }}" style="color: #C0D0E6; {{ request()->routeIs('employee.view-tracking') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
@@ -273,7 +273,7 @@
                 </a>
             </li>
             @endif
-            @if(Auth::user()->role === 'candidate' && $hasOfferLetter)
+            @if(Auth::user()?->role === 'candidate' && $hasOfferLetter)
             <li class="nav-item">
                 <a class="nav-link d-flex align-items-center gap-2 py-3 px-3 {{ request()->routeIs('employee.offer-letter') ? 'active' : '' }}" href="{{ route('employee.offer-letter') }}" style="color: {{ $hasOfferLetter ? '#10B981' : '#C0D0E6' }}; {{ request()->routeIs('employee.offer-letter') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22h6a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M5 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path><path d="M7 16.5 8 22l-3-1-3 1 1-5.5"></path></svg>
@@ -285,7 +285,7 @@
             </li>
             @endif
             @endif
-            @if(Auth::user()->role !== 'candidate')
+            @if(Auth::user()?->role !== 'candidate')
             <li class="nav-item">
                 <a class="nav-link d-flex align-items-center gap-2 py-3 px-3 {{ request()->routeIs('employee.attendance-summary') ? 'active' : '' }}" href="{{ route('employee.attendance-summary') }}" style="color: #C0D0E6; {{ request()->routeIs('employee.attendance-summary') ? 'background: #2C4C7C; color: white;' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
@@ -496,7 +496,7 @@
         
         // Real-time WebSocket subscription
         if (typeof Echo !== 'undefined') {
-            Echo.private(`user.${currentUserId}`)
+            Echo.channel(`user.${currentUserId}`)
                 .listen('.notification.sent', (e) => {
                     // Update badge immediately
                     updateBadge(e.unread_count);

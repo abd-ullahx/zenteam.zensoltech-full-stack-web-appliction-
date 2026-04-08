@@ -101,10 +101,19 @@ class TaskController extends Controller
             'comment' => 'required|string|max:1000',
         ]);
 
-        $task->comments()->create([
+        $comment = $task->comments()->create([
             'user_id' => auth()->id(),
             'comment' => $request->comment,
         ]);
+
+        // Notify other task assignees about the new comment
+        $assignees = TaskAssignment::where('task_id', $task->id)
+            ->where('user_id', '!=', auth()->id())
+            ->pluck('user_id');
+        
+        foreach ($assignees as $userId) {
+            Notification::notifyTaskCommentAdded($userId, $task, auth()->user(), $request->comment);
+        }
 
         return back()->with('success', 'Comment added successfully.');
     }

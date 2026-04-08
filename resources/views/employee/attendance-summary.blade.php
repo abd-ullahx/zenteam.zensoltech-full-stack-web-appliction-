@@ -108,5 +108,6 @@
             window.location.href = '{{ route('employee.attendance-summary') }}';
         }
     </script>
+    @stack('scripts')
 </body>
 </html>
