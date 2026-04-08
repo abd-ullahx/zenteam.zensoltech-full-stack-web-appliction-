@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\Notification;
 use App\Services\LeaveBalanceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -73,7 +74,7 @@ class LeaveController extends Controller
             return back()->with('error', 'You already have approved leave during this period.');
         }
 
-        LeaveRequest::create([
+        $leaveRequest = LeaveRequest::create([
             'user_id' => $user->id,
             'leave_type_id' => $request->leave_type_id,
             'start_date' => $request->start_date,
@@ -84,6 +85,15 @@ class LeaveController extends Controller
             'status' => 'pending',
             'requested_days' => $requestedDays,
         ]);
+
+        // Notify user about successful submission
+        Notification::notifyLeaveSubmitted($user->id, $leaveRequest);
+
+        // Notify HR/Admins about new leave request
+        $admins = \App\Models\User::whereIn('role', ['admin', 'hr'])->get();
+        foreach ($admins as $admin) {
+            Notification::notifyNewLeaveRequest($admin->id, $leaveRequest, $user);
+        }
 
         return redirect()->route('employee.leave.index')
             ->with('success', 'Leave request submitted successfully. HR will review it shortly.');

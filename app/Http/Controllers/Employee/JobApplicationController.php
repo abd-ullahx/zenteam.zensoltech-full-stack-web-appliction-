@@ -166,7 +166,7 @@ class JobApplicationController extends Controller
             }
             
             // Create job application
-            JobApplication::create([
+            $application = JobApplication::create([
                 'candidate_id' => $user->id,
                 'job_posting_id' => $jobId,
                 'cover_letter' => $validated['cover_letter'],
@@ -175,7 +175,13 @@ class JobApplicationController extends Controller
                 'status' => 'pending',
                 'applied_at' => now(),
             ]);
-            
+
+            // Notify HR about new job application
+            $hrUsers = User::where('role', 'hr')->get();
+            foreach ($hrUsers as $hr) {
+                \App\Models\Notification::notifyNewJobApplication($hr->id, $application, $user);
+            }
+
             return redirect()->route('employee.available-jobs')
                 ->with('success', 'Your job application has been submitted successfully! You can track the status in View Tracking.');
                 

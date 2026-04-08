@@ -72,7 +72,32 @@
         </div>
         
         <!-- User Profile Dropdown -->
-        <div class="d-flex align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <!-- Notification Bell -->
+            <div class="dropdown">
+                <button class="btn btn-link text-white text-decoration-none p-0 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="notificationDropdown">
+                    <div class="d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(255,255,255,0.2); border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);">
+                        <i class="fas fa-bell"></i>
+                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none; font-size: 0.65rem;">
+                            0
+                        </span>
+                    </div>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2" style="border: none; min-width: 320px; max-height: 400px; overflow-y: auto;" id="notificationList">
+                    <li class="dropdown-header d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-semibold">Notifications</span>
+                        <button class="btn btn-link btn-sm text-decoration-none" id="markAllRead" style="font-size: 0.75rem;">Mark all as read</button>
+                    </li>
+                    <li><hr class="dropdown-divider my-1"></li>
+                    <li id="notificationItems">
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-bell-slash fa-2x mb-2"></i>
+                            <p class="small mb-0">No notifications yet</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            
             <div class="dropdown">
                 <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="text-white text-end d-none d-sm-block">
@@ -319,3 +344,196 @@
         </ul>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    // Notification functionality with real-time WebSocket
+    document.addEventListener('DOMContentLoaded', function() {
+        const notificationBadge = document.getElementById('notificationBadge');
+        const notificationItems = document.getElementById('notificationItems');
+        const markAllReadBtn = document.getElementById('markAllRead');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const currentUserId = {{ Auth::id() }};
+        
+        // Update badge count
+        function updateBadge(count) {
+            if (count > 0) {
+                notificationBadge.textContent = count > 99 ? '99+' : count;
+                notificationBadge.style.display = 'block';
+            } else {
+                notificationBadge.style.display = 'none';
+            }
+        }
+        
+        // Add single notification to top of list
+        function addNotificationToList(notif) {
+            const existingEmpty = notificationItems.querySelector('.text-center');
+            if (existingEmpty) {
+                existingEmpty.remove();
+            }
+            
+            const notifHtml = `
+                <div class="dropdown-item py-2 bg-light" data-notification-id="${notif.id}" style="cursor: pointer; white-space: normal; animation: slideIn 0.3s ease;">
+                    <div class="d-flex gap-2">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: #317764;">
+                                <i class="fas ${notif.data?.project_id ? 'fa-comment' : 'fa-bell'} text-white" style="font-size: 0.8rem;"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1" style="min-width: 0;">
+                            <p class="mb-0 small fw-semibold" style="font-size: 0.8rem;">${notif.title}</p>
+                            <p class="mb-0 text-muted" style="font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${notif.message}</p>
+                            <small class="text-muted" style="font-size: 0.65rem;">${notif.created_at}</small>
+                        </div>
+                        <span class="flex-shrink-0"><span class="badge bg-primary rounded-circle" style="width: 8px; height: 8px; padding: 0;"></span></span>
+                    </div>
+                </div>
+            `;
+            
+            notificationItems.insertAdjacentHTML('afterbegin', notifHtml);
+            
+            // Add click handler to new item
+            const newItem = notificationItems.firstElementChild;
+            newItem.addEventListener('click', async function() {
+                const notifId = this.dataset.notificationId;
+                await markAsRead(notifId);
+                this.classList.remove('bg-light');
+                const unreadBadge = this.querySelector('.badge');
+                if (unreadBadge) unreadBadge.remove();
+            });
+        }
+        
+        // Fetch notifications from API
+        async function fetchNotifications() {
+            try {
+                const response = await fetch('/employee/notifications');
+                const data = await response.json();
+                
+                updateBadge(data.unread_count);
+                
+                // Update list only if dropdown is closed (to avoid UI disruption)
+                const dropdown = document.getElementById('notificationDropdown');
+                const isOpen = dropdown?.getAttribute('aria-expanded') === 'true';
+                
+                if (!isOpen) {
+                    if (data.notifications.length === 0) {
+                        notificationItems.innerHTML = `
+                            <div class="text-center text-muted py-4">
+                                <i class="fas fa-bell-slash fa-2x mb-2"></i>
+                                <p class="small mb-0">No notifications yet</p>
+                            </div>
+                        `;
+                    } else {
+                        notificationItems.innerHTML = data.notifications.map(notif => `
+                            <div class="dropdown-item py-2 ${notif.is_read ? '' : 'bg-light'}" data-notification-id="${notif.id}" style="cursor: pointer; white-space: normal;">
+                                <div class="d-flex gap-2">
+                                    <div class="flex-shrink-0">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: ${notif.is_read ? '#e9ecef' : '#317764'};">
+                                            <i class="fas ${notif.data?.project_id ? 'fa-comment' : 'fa-bell'} ${notif.is_read ? 'text-muted' : 'text-white'}" style="font-size: 0.8rem;"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1" style="min-width: 0;">
+                                        <p class="mb-0 small fw-semibold" style="font-size: 0.8rem;">${notif.title}</p>
+                                        <p class="mb-0 text-muted" style="font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${notif.message}</p>
+                                        <small class="text-muted" style="font-size: 0.65rem;">${notif.created_at}</small>
+                                    </div>
+                                    ${notif.is_read ? '' : '<span class="flex-shrink-0"><span class="badge bg-primary rounded-circle" style="width: 8px; height: 8px; padding: 0;"></span></span>'}
+                                </div>
+                            </div>
+                        `).join('');
+                        
+                        // Add click handlers
+                        notificationItems.querySelectorAll('.dropdown-item').forEach(item => {
+                            item.addEventListener('click', async function() {
+                                const notifId = this.dataset.notificationId;
+                                await markAsRead(notifId);
+                                this.classList.remove('bg-light');
+                                const unreadBadge = this.querySelector('.badge');
+                                if (unreadBadge) unreadBadge.remove();
+                            });
+                        });
+                    }
+                }
+            } catch (error) {
+                // Silent fail - WebSocket is primary
+            }
+        }
+        
+        // Mark single notification as read
+        async function markAsRead(notificationId) {
+            try {
+                await fetch(`/employee/notifications/${notificationId}/mark-as-read`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                fetchNotifications();
+            } catch (error) {
+                console.error('Failed to mark as read:', error);
+            }
+        }
+        
+        // Mark all as read
+        markAllReadBtn?.addEventListener('click', async function() {
+            try {
+                await fetch('/employee/notifications/mark-all-as-read', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                fetchNotifications();
+            } catch (error) {
+                console.error('Failed to mark all as read:', error);
+            }
+        });
+        
+        // Initial fetch
+        fetchNotifications();
+        
+        // Real-time WebSocket subscription
+        if (typeof Echo !== 'undefined') {
+            Echo.private(`user.${currentUserId}`)
+                .listen('.notification.sent', (e) => {
+                    // Update badge immediately
+                    updateBadge(e.unread_count);
+                    
+                    // Add notification to list immediately
+                    addNotificationToList(e.notification);
+                    
+                    // Optional: Show browser notification
+                    if (Notification.permission === 'granted') {
+                        new Notification(e.notification.title, {
+                            body: e.notification.message,
+                            icon: '/images/zenteams.png'
+                        });
+                    }
+                });
+        }
+        
+        // Request browser notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+        
+        // Backup polling every 60 seconds (WebSocket is primary)
+        setInterval(fetchNotifications, 60000);
+    });
+</script>
+
+<style>
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+</style>
+@endpush

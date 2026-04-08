@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\DailyUpdate;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -46,7 +47,7 @@ class DailyUpdateController extends Controller
         ]);
 
         // Create new daily update (allow multiple per day)
-        DailyUpdate::create([
+        $update = DailyUpdate::create([
             'user_id' => $user->id,
             'date' => $request->date,
             'hours_worked' => $request->hours_worked,
@@ -57,6 +58,9 @@ class DailyUpdateController extends Controller
 
         // Clear cached stats
         Cache::forget('daily_update_stats_' . $user->id);
+
+        // Notify user about successful submission
+        Notification::notifyDailyUpdateSubmitted($user->id, $update);
 
         return redirect()->route('employee.daily-updates')
             ->with('success', 'Daily update submitted successfully.');

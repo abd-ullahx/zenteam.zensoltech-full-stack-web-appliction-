@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\Task;
 use App\Models\TaskAssignment;
 use App\Models\TaskUpdate;
@@ -280,6 +281,17 @@ class TaskController extends Controller
             'status_after' => $request->status,
             'notes' => $request->notes,
         ]);
+
+        // Notify task assignees about status change
+        if ($oldStatus !== $request->status) {
+            $assignees = TaskAssignment::where('task_id', $task->id)
+                ->where('user_id', '!=', auth()->id())
+                ->pluck('user_id');
+            
+            foreach ($assignees as $userId) {
+                Notification::notifyTaskStatusUpdated($userId, $task, $oldStatus, $request->status, auth()->user());
+            }
+        }
 
         return redirect()->back()->with('success', 'Task updated successfully!');
     }

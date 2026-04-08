@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -92,7 +93,7 @@ class AttendanceController extends Controller
         }
 
         // Create correction request
-        AttendanceCorrection::create([
+        $correction = AttendanceCorrection::create([
             'attendance_id' => $attendance->id,
             'user_id' => $user->id,
             'requested_check_in' => $request->attendance_date . ' ' . $request->requested_check_in,
@@ -100,6 +101,12 @@ class AttendanceController extends Controller
             'reason' => $request->reason,
             'status' => 'pending',
         ]);
+
+        // Notify HR/Admins about new attendance correction request
+        $admins = \App\Models\User::whereIn('role', ['admin', 'hr'])->get();
+        foreach ($admins as $admin) {
+            Notification::notifyNewAttendanceCorrection($admin->id, $correction, $user);
+        }
 
         return redirect()->route('employee.attendance.correction')
             ->with('success', 'Correction request submitted successfully. HR will review it shortly.');
@@ -184,13 +191,16 @@ class AttendanceController extends Controller
             // For now, we'll just proceed
         }
 
-        Attendance::create([
+        $attendance = Attendance::create([
             'user_id' => $user->id,
             'check_in_time' => now(),
             'attendance_type' => $request->attendance_type,
             'latitude' => $request->latitude,
             'longitude' => $request->longitude,
         ]);
+
+        // Notify user about successful check-in
+        Notification::notifyAttendanceCheckIn($user->id, $attendance);
 
         return back()->with('success', 'Attendance marked successfully.');
     }
@@ -211,6 +221,12 @@ class AttendanceController extends Controller
         $attendance->update([
             'check_out_time' => now(),
         ]);
+
+        // Calculate hours worked
+        $hoursWorked = $attendance->check_in_time->diffInHours(now());
+
+        // Notify user about successful check-out
+        Notification::notifyAttendanceCheckOut($user->id, $attendance, $hoursWorked);
 
         return back()->with('success', 'Checked out successfully.');
     }
@@ -380,7 +396,7 @@ class AttendanceController extends Controller
         }
 
         // Create correction request
-        AttendanceCorrection::create([
+        $correction = AttendanceCorrection::create([
             'attendance_id' => $existingAttendance->id,
             'user_id' => $user->id,
             'request_date' => $request->date,
@@ -390,6 +406,12 @@ class AttendanceController extends Controller
             'reason' => $request->reason,
             'status' => 'pending',
         ]);
+
+        // Notify HR/Admins about new manual attendance request
+        $admins = \App\Models\User::whereIn('role', ['admin', 'hr'])->get();
+        foreach ($admins as $admin) {
+            Notification::notifyNewAttendanceCorrection($admin->id, $correction, $user);
+        }
 
         return redirect()->route('employee.manual-attendance')
             ->with('success', 'Manual attendance request submitted successfully. HR will review it shortly.');

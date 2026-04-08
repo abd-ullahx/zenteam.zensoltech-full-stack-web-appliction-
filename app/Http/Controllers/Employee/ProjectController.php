@@ -105,8 +105,6 @@ class ProjectController extends Controller
         try {
             $user = Auth::user();
             
-            \Log::info('storeUpdate called', ['project_id' => $projectId, 'user_id' => $user->id, 'request_data' => $request->all()]);
-            
             // Check if user is part of this project
             $project = Project::whereHas('teamMembers', function($query) use ($user) {
                 $query->where('user_id', $user->id);
@@ -115,19 +113,21 @@ class ProjectController extends Controller
             $validated = $request->validate([
                 'message' => 'required|string|max:1000'
             ]);
-            
-            \Log::info('Validation passed', ['validated' => $validated]);
 
             $update = ProjectUpdate::create([
                 'project_id' => $projectId,
                 'user_id' => $user->id,
                 'message' => $request->message
             ]);
-            
-            \Log::info('Update created', ['update_id' => $update->id]);
 
             // Broadcast the event to all connected clients
             broadcast(new ProjectUpdated($project, $user))->toOthers();
+
+            // Load team members and create notifications
+            $project->load('teamMembers');
+            $project->teamMembers->where('id', '!=', $user->id)->each(function($member) use ($project, $user, $request) {
+                \App\Models\Notification::notifyProjectMessage($member->id, $project, $user, $request->message);
+            });
 
             return response()->json([
                 'success' => true,

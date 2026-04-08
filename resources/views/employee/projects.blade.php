@@ -148,8 +148,6 @@
     <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
     <script src="https://unpkg.com/laravel-echo@1.15.3/dist/echo.iife.js"></script>
     <script>
-        console.log('Projects JS loading...');
-        
         // Store active project IDs
         const activeProjectIds = new Set();
 
@@ -170,28 +168,12 @@
                 forceTLS: false,
                 enabledTransports: ['ws', 'wss'],
             });
-            
-            // Log connection state
-            window.Echo.connector.pusher.connection.bind('connected', () => {
-                console.log('WebSocket CONNECTED to:', wsHost + ':' + wsPort);
-            });
-            window.Echo.connector.pusher.connection.bind('disconnected', () => {
-                console.log('WebSocket DISCONNECTED');
-            });
-            window.Echo.connector.pusher.connection.bind('error', (err) => {
-                console.error('WebSocket ERROR:', err);
-            });
-
-            console.log('Echo initialized successfully with host:', wsHost);
 
             // Listen for project updates on the 'projects' channel
             window.Echo.channel('projects')
                 .listen('.project.updated', (e) => {
-                    console.log('Received project update:', e);
-                    console.log('Active projects:', Array.from(activeProjectIds));
                     // Reload messages for all active projects when an update comes in
                     activeProjectIds.forEach(projectId => {
-                        console.log('Reloading messages for project:', projectId);
                         loadMessages(projectId);
                     });
                 });
@@ -301,18 +283,14 @@
 
         // Start tracking a project for updates
         function startTracking(projectId) {
-            console.log('Starting tracking for project:', projectId);
             activeProjectIds.add(projectId);
-            console.log('Active projects after adding:', Array.from(activeProjectIds));
             // Load immediately
             loadMessages(projectId);
         }
 
         // Stop tracking a project
         function stopTracking(projectId) {
-            console.log('Stopping tracking for project:', projectId);
             activeProjectIds.delete(projectId);
-            console.log('Active projects after removing:', Array.from(activeProjectIds));
         }
 
         // Handle send buttons
@@ -349,12 +327,10 @@
                 
                 // Use Bootstrap's modal events
                 modal.addEventListener('shown.bs.modal', () => {
-                    console.log('Modal shown for project:', projectId);
                     startTracking(projectId);
                 });
                 
                 modal.addEventListener('hidden.bs.modal', () => {
-                    console.log('Modal hidden for project:', projectId);
                     stopTracking(projectId);
                 });
             }
