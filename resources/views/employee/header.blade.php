@@ -8,55 +8,6 @@
     }
 @endphp
 <nav class="navbar navbar-dark" style="background: linear-gradient(135deg, #317764 0%, #23428E 100%); position: sticky; top: 0; z-index: 1030; min-height: 84px;">
-    <style>
-        /* Profile Dropdown Animations */
-        .profile-icon {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .profile-icon:hover {
-            transform: scale(1.05);
-            background: rgba(255,255,255,0.35) !important;
-            border-color: rgba(255,255,255,0.6) !important;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        }
-        .dropdown-menu {
-            animation: dropdownSlide 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            transform-origin: top right;
-        }
-        @keyframes dropdownSlide {
-            from {
-                opacity: 0;
-                transform: scale(0.95) translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-            }
-        }
-        .dropdown-item {
-            transition: all 0.2s ease;
-            border-radius: 6px;
-            margin: 2px 8px;
-            padding-left: 12px !important;
-            padding-right: 12px !important;
-        }
-        .dropdown-item:hover {
-            background: #f0f4ff;
-            transform: translateX(4px);
-        }
-        .dropdown-item:active {
-            transform: scale(0.98);
-        }
-        .dropdown-item i {
-            transition: transform 0.2s ease;
-        }
-        .dropdown-item:hover i {
-            transform: scale(1.1);
-        }
-        .dropdown-divider {
-            margin: 4px 16px !important;
-        }
-    </style>
     <div class="container-fluid px-3">
         <!-- Mobile Menu Toggle -->
         <button class="btn btn-outline-light d-lg-none me-2 p-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas" style="border: none;">
@@ -373,11 +324,15 @@
             }
             
             const notifHtml = `
-                <div class="dropdown-item py-2 bg-light" data-notification-id="${notif.id}" style="cursor: pointer; white-space: normal; animation: slideIn 0.3s ease;">
+                <div class="dropdown-item py-2 bg-light" 
+                     data-notification-id="${notif.id}" 
+                     data-notification-data='${JSON.stringify(notif.data || {})}'
+                     data-notification-type="${notif.type}"
+                     style="cursor: pointer; white-space: normal; animation: slideIn 0.3s ease;">
                     <div class="d-flex gap-2">
                         <div class="flex-shrink-0">
                             <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: #317764;">
-                                <i class="fas ${notif.data?.project_id ? 'fa-comment' : 'fa-bell'} text-white" style="font-size: 0.8rem;"></i>
+                                <i class="fas ${getNotificationIcon(notif)} text-white" style="font-size: 0.8rem;"></i>
                             </div>
                         </div>
                         <div class="flex-grow-1" style="min-width: 0;">
@@ -396,10 +351,17 @@
             const newItem = notificationItems.firstElementChild;
             newItem.addEventListener('click', async function() {
                 const notifId = this.dataset.notificationId;
+                const notifData = JSON.parse(this.dataset.notificationData || '{}');
+                const notifType = this.dataset.notificationType;
+                
+                // Mark as read
                 await markAsRead(notifId);
                 this.classList.remove('bg-light');
                 const unreadBadge = this.querySelector('.badge');
                 if (unreadBadge) unreadBadge.remove();
+                
+                // Navigate based on notification type
+                navigateFromNotification(notifType, notifData);
             });
         }
         
@@ -425,11 +387,15 @@
                         `;
                     } else {
                         notificationItems.innerHTML = data.notifications.map(notif => `
-                            <div class="dropdown-item py-2 ${notif.is_read ? '' : 'bg-light'}" data-notification-id="${notif.id}" style="cursor: pointer; white-space: normal;">
+                            <div class="dropdown-item py-2 ${notif.is_read ? '' : 'bg-light'}" 
+                                 data-notification-id="${notif.id}" 
+                                 data-notification-data='${JSON.stringify(notif.data || {})}'
+                                 data-notification-type="${notif.type}"
+                                 style="cursor: pointer; white-space: normal;">
                                 <div class="d-flex gap-2">
                                     <div class="flex-shrink-0">
                                         <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: ${notif.is_read ? '#e9ecef' : '#317764'};">
-                                            <i class="fas ${notif.data?.project_id ? 'fa-comment' : 'fa-bell'} ${notif.is_read ? 'text-muted' : 'text-white'}" style="font-size: 0.8rem;"></i>
+                                            <i class="fas ${getNotificationIcon(notif)} ${notif.is_read ? 'text-muted' : 'text-white'}" style="font-size: 0.8rem;"></i>
                                         </div>
                                     </div>
                                     <div class="flex-grow-1" style="min-width: 0;">
@@ -446,10 +412,17 @@
                         notificationItems.querySelectorAll('.dropdown-item').forEach(item => {
                             item.addEventListener('click', async function() {
                                 const notifId = this.dataset.notificationId;
+                                const notifData = JSON.parse(this.dataset.notificationData || '{}');
+                                const notifType = this.dataset.notificationType;
+                                
+                                // Mark as read
                                 await markAsRead(notifId);
                                 this.classList.remove('bg-light');
                                 const unreadBadge = this.querySelector('.badge');
                                 if (unreadBadge) unreadBadge.remove();
+                                
+                                // Navigate based on notification type
+                                navigateFromNotification(notifType, notifData);
                             });
                         });
                     }
@@ -459,8 +432,70 @@
             }
         }
         
-        // Mark single notification as read
-        async function markAsRead(notificationId) {
+        // Get icon based on notification type
+        function getNotificationIcon(notif) {
+            const type = notif.type;
+            const data = notif.data || {};
+            
+            if (data.project_id) return 'fa-comment';
+            if (data.task_id) return 'fa-tasks';
+            if (data.leave_request_id) return 'fa-calendar-alt';
+            if (data.attendance_id || data.correction_id) return 'fa-clock';
+            if (data.application_id || data.interview_id) return 'fa-briefcase';
+            if (data.daily_update_id) return 'fa-clipboard-list';
+            
+            return 'fa-bell';
+        }
+        
+        // Navigate to appropriate page based on notification
+        function navigateFromNotification(type, data) {
+            // Close the dropdown
+            const dropdown = bootstrap.Dropdown.getInstance(document.querySelector('.notification-toggle'));
+            if (dropdown) dropdown.hide();
+            
+            // Navigate based on notification data
+            if (data.project_id) {
+                // Navigate to projects page and open specific project modal
+                window.location.href = `/employee/projects#project-${data.project_id}`;
+                return;
+            }
+            
+            if (data.task_id) {
+                // Navigate to tasks page
+                window.location.href = '/employee/my-tasks';
+                return;
+            }
+            
+            if (data.leave_request_id) {
+                // Navigate to leaves page
+                window.location.href = '/employee/my-leaves';
+                return;
+            }
+            
+            if (data.attendance_id || data.correction_id) {
+                // Navigate to attendance page
+                window.location.href = '/employee/attendance-summary';
+                return;
+            }
+            
+            if (data.application_id || data.interview_id) {
+                // Navigate to available jobs page
+                window.location.href = '/employee/available-jobs';
+                return;
+            }
+            
+            if (data.daily_update_id) {
+                // Navigate to daily updates page
+                window.location.href = '/employee/daily-updates';
+                return;
+            }
+            
+            // Default: no navigation
+            console.log('No navigation for notification:', type, data);
+        }
+        
+        // Mark single notification as read silently (no refetch)
+        async function markAsReadSilent(notificationId) {
             try {
                 await fetch(`/employee/notifications/${notificationId}/mark-as-read`, {
                     method: 'POST',
@@ -469,6 +504,15 @@
                         'Content-Type': 'application/json'
                     }
                 });
+            } catch (error) {
+                console.error('Failed to mark as read:', error);
+            }
+        }
+        
+        // Mark single notification as read (with refetch for UI updates)
+        async function markAsRead(notificationId) {
+            try {
+                await markAsReadSilent(notificationId);
                 fetchNotifications();
             } catch (error) {
                 console.error('Failed to mark as read:', error);
@@ -477,41 +521,160 @@
         
         // Mark all as read
         markAllReadBtn?.addEventListener('click', async function() {
+            const btn = this;
+            const originalText = btn.textContent;
+            
             try {
-                await fetch('/employee/notifications/mark-all-as-read', {
+                // Visual feedback - disable and show loading
+                btn.disabled = true;
+                btn.textContent = 'Marking...';
+                
+                // Optimistically update UI immediately
+                updateBadge(0);
+                notificationItems.querySelectorAll('.dropdown-item').forEach(item => {
+                    item.classList.remove('bg-light');
+                    const badge = item.querySelector('.badge');
+                    if (badge) badge.remove();
+                });
+                
+                // Call API
+                const response = await fetch('/employee/notifications/mark-all-as-read', {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': csrfToken,
                         'Content-Type': 'application/json'
                     }
                 });
-                fetchNotifications();
+                
+                if (response.ok) {
+                    btn.textContent = 'Marked!';
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                        btn.disabled = false;
+                    }, 1500);
+                } else {
+                    throw new Error('Failed to mark as read');
+                }
             } catch (error) {
                 console.error('Failed to mark all as read:', error);
+                btn.textContent = 'Failed';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }, 1500);
+                
+                // Re-fetch to restore correct state
+                fetchNotifications();
             }
         });
         
         // Initial fetch
         fetchNotifications();
         
-        // Real-time WebSocket subscription
-        if (typeof Echo !== 'undefined') {
-            Echo.channel(`user.${currentUserId}`)
-                .listen('.notification.sent', (e) => {
-                    // Update badge immediately
-                    updateBadge(e.unread_count);
-                    
-                    // Add notification to list immediately
-                    addNotificationToList(e.notification);
-                    
-                    // Optional: Show browser notification
-                    if (Notification.permission === 'granted') {
-                        new Notification(e.notification.title, {
-                            body: e.notification.message,
-                            icon: '/images/zenteams.png'
-                        });
+        // Global context tracking - pages set this to mark notifications as read automatically
+        window.notificationContext = {
+            type: null,      // 'project', 'task', 'leave', 'attendance', 'daily_update', 'job', etc.
+            id: null,        // specific ID being viewed
+            active: false    // whether user is currently viewing this context
+        };
+        
+        // Function to check if notification should be auto-marked as read
+        function shouldAutoMarkAsRead(notification) {
+            const ctx = window.notificationContext;
+            if (!ctx.active || !notification.data) return false;
+            
+            const data = notification.data;
+            
+            // Check based on notification type and current context
+            switch (notification.type) {
+                case 'message':
+                case 'info':
+                    if (data.project_id && ctx.type === 'project' && data.project_id == ctx.id) {
+                        return true;
                     }
-                });
+                    break;
+                case 'task':
+                    if (data.task_id && ctx.type === 'task' && data.task_id == ctx.id) {
+                        return true;
+                    }
+                    break;
+                case 'leave':
+                    if (data.leave_request_id && ctx.type === 'leave') {
+                        return true;
+                    }
+                    break;
+                case 'attendance':
+                    if (ctx.type === 'attendance') {
+                        return true;
+                    }
+                    break;
+                case 'application':
+                    if (data.application_id && ctx.type === 'job_application') {
+                        return true;
+                    }
+                    break;
+                case 'interview':
+                    if (data.interview_id && ctx.type === 'interview') {
+                        return true;
+                    }
+                    break;
+                case 'daily_update':
+                    if (ctx.type === 'daily_update') {
+                        return true;
+                    }
+                    break;
+            }
+            
+            return false;
+        }
+        
+        // Real-time WebSocket subscription with retry
+        function subscribeToNotifications() {
+            if (typeof Echo !== 'undefined' && Echo.socketId) {
+                console.log('Subscribing to notifications for user:', currentUserId);
+                
+                Echo.channel(`user.${currentUserId}`)
+                    .listen('.notification.sent', async (e) => {
+                        console.log('Notification received:', e);
+                        
+                        // Check if user is viewing this context live - if so, mark as read silently
+                        if (shouldAutoMarkAsRead(e.notification)) {
+                            console.log('Auto-marking notification as read - user is viewing context');
+                            await markAsReadSilent(e.notification.id);
+                            // Still update badge to reflect the actual unread count from server
+                            updateBadge(e.unread_count > 0 ? e.unread_count - 1 : 0);
+                            return; // Don't show notification, user is viewing it live
+                        }
+                        
+                        // Update badge immediately
+                        updateBadge(e.unread_count);
+                        
+                        // Add notification to list immediately
+                        addNotificationToList(e.notification);
+                        
+                        // Optional: Show browser notification
+                        if (Notification.permission === 'granted') {
+                            new Notification(e.notification.title, {
+                                body: e.notification.message,
+                                icon: '/images/zenteams.png'
+                            });
+                        }
+                    });
+                
+                console.log('WebSocket notification subscription active');
+                return true;
+            } else {
+                console.log('Echo not ready yet, will retry...');
+                return false;
+            }
+        }
+        
+        // Try to subscribe immediately
+        if (!subscribeToNotifications()) {
+            // Retry after 1 second if Echo isn't ready
+            setTimeout(subscribeToNotifications, 1000);
+            // And again after 3 seconds
+            setTimeout(subscribeToNotifications, 3000);
         }
         
         // Request browser notification permission
@@ -519,21 +682,13 @@
             Notification.requestPermission();
         }
         
-        // Backup polling every 60 seconds (WebSocket is primary)
-        setInterval(fetchNotifications, 60000);
+        // Backup polling - more frequent if WebSocket fails
+        let pollingInterval = 60000; // 60 seconds default
+        if (typeof Echo === 'undefined' || !Echo.socketId) {
+            pollingInterval = 10000; // 10 seconds if no WebSocket
+            console.log('WebSocket unavailable, using frequent polling fallback');
+        }
+        setInterval(fetchNotifications, pollingInterval);
     });
 </script>
-
-<style>
-    @keyframes slideIn {
-        from {
-            opacity: 0;
-            transform: translateX(-20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-</style>
 @endpush

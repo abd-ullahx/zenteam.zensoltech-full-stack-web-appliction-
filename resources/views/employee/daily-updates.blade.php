@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daily Updates | GovPortal</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Daily Updates | ZenTeams</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
@@ -240,6 +241,11 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Set notification context - marks daily update notifications as read automatically
+        if (typeof window.notificationContext !== 'undefined') {
+            window.notificationContext = { type: 'daily_update', id: null, active: true };
+        }
+        
         // Handle edit button clicks
         document.querySelectorAll('.edit-btn').forEach(btn => {
             btn.addEventListener('click', function() {

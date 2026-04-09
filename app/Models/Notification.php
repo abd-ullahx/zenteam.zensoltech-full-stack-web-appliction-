@@ -82,18 +82,26 @@ class Notification extends Model
     // Methods
     public function markAsRead()
     {
-        $this->update([
-            'is_read' => true,
-            'read_at' => now(),
-        ]);
+        $updateData = ['read_at' => now()];
+        
+        // Only update is_read if column exists
+        if (\Schema::hasColumn('notifications', 'is_read')) {
+            $updateData['is_read'] = true;
+        }
+        
+        $this->update($updateData);
     }
 
     public function markAsUnread()
     {
-        $this->update([
-            'is_read' => false,
-            'read_at' => null,
-        ]);
+        $updateData = ['read_at' => null];
+        
+        // Only update is_read if column exists
+        if (\Schema::hasColumn('notifications', 'is_read')) {
+            $updateData['is_read'] = false;
+        }
+        
+        $this->update($updateData);
     }
 
     // Static methods for creating notifications
@@ -117,8 +125,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Interview Scheduled',
-            "Interview scheduled for {$interview->interview_date->format('M j, Y')} at {$interview->interview_time->format('H:i')}",
+            "Interview: {$interview->interview_date->format('M j')} at {$interview->interview_time->format('g:i A')}",
+            "Your interview has been scheduled. Please confirm your availability.",
             'interview',
             ['interview_id' => $interview->id]
         );
@@ -126,10 +134,11 @@ class Notification extends Model
 
     public static function notifyApplicationStatusChange($userId, $application)
     {
+        $statusText = str_replace('_', ' ', ucfirst($application->status));
         return self::createNotification(
             $userId,
-            'Application Status Updated',
-            "Your application for {$application->jobPosition->title} is now: " . str_replace('_', ' ', ucfirst($application->status)),
+            "Application {$statusText}: {$application->jobPosition->title}",
+            "Your job application status has been updated to {$statusText}",
             'application',
             ['application_id' => $application->id]
         );
@@ -137,11 +146,12 @@ class Notification extends Model
 
     public static function notifyAttendanceCorrection($userId, $correction)
     {
+        $statusText = ucfirst($correction->status);
         return self::createNotification(
             $userId,
-            'Attendance Correction Processed',
-            "Your attendance correction request for {$correction->attendance->created_at->format('M j, Y')} has been {$correction->status}.",
-            'attendance',
+            "Correction {$statusText}",
+            "Your attendance correction for {$correction->attendance->created_at->format('M j, Y')} was {$statusText}",
+            $correction->status === 'approved' ? 'success' : 'warning',
             ['correction_id' => $correction->id]
         );
     }
@@ -150,9 +160,9 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'New message in ' . ($project->name ?? 'Unknown Project'),
-            $sender->name . ': ' . \Illuminate\Support\Str::limit($message, 100),
-            'info',
+            "Message from {$sender->name}",
+            "{$sender->name} mentioned you in {$project->name}: " . \Illuminate\Support\Str::limit($message, 80),
+            'message',
             [
                 'project_id' => $project->id,
                 'sender_id' => $sender->id,
@@ -167,30 +177,32 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'New Project Assigned',
-            "You have been assigned to project: {$project->name}",
-            'info',
+            'Project Assignment',
+            "You've been added to '{$project->name}' as a team member",
+            'project',
             ['project_id' => $project->id]
         );
     }
 
     public static function notifyProjectStatusChanged($userId, $project, $oldStatus, $newStatus)
     {
+        $statusText = ucfirst(str_replace('_', ' ', $newStatus));
         return self::createNotification(
             $userId,
-            'Project Status Updated',
-            "Project '{$project->name}' status changed from " . str_replace('_', ' ', $oldStatus) . " to " . str_replace('_', ' ', $newStatus),
-            'warning',
+            "Project {$statusText}",
+            "'{$project->name}' is now {$statusText}",
+            'project',
             ['project_id' => $project->id, 'old_status' => $oldStatus, 'new_status' => $newStatus]
         );
     }
 
     public static function notifyProjectDeadlineApproaching($userId, $project, $daysLeft)
     {
+        $dayText = $daysLeft == 1 ? 'day' : 'days';
         return self::createNotification(
             $userId,
-            'Project Deadline Approaching',
-            "Project '{$project->name}' deadline is in {$daysLeft} days.",
+            "Deadline Alert: {$daysLeft} {$dayText} remaining",
+            "'{$project->name}' is due soon",
             'warning',
             ['project_id' => $project->id, 'days_left' => $daysLeft]
         );
@@ -199,11 +211,11 @@ class Notification extends Model
     // Task Notifications
     public static function notifyTaskAssigned($userId, $task, $project = null)
     {
-        $projectName = $project ? " in {$project->name}" : '';
+        $projectContext = $project ? " ({$project->name})" : '';
         return self::createNotification(
             $userId,
-            'New Task Assigned',
-            "You have been assigned a new task{$projectName}: {$task->title}",
+            "Task Assigned{$projectContext}",
+            "New task: {$task->title}",
             'task',
             ['task_id' => $task->id, 'project_id' => $project?->id]
         );
@@ -211,11 +223,12 @@ class Notification extends Model
 
     public static function notifyTaskStatusUpdated($userId, $task, $oldStatus, $newStatus, $updatedBy)
     {
+        $statusText = ucfirst(str_replace('_', ' ', $newStatus));
         return self::createNotification(
             $userId,
-            'Task Status Updated',
-            "Task '{$task->title}' status changed from " . str_replace('_', ' ', $oldStatus) . " to " . str_replace('_', ' ', $newStatus) . " by {$updatedBy->name}",
-            'info',
+            "Task {$statusText}: {$task->title}",
+            "Updated by {$updatedBy->name} from " . ucfirst(str_replace('_', ' ', $oldStatus)),
+            'task',
             ['task_id' => $task->id, 'old_status' => $oldStatus, 'new_status' => $newStatus]
         );
     }
@@ -224,8 +237,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Task Due Soon',
-            "Task '{$task->title}' is due in {$hoursLeft} hours.",
+            "Due Soon: {$task->title}",
+            "{$hoursLeft} hours remaining",
             'warning',
             ['task_id' => $task->id, 'hours_left' => $hoursLeft]
         );
@@ -235,8 +248,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Task Overdue',
-            "Task '{$task->title}' is now overdue. Please update status or request extension.",
+            "Overdue: {$task->title}",
+            "This task is past due. Please update status or request extension.",
             'error',
             ['task_id' => $task->id]
         );
@@ -246,9 +259,9 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'New Comment on Task',
-            "{$commenter->name} commented on '{$task->title}': " . \Illuminate\Support\Str::limit($comment, 50),
-            'info',
+            "Comment on {$task->title}",
+            "{$commenter->name}: " . \Illuminate\Support\Str::limit($comment, 60),
+            'message',
             ['task_id' => $task->id, 'comment' => $comment]
         );
     }
@@ -258,8 +271,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Checked In Successfully',
-            "You checked in at {$attendance->check_in->format('g:i A')}.",
+            'Attendance Recorded',
+            "Checked in at {$attendance->check_in->format('g:i A')}",
             'success',
             ['attendance_id' => $attendance->id]
         );
@@ -269,8 +282,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Checked Out Successfully',
-            "You checked out at {$attendance->check_out->format('g:i A')}. Total hours: {$hoursWorked}",
+            'Check-out Complete',
+            "{$hoursWorked} hours logged today",
             'success',
             ['attendance_id' => $attendance->id, 'hours_worked' => $hoursWorked]
         );
@@ -280,8 +293,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Attendance Reminder',
-            "Don't forget to check in for today!",
+            'Reminder: Check In Required',
+            "Please record your attendance for today",
             'warning',
             []
         );
@@ -291,10 +304,11 @@ class Notification extends Model
     public static function notifyLeaveSubmitted($userId, $leaveRequest)
     {
         $days = $leaveRequest->start_date->diffInDays($leaveRequest->end_date) + 1;
+        $dayText = $days == 1 ? 'day' : 'days';
         return self::createNotification(
             $userId,
-            'Leave Request Submitted',
-            "Your leave request for {$days} days has been submitted for approval.",
+            'Leave Request Sent',
+            "{$days} {$dayText} requested ({$leaveRequest->start_date->format('M j')} - {$leaveRequest->end_date->format('M j')})",
             'info',
             ['leave_request_id' => $leaveRequest->id]
         );
@@ -304,8 +318,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Leave Request Approved',
-            "Your leave request from {$leaveRequest->start_date->format('M j')} to {$leaveRequest->end_date->format('M j')} has been approved.",
+            'Leave Approved',
+            "Your leave from {$leaveRequest->start_date->format('M j')} to {$leaveRequest->end_date->format('M j')} has been approved",
             'success',
             ['leave_request_id' => $leaveRequest->id]
         );
@@ -313,11 +327,11 @@ class Notification extends Model
 
     public static function notifyLeaveRejected($userId, $leaveRequest)
     {
-        $reason = $leaveRequest->rejection_reason ? " Reason: {$leaveRequest->rejection_reason}" : '';
+        $reason = $leaveRequest->rejection_reason ? " - {$leaveRequest->rejection_reason}" : '';
         return self::createNotification(
             $userId,
-            'Leave Request Rejected',
-            "Your leave request has been rejected.{$reason}",
+            'Leave Request Declined',
+            "Your leave request was not approved{$reason}",
             'error',
             ['leave_request_id' => $leaveRequest->id]
         );
@@ -327,8 +341,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Leave Starting Tomorrow',
-            "Your approved leave starts tomorrow ({$leaveRequest->start_date->format('M j')}).",
+            'Leave Starts Tomorrow',
+            "Your approved leave begins on {$leaveRequest->start_date->format('M j')}",
             'info',
             ['leave_request_id' => $leaveRequest->id]
         );
@@ -338,11 +352,12 @@ class Notification extends Model
     public static function notifyNewLeaveRequest($adminId, $leaveRequest, $employee)
     {
         $days = $leaveRequest->start_date->diffInDays($leaveRequest->end_date) + 1;
+        $dayText = $days == 1 ? 'day' : 'days';
         return self::createNotification(
             $adminId,
-            'New Leave Request',
-            "{$employee->name} has requested {$days} days leave ({$leaveRequest->start_date->format('M j')} - {$leaveRequest->end_date->format('M j')}).",
-            'info',
+            "Leave Request: {$employee->name}",
+            "{$days} {$dayText} leave requested ({$leaveRequest->start_date->format('M j')} - {$leaveRequest->end_date->format('M j')})",
+            'alert',
             ['leave_request_id' => $leaveRequest->id, 'employee_id' => $employee->id]
         );
     }
@@ -351,9 +366,9 @@ class Notification extends Model
     {
         return self::createNotification(
             $adminId,
-            'New Attendance Correction Request',
-            "{$employee->name} has requested attendance correction for {$correction->attendance->created_at->format('M j, Y')}.",
-            'info',
+            "Attendance Correction: {$employee->name}",
+            "Correction request for {$correction->attendance->created_at->format('M j, Y')} pending review",
+            'alert',
             ['correction_id' => $correction->id, 'employee_id' => $employee->id]
         );
     }
@@ -362,9 +377,9 @@ class Notification extends Model
     {
         return self::createNotification(
             $adminId,
-            'New Job Application',
-            "{$candidate->name} has applied for {$application->jobPosition->title}.",
-            'info',
+            "New Applicant: {$application->jobPosition->title}",
+            "{$candidate->name} submitted an application",
+            'alert',
             ['application_id' => $application->id, 'candidate_id' => $candidate->id]
         );
     }
@@ -374,8 +389,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Offer Letter Available',
-            "Congratulations! You have received an offer letter for {$application->jobPosition->title}. Please review and respond.",
+            'Job Offer Received',
+            "You've been offered the {$application->jobPosition->title} position. Please review.",
             'success',
             ['application_id' => $application->id, 'offer_letter' => true]
         );
@@ -385,8 +400,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $adminId,
-            'Offer Accepted',
-            "{$candidate->name} has accepted the offer for {$application->jobPosition->title}.",
+            "Offer Accepted: {$application->jobPosition->title}",
+            "{$candidate->name} has accepted the job offer",
             'success',
             ['application_id' => $application->id]
         );
@@ -396,8 +411,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $adminId,
-            'Offer Declined',
-            "{$candidate->name} has declined the offer for {$application->jobPosition->title}.",
+            "Offer Declined: {$application->jobPosition->title}",
+            "{$candidate->name} declined the job offer",
             'warning',
             ['application_id' => $application->id]
         );
@@ -408,8 +423,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Daily Update Required',
-            "Please submit your daily update for today before end of day.",
+            'Daily Update Pending',
+            "Please submit your work summary for today",
             'warning',
             []
         );
@@ -419,8 +434,8 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            'Daily Update Submitted',
-            "Your daily update for {$update->created_at->format('M j, Y')} has been submitted successfully.",
+            'Daily Update Confirmed',
+            "Work summary for {$update->created_at->format('M j, Y')} submitted",
             'success',
             ['daily_update_id' => $update->id]
         );

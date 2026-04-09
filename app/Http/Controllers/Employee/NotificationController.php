@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class NotificationController extends Controller
 {
@@ -16,26 +17,32 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         
+        $hasIsRead = Schema::hasColumn('notifications', 'is_read');
+        
         $notifications = Notification::where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
             ->take(50)
             ->get()
-            ->map(function ($notification) {
+            ->map(function ($notification) use ($hasIsRead) {
                 return [
                     'id' => $notification->id,
                     'title' => $notification->title,
                     'message' => $notification->message,
                     'type' => $notification->type,
-                    'is_read' => $notification->is_read,
+                    'is_read' => $hasIsRead ? $notification->is_read : ($notification->read_at !== null),
                     'read_at' => $notification->read_at,
                     'created_at' => $notification->created_at->diffForHumans(),
                     'data' => $notification->data,
                 ];
             });
         
+        $unreadCount = $hasIsRead 
+            ? Notification::where('user_id', $user->id)->unread()->count()
+            : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
+        
         return response()->json([
             'notifications' => $notifications,
-            'unread_count' => Notification::where('user_id', $user->id)->unread()->count(),
+            'unread_count' => $unreadCount,
         ]);
     }
     
@@ -46,7 +53,11 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         
-        $count = Notification::where('user_id', $user->id)->unread()->count();
+        $hasIsRead = Schema::hasColumn('notifications', 'is_read');
+        
+        $count = $hasIsRead 
+            ? Notification::where('user_id', $user->id)->unread()->count()
+            : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
         
         return response()->json([
             'count' => $count,
@@ -60,16 +71,33 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         
-        $notification = Notification::where('user_id', $user->id)
-            ->where('id', $notificationId)
-            ->firstOrFail();
-        
-        $notification->markAsRead();
-        
-        return response()->json([
-            'success' => true,
-            'unread_count' => Notification::where('user_id', $user->id)->unread()->count(),
-        ]);
+        try {
+            $notification = Notification::where('user_id', $user->id)
+                ->where('id', $notificationId)
+                ->firstOrFail();
+            
+            $notification->markAsRead();
+            
+            $unreadCount = Schema::hasColumn('notifications', 'is_read') 
+                ? Notification::where('user_id', $user->id)->unread()->count()
+                : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
+            
+            return response()->json([
+                'success' => true,
+                'unread_count' => $unreadCount,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Mark as read failed: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'notification_id' => $notificationId,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
     }
     
     /**
@@ -79,16 +107,33 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         
-        Notification::where('user_id', $user->id)
-            ->unread()
-            ->update([
-                'is_read' => true,
-                'read_at' => now(),
+        try {
+            $query = Notification::where('user_id', $user->id)
+                ->whereNull('read_at');
+            
+            $updateData = ['read_at' => now()];
+            
+            // Only update is_read if column exists
+            if (\Schema::hasColumn('notifications', 'is_read')) {
+                $updateData['is_read'] = true;
+            }
+            
+            $query->update($updateData);
+            
+            return response()->json([
+                'success' => true,
+                'unread_count' => 0,
             ]);
-        
-        return response()->json([
-            'success' => true,
-            'unread_count' => 0,
-        ]);
+        } catch (\Exception $e) {
+            \Log::error('Mark all as read failed: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
     }
 }

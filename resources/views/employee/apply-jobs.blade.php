@@ -105,7 +105,7 @@
                                 <h5 class="fw-bold mb-3">Job Description</h5>
                                 <p class="text-secondary mb-4">
                                     We are seeking a highly skilled Senior Software Engineer to join our Information Technology Department. 
-                                    The ideal candidate will be responsible for developing and maintaining government portal systems, 
+                                    The ideal candidate will be responsible for developing and maintaining ZenTeams systems, 
                                     ensuring security, scalability, and reliability of applications.
                                 </p>
 
@@ -114,7 +114,7 @@
                                     <li>Design and develop web applications using modern technologies</li>
                                     <li>Collaborate with cross-functional teams to define system requirements</li>
                                     <li>Implement security best practices and data protection measures</li>
-                                    <li>Maintain and optimize existing government portal systems</li>
+                                    <li>Maintain and optimize existing ZenTeams systems</li>
                                     <li>Provide technical guidance to junior developers</li>
                                 </ul>
 

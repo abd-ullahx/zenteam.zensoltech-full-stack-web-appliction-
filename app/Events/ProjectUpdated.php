@@ -18,14 +18,16 @@ class ProjectUpdated implements ShouldBroadcastNow
 
     public $project;
     public $user;
+    public $message;
 
     /**
      * Create a new event instance.
      */
-    public function __construct(Project $project, $user)
+    public function __construct(Project $project, $user, $message = null)
     {
         $this->project = $project;
         $this->user = $user;
+        $this->message = $message;
     }
 
     /**
@@ -55,17 +57,10 @@ class ProjectUpdated implements ShouldBroadcastNow
      */
     public function broadcastWith(): array
     {
-        return [
+        $data = [
             'project' => [
                 'id' => $this->project->id,
-                'project_name' => $this->project->project_name,
-                'client_name' => $this->project->client_name,
-                'deadline' => $this->project->deadline,
-                'hourly_rate' => $this->project->hourly_rate,
-                'budget' => $this->project->budget,
-                'priority' => $this->project->priority,
-                'project_status' => $this->project->project_status,
-                'description' => $this->project->description,
+                'name' => $this->project->name,
             ],
             'updated_by' => [
                 'id' => $this->user->id,
@@ -73,5 +68,12 @@ class ProjectUpdated implements ShouldBroadcastNow
             ],
             'timestamp' => now()->toIso8601String(),
         ];
+        
+        // Include message data if available (for chat updates)
+        if ($this->message) {
+            $data['message'] = $this->message;
+        }
+        
+        return $data;
     }
 }

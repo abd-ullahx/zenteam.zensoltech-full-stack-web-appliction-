@@ -85,6 +85,7 @@ class ProjectController extends Controller
             ->map(function($update) {
                 return [
                     'id' => $update->id,
+                    'user_id' => $update->user_id,
                     'message' => $update->message,
                     'user_name' => $update->user->name,
                     'user_initials' => $this->getInitials($update->user->name),
@@ -120,8 +121,19 @@ class ProjectController extends Controller
                 'message' => $request->message
             ]);
 
-            // Broadcast the event to all connected clients
-            broadcast(new ProjectUpdated($project, $user))->toOthers();
+            // Prepare message data for broadcast
+            $messageData = [
+                'id' => $update->id,
+                'user_id' => $user->id,
+                'message' => $update->message,
+                'user_name' => $user->name,
+                'user_initials' => $this->getInitials($user->name),
+                'user_color' => $this->getUserColor($user->id),
+                'time' => $update->created_at->format('M j, Y \a\t g:i A'),
+            ];
+            
+            // Broadcast the event to all connected clients with message data
+            broadcast(new ProjectUpdated($project, $user, $messageData))->toOthers();
 
             // Load team members and create notifications
             $project->load('teamMembers');
