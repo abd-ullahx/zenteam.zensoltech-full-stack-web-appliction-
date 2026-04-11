@@ -13,7 +13,10 @@
 
     <main class="main-content flex-grow-1 p-3 p-lg-4">
         <div class="container-fluid">
-    <!-- Page Header -->
+            <!-- Flash Messages -->
+            @include('employee.partials.flash-messages')
+
+            <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h4 class="fw-bold mb-1">Recent Activities</h4>

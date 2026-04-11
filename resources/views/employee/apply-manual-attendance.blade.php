@@ -13,6 +13,9 @@
 
     <main class="main-content flex-grow-1 p-3 p-lg-4">
         <div class="container-fluid">
+            <!-- Flash Messages -->
+            @include('employee.partials.flash-messages')
+
             <!-- Page Header -->
             <div class="mb-4">
                 <h1 class="h3 fw-semibold mb-1">Apply Manual Attendance</h1>

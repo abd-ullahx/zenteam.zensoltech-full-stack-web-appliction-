@@ -36,11 +36,18 @@ class ConversionService
                 $candidate->load('employeeProfile');
             }
 
-            // Copy candidate profile data to employee profile
+            // Copy all candidate profile data to employee profile
             $candidateProfile = $candidate->candidateProfile;
             if ($candidateProfile && $candidate->employeeProfile) {
                 $candidate->employeeProfile->update([
-                    'address' => $candidateProfile->permanent_address ?? $candidateProfile->current_address,
+                    'cnic' => $candidateProfile->cnic,
+                    'date_of_birth' => $candidateProfile->date_of_birth,
+                    'gender' => $candidateProfile->gender,
+                    'nationality' => $candidateProfile->nationality,
+                    'address' => $candidateProfile->current_address,
+                    'permanent_address' => $candidateProfile->permanent_address,
+                    'emergency_contact_name' => $candidateProfile->emergency_contact_name,
+                    'emergency_contact_phone' => $candidateProfile->emergency_contact_phone,
                 ]);
             }
 

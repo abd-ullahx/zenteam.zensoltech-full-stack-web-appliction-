@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 
 class Notification extends Model
 {
@@ -115,8 +116,13 @@ class Notification extends Model
             'data' => $data,
         ]);
 
-        // Broadcast real-time notification
-        broadcast(new \App\Events\NotificationSent($userId, $notification))->toOthers();
+        // Broadcast real-time notification (wrapped in try-catch to prevent errors)
+        try {
+            broadcast(new \App\Events\NotificationSent($userId, $notification))->toOthers();
+        } catch (\Exception $e) {
+            // Silently fail if broadcasting is not available
+            Log::debug('Broadcasting failed: ' . $e->getMessage());
+        }
 
         return $notification;
     }
@@ -432,10 +438,12 @@ class Notification extends Model
 
     public static function notifyDailyUpdateSubmitted($userId, $update)
     {
+        $date = $update->created_at ? $update->created_at->format('M j, Y') : now()->format('M j, Y');
+        
         return self::createNotification(
             $userId,
             'Daily Update Confirmed',
-            "Work summary for {$update->created_at->format('M j, Y')} submitted",
+            "Work summary for {$date} submitted",
             'success',
             ['daily_update_id' => $update->id]
         );

@@ -10,11 +10,14 @@
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
+<body class="bg-dashboard">
     @include('employee.header')
 
-    <main class="main-content flex-grow-1 p-3 p-lg-4">
+    <main class="main-content p-3 p-lg-4">
         <div class="container-fluid">
+            <!-- Flash Messages -->
+            @include('employee.partials.flash-messages')
+
             <!-- Welcome Card -->
             <div class="card border-0 shadow-sm rounded-4 mb-4">
                 <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
@@ -22,7 +25,7 @@
                         <h2 class="h4 fw-semibold mb-1">Welcome Back, {{ Auth::user()->name }}!</h2>
                         <p class="text-secondary mb-0">Here's what's happening with your account today.</p>
                     </div>
-                    <div class="badge bg-light text-dark rounded-pill px-3 py-2 mt-2 mt-sm-0">
+                    <div class="badge bg-light text-dark rounded-pill px-3 py-2 mt-2 mt-sm-0" style="font-size: 0.9rem;">
                         <i class="far fa-calendar-alt me-2"></i> {{ now()->format('F d, Y') }}
                     </div>
                 </div>

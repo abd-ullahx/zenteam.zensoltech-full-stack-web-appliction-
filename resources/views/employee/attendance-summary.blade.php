@@ -19,6 +19,9 @@
                 <h4 class="fw-semibold mb-1">Attendance History</h4>
             </div>
 
+            <!-- Flash Messages -->
+            @include('employee.partials.flash-messages')
+
             <!-- Stats Cards and Filter -->
             <div class="row g-3 mb-4">
                 <div class="col-md-3">

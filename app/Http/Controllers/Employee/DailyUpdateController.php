@@ -46,24 +46,29 @@ class DailyUpdateController extends Controller
             'challenges' => 'nullable|string|max:1000',
         ]);
 
-        // Create new daily update (allow multiple per day)
-        $update = DailyUpdate::create([
-            'user_id' => $user->id,
-            'date' => $request->date,
-            'hours_worked' => $request->hours_worked,
-            'tasks_completed' => $request->tasks_completed,
-            'notes' => $request->notes,
-            'challenges' => $request->challenges,
-        ]);
+        try {
+            // Create new daily update (allow multiple per day)
+            $update = DailyUpdate::create([
+                'user_id' => $user->id,
+                'date' => $request->date,
+                'hours_worked' => $request->hours_worked,
+                'tasks_completed' => $request->tasks_completed,
+                'notes' => $request->notes,
+                'challenges' => $request->challenges,
+            ]);
 
-        // Clear cached stats
-        Cache::forget('daily_update_stats_' . $user->id);
+            // Clear cached stats
+            Cache::forget('daily_update_stats_' . $user->id);
 
-        // Notify user about successful submission
-        Notification::notifyDailyUpdateSubmitted($user->id, $update);
+            // Notify user about successful submission
+            Notification::notifyDailyUpdateSubmitted($user->id, $update);
 
-        return redirect()->route('employee.daily-updates')
-            ->with('success', 'Daily update submitted successfully.');
+            return redirect()->route('employee.daily-updates')
+                ->with('success', 'Your daily update for ' . $request->date . ' has been submitted successfully. Hours worked: ' . $request->hours_worked);
+        } catch (\Exception $e) {
+            return redirect()->route('employee.daily-updates')
+                ->with('error', 'Failed to submit daily update. Error: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -84,19 +89,24 @@ class DailyUpdateController extends Controller
             'challenges' => 'nullable|string|max:1000',
         ]);
 
-        $dailyUpdate->update([
-            'date' => $request->date,
-            'hours_worked' => $request->hours_worked,
-            'tasks_completed' => $request->tasks_completed,
-            'notes' => $request->notes,
-            'challenges' => $request->challenges,
-        ]);
+        try {
+            $dailyUpdate->update([
+                'date' => $request->date,
+                'hours_worked' => $request->hours_worked,
+                'tasks_completed' => $request->tasks_completed,
+                'notes' => $request->notes,
+                'challenges' => $request->challenges,
+            ]);
 
-        // Clear cached stats
-        Cache::forget('daily_update_stats_' . auth()->id());
+            // Clear cached stats
+            Cache::forget('daily_update_stats_' . auth()->id());
 
-        return redirect()->route('employee.daily-updates')
-            ->with('success', 'Daily update updated successfully.');
+            return redirect()->route('employee.daily-updates')
+                ->with('success', 'Daily update for ' . $request->date . ' has been updated successfully.');
+        } catch (\Exception $e) {
+            return redirect()->route('employee.daily-updates')
+                ->with('error', 'Failed to update daily update. Please try again.');
+        }
     }
 
     /**
@@ -109,12 +119,17 @@ class DailyUpdateController extends Controller
             abort(403);
         }
 
-        $dailyUpdate->delete();
+        try {
+            $date = $dailyUpdate->date;
+            $dailyUpdate->delete();
 
-        // Clear cached stats
-        Cache::forget('daily_update_stats_' . auth()->id());
+            // Clear cached stats
+            Cache::forget('daily_update_stats_' . auth()->id());
 
-        return back()->with('success', 'Daily update deleted successfully.');
+            return back()->with('success', 'Daily update for ' . $date . ' has been deleted successfully.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to delete daily update. Please try again.');
+        }
     }
     
     /**

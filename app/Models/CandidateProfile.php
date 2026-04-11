@@ -19,7 +19,6 @@ class CandidateProfile extends Model
         'permanent_address',
         'emergency_contact_name',
         'emergency_contact_phone',
-        'application_status',
         'resume_file',
         'education',
         'experience',

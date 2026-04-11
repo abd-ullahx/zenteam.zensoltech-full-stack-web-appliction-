@@ -9,10 +9,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
 </head>
-<body>
+<body class="bg-dashboard">
     @include('employee.header')
 
-    <main class="main-content flex-grow-1 p-3 p-lg-4">
+    <main class="main-content p-3 p-lg-4">
         <div class="container-fluid">
             <!-- Page Header -->
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -26,50 +26,28 @@
             </div>
 
             <!-- Flash Messages -->
-            @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show rounded-4" role="alert">
-                <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-            @endif
-            @if(session('error'))
-            <div class="alert alert-danger alert-dismissible fade show rounded-4" role="alert">
-                <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-            @endif
-            @if($errors->any())
-            <div class="alert alert-danger alert-dismissible fade show rounded-4" role="alert">
-                <i class="fas fa-exclamation-circle me-2"></i>Please fix the following errors:
-                <ul class="mb-0 mt-1">
-                    @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-            @endif
+            @include('employee.partials.flash-messages')
 
             <!-- Summary Cards -->
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
                     <div class="card border-0 rounded-4 p-3" style="background: #DBEAFE;">
                         <small class="d-block mb-1" style="color: #2563EB;">Total Updates</small>
-                        <h3 class="fw-bold mb-0" style="color: #2563EB;">{{ $dailyUpdateStats['total_updates'] }}</h3>
+                        <h3 class="fw-bold mb-0" style="color: #2563EB;">{{ $dailyUpdateStats['total_updates'] ?? 0 }}</h3>
                         <small class="text-secondary">Last 30 days</small>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card border-0 rounded-4 p-3" style="background: #F3E8FF;">
                         <small class="d-block mb-1" style="color: #7C3AED;">Total Hours</small>
-                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $dailyUpdateStats['total_hours'] }}</h3>
+                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $dailyUpdateStats['total_hours'] ?? 0 }}</h3>
                         <small class="text-secondary">Hours logged</small>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card border-0 rounded-4 p-3" style="background: #D1FAE5;">
                         <small class="d-block mb-1" style="color: #059669;">Avg Hours/Day</small>
-                        <h3 class="fw-bold mb-0" style="color: #059669;">{{ $dailyUpdateStats['avg_hours_per_day'] }}</h3>
+                        <h3 class="fw-bold mb-0" style="color: #059669;">{{ $dailyUpdateStats['avg_hours_per_day'] ?? 0 }}</h3>
                         <small class="text-secondary">Average productivity</small>
                     </div>
                 </div>
@@ -77,7 +55,7 @@
 
             <!-- Daily Update Cards -->
             <div class="row g-3">
-                @forelse($dailyUpdates as $update)
+                @forelse($dailyUpdates ?? [] as $update)
                 <div class="col-12">
                     <div class="card border-0 rounded-4 p-4 update-card">
                         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
@@ -86,7 +64,7 @@
                                     <i class="fas fa-calendar-day text-primary"></i>
                                 </div>
                                 <div>
-                                    <h5 class="fw-semibold mb-0">{{ \Carbon\Carbon::parse($update->date)->format('l, F d, Y') }}</h5>
+                                    <h5 class="fw-semibold mb-0">{{ $update->date ? \Carbon\Carbon::parse($update->date)->format('l, F d, Y') : 'N/A' }}</h5>
                                 </div>
                                 <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">{{ $update->hours_worked }} hours</span>
                             </div>
@@ -102,13 +80,13 @@
                                     data-bs-target="#editDailyUpdateModal">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <form action="{{ route('employee.daily-updates.destroy', $update->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this update?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </form>
+                                <button type="button" class="btn btn-outline-danger btn-sm delete-btn" 
+                                    data-id="{{ $update->id }}" 
+                                    data-date="{{ $update->date }}"
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#deleteConfirmModal">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
                         </div>
                         <div class="row g-3">
@@ -126,7 +104,7 @@
                             </div>
                         </div>
                         <div class="mt-3 pt-3 border-top">
-                            <small class="text-secondary">Submitted: {{ $update->created_at->format('M d, Y h:i A') }}</small>
+                            <small class="text-secondary">Submitted: {{ $update->created_at ? $update->created_at->format('M d, Y h:i A') : 'N/A' }}</small>
                         </div>
                     </div>
                 </div>
@@ -239,6 +217,37 @@
         </div>
     </div>
 
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Confirm Delete
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-trash-alt text-danger" style="font-size: 3rem;"></i>
+                    </div>
+                    <p class="mb-1">Are you sure you want to delete this daily update?</p>
+                    <p class="text-secondary small mb-0" id="deleteDateDisplay"></p>
+                </div>
+                <div class="modal-footer border-0 pt-0 justify-content-center gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <form id="deleteForm" method="POST" class="d-inline">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash me-1"></i>Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Set notification context - marks daily update notifications as read automatically
@@ -258,6 +267,20 @@
                 
                 // Update form action URL
                 document.getElementById('editForm').action = '/employee/daily-updates/' + this.dataset.id;
+            });
+        });
+
+        // Handle delete button clicks
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const date = this.dataset.date;
+                const id = this.dataset.id;
+                
+                // Display the date in the modal
+                document.getElementById('deleteDateDisplay').textContent = 'Date: ' + date;
+                
+                // Update form action URL
+                document.getElementById('deleteForm').action = '/employee/daily-updates/' + id;
             });
         });
     </script>

@@ -13,6 +13,9 @@
 
     <main class="main-content flex-grow-1 p-3 p-lg-4">
             <div class="container-fluid">
+                <!-- Flash Messages -->
+                @include('employee.partials.flash-messages')
+
                 <h1 class="h3 fw-semibold mb-4">Application Tracking</h1>
                 
                 <div class="card border-0 shadow-sm rounded-4 p-4">

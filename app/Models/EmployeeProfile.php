@@ -17,11 +17,14 @@ class EmployeeProfile extends Model
         'hire_date',
         'remote_eligible',
         'address',
+        'permanent_address',
         'emergency_contact_name',
         'emergency_contact_phone',
-        'emergency_contact_relationship',
         'hr_notes',
         'gender',
+        'date_of_birth',
+        'cnic',
+        'nationality',
     ];
 
     /**
@@ -45,8 +48,8 @@ class EmployeeProfile extends Model
             $nextNumber = 1;
         }
         
-        // Format with leading zeros (3 digits)
-        return $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+        // Format with leading zeros (2 digits)
+        return $prefix . str_pad($nextNumber, 2, '0', STR_PAD_LEFT);
     }
 
     protected static function boot()

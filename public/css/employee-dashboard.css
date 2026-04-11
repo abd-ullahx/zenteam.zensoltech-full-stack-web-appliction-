@@ -3,6 +3,13 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    padding-top: 84px; /* Account for fixed header */
+    overscroll-behavior: none; /* Prevent bounce/elastic scroll in Edge */
+    overflow-x: hidden; /* Prevent horizontal scroll bounce */
+}
+
+html {
+    overscroll-behavior: none; /* Prevent bounce on html element */
 }
 
 .bg-dashboard {
@@ -516,6 +523,430 @@ h5.fw-semibold::before {
     background: white;
     color: #374151;
     font-size: 14px;
+}
+
+/* ----- MANUAL ATTENDANCE PAGE STYLES ----- */
+/* Page Header Styles */
+.page-header {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.page-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: -0.5px;
+}
+
+.page-subtitle {
+    color: #64748b;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+/* Filter Dropdown */
+.form-select-modern {
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: #374151;
+    background: white;
+    min-width: 140px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.form-select-modern:hover {
+    border-color: #9ca3af;
+}
+
+.form-select-modern:focus {
+    border-color: #6366f1;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* Stat Cards for Manual Attendance */
+.stat-card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    border: 1px solid #e5e7eb;
+    transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1;
+}
+
+.stat-label {
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 500;
+    margin-top: 4px;
+}
+
+/* Info Alert Icon */
+.alert-icon-large {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(13, 202, 240, 0.1);
+    flex-shrink: 0;
+}
+
+/* Attendance Request List Layout */
+.attendance-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Attendance Request Item Card */
+.attendance-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+    transition: all 0.25s ease;
+}
+
+.attendance-item:hover {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+    transform: translateY(-2px);
+}
+
+/* Attendance Item Main Content */
+.attendance-main {
+    display: flex;
+    flex: 1;
+    padding: 24px;
+    gap: 24px;
+}
+
+/* Date Box Display */
+.date-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: white;
+    border-radius: 14px;
+    padding: 16px 20px;
+    min-width: 72px;
+    box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+}
+
+.date-day {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+
+.date-month {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.9;
+}
+
+/* Attendance Info Section */
+.attendance-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.info-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.info-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+}
+
+/* Type Badges (Missed Check-in/out/both) */
+.type-badge {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+    letter-spacing: 0.3px;
+}
+
+.type-missed_check_in {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.type-missed_check_out {
+    background: #fce7f3;
+    color: #be185d;
+}
+
+.type-missed_both {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+/* Status Pills (Pending/Approved/Rejected) */
+.status-pill {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+    letter-spacing: 0.3px;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.status-approved {
+    background: #d1fae5;
+    color: #047857;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Time Range Display */
+.time-range {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    background: #f8fafc;
+    padding: 16px 20px;
+    border-radius: 12px;
+    border: 1px solid #f1f5f9;
+}
+
+.time-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.time-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.time-icon.check-in {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.time-icon.check-out {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.time-detail {
+    display: flex;
+    flex-direction: column;
+}
+
+.time-label-sm {
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+
+.time-val {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    font-family: 'SF Mono', monospace;
+    letter-spacing: -0.3px;
+}
+
+/* Time Connector (arrow between times) */
+.time-connector {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #94a3b8;
+}
+
+.connector-line {
+    width: 40px;
+    height: 2px;
+    background: #cbd5e1;
+    border-radius: 1px;
+}
+
+/* Reason Box */
+.reason-box {
+    background: #f8fafc;
+    border-left: 4px solid #6366f1;
+    padding: 14px 18px;
+    border-radius: 0 10px 10px 0;
+}
+
+.reason-title {
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.reason-content {
+    font-size: 14px;
+    color: #334155;
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* Action Buttons */
+.attendance-actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: #f8fafc;
+    border-left: 1px solid #e2e8f0;
+    min-width: 80px;
+}
+
+.action-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    transition: all 0.2s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.action-btn.delete {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.action-btn.delete:hover {
+    background: #dc2626;
+    color: white;
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+}
+
+.request-ref {
+    font-size: 12px;
+    color: #94a3b8;
+    font-family: 'SF Mono', monospace;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+/* Empty State */
+.empty-view {
+    text-align: center;
+    padding: 80px 40px;
+    background: white;
+    border-radius: 16px;
+    border: 2px dashed #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.empty-view .empty-icon {
+    width: 80px;
+    height: 80px;
+    background: #f1f5f9;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-size: 32px;
+    color: #94a3b8;
+}
+
+.empty-view h5 {
+    font-size: 20px;
+    color: #1e293b;
+    margin: 0 0 10px;
+    font-weight: 600;
+}
+
+.empty-view p {
+    color: #64748b;
+    font-size: 15px;
+    margin: 0;
 }
 
 /* Print Styles */

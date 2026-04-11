@@ -9,15 +9,18 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
 </head>
-<body>
+<body class="bg-dashboard">
     @include('employee.header')
 
-    <main class="main-content flex-grow-1 p-3 p-lg-4">
+    <main class="main-content p-3 p-lg-4">
         <div class="container-fluid">
             <!-- Page Header -->
             <div class="mb-4">
                 <h1 class="h3 fw-semibold mb-1">My Leaves</h1>
             </div>
+
+            <!-- Flash Messages -->
+            @include('employee.partials.flash-messages')
 
             <!-- Summary Cards -->
             <div class="row g-3 mb-4">

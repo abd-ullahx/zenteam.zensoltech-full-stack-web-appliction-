@@ -18,35 +18,69 @@
   <div class="card">
     <h2>Login</h2>
 
-    @if ($errors->any())
-      <div class="alert alert-error">
-        {{ $errors->first() }}
-      </div>
-    @endif
-
+    {{-- Flash Messages --}}
     @if (session('success'))
       <div class="alert alert-success">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="16" height="16" class="me-1">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
         {{ session('success') }}
       </div>
     @endif
 
     @if (session('error'))
       <div class="alert alert-error">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="16" height="16" class="me-1">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+        </svg>
         {{ session('error') }}
       </div>
     @endif
 
-    <form method="POST" action="{{ route('login.submit') }}">
+    @if (session('status'))
+      <div class="alert alert-success">
+        {{ session('status') }}
+      </div>
+    @endif
+
+    <form method="POST" action="{{ route('login.submit') }}" novalidate>
       @csrf
-      <div class="form-group">
+      
+      {{-- Email Field --}}
+      <div class="form-group @error('email') has-error @enderror">
         <label for="email">Email Address</label>
-        <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="Enter your email" autocomplete="email" required />
+        <input 
+          type="email" 
+          id="email" 
+          name="email" 
+          value="{{ old('email') }}" 
+          placeholder="Enter your email" 
+          autocomplete="email" 
+          required 
+          maxlength="255"
+          title="Please enter a valid email address"
+          class="@error('email') is-invalid @enderror"
+        />
+        @error('email')
+          <span class="field-error">{{ $message }}</span>
+        @enderror
       </div>
 
-      <div class="form-group">
+      {{-- Password Field --}}
+      <div class="form-group @error('password') has-error @enderror">
         <label for="password">Password</label>
         <div class="password-wrapper">
-          <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required />
+          <input 
+            type="password" 
+            id="password" 
+            name="password" 
+            placeholder="Enter your password" 
+            autocomplete="current-password" 
+            required 
+            minlength="8"
+            title="Password must be at least 8 characters"
+            class="@error('password') is-invalid @enderror"
+          />
           <button type="button" class="toggle-password" aria-label="Toggle password visibility">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                  stroke-width="1.8" stroke="currentColor" width="20" height="20">

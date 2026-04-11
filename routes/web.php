@@ -116,7 +116,8 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
         Route::put('/preferences', [App\Http\Controllers\Employee\ProfileController::class, 'updatePreferences'])->name('preferences.update');
         Route::get('/documents', [App\Http\Controllers\Employee\ProfileController::class, 'documents'])->name('documents');
         Route::post('/upload-document', [App\Http\Controllers\Employee\ProfileController::class, 'uploadDocument'])->name('upload-document');
-        Route::delete('/document/{index}', [App\Http\Controllers\Employee\ProfileController::class, 'deleteDocument'])->name('delete-document');
+        Route::delete('/document/{document}', [App\Http\Controllers\Employee\ProfileController::class, 'deleteDocument'])->name('delete-document');
+        Route::get('/document/{document}/download', [App\Http\Controllers\Employee\ProfileController::class, 'downloadDocument'])->name('document.download');
         Route::get('/activity-log', [App\Http\Controllers\Employee\ProfileController::class, 'activityLog'])->name('activity-log');
     });
     

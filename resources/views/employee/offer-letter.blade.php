@@ -14,6 +14,9 @@
 
     <main class="main-content flex-grow-1 p-3 p-lg-4">
             <div class="container-fluid" style="max-width: 900px;">
+                <!-- Flash Messages -->
+                @include('employee.partials.flash-messages')
+
                 <div class="mb-4">
                     <h1 class="h3 fw-semibold mb-1">Offer Letter</h1>
                     <p class="text-secondary mb-0">Review and respond to your job offer</p>
