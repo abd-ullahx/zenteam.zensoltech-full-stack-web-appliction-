@@ -13,6 +13,9 @@ Route::middleware('throttle:5,1')->group(function () {
 
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::get('/logout', function() {
+    return redirect()->route('login');
+});
 
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
@@ -130,6 +133,60 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
     Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
     Route::get('/notifications/unread-count', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+});
+
+// HR Routes
+Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('hr')->name('hr.')->group(function () {
+    Route::get('/dashboard', [App\Http\Controllers\HR\DashboardController::class, 'index'])->name('dashboard');
+    
+    // Candidates Routes
+    Route::get('/candidates', [App\Http\Controllers\HR\DashboardController::class, 'candidates'])->name('candidates');
+    
+    // Applications Routes
+    Route::get('/applications', [App\Http\Controllers\HR\DashboardController::class, 'applications'])->name('applications');
+
+    // Job Postings Routes
+    Route::get('/job-postings', [App\Http\Controllers\HR\DashboardController::class, 'jobPostings'])->name('job-postings');
+
+    // Interviews Routes
+    Route::get('/interviews', [App\Http\Controllers\HR\DashboardController::class, 'interviews'])->name('interviews');
+    
+    // Offers Routes
+    Route::get('/offers', [App\Http\Controllers\HR\DashboardController::class, 'offers'])->name('offers');
+    
+    // Verification Routes
+    Route::get('/verification', [App\Http\Controllers\HR\DashboardController::class, 'verification'])->name('verification');
+    
+    // Employee Management Routes
+    Route::get('/employees', [App\Http\Controllers\HR\DashboardController::class, 'employees'])->name('employees');
+    Route::get('/employees/create', [App\Http\Controllers\HR\DashboardController::class, 'createEmployee'])->name('employees.create');
+    Route::get('/employees/{employee}/edit', [App\Http\Controllers\HR\DashboardController::class, 'editEmployee'])->name('employees.edit');
+    
+    // Attendance Routes
+    Route::get('/attendance', [App\Http\Controllers\HR\DashboardController::class, 'attendance'])->name('attendance');
+    Route::get('/attendance/report', [App\Http\Controllers\HR\DashboardController::class, 'attendanceReport'])->name('attendance.report');
+    
+    // Leave Management Routes
+    Route::get('/leaves', [App\Http\Controllers\HR\DashboardController::class, 'leaves'])->name('leaves');
+    Route::get('/leaves/requests', [App\Http\Controllers\HR\DashboardController::class, 'leaveRequests'])->name('leaves.requests');
+    Route::post('/leaves/{leaveRequest}/approve', [App\Http\Controllers\HR\DashboardController::class, 'approveLeave'])->name('leaves.approve');
+    Route::post('/leaves/{leaveRequest}/reject', [App\Http\Controllers\HR\DashboardController::class, 'rejectLeave'])->name('leaves.reject');
+    
+    // Manual Requests Routes
+    Route::get('/manual-requests', [App\Http\Controllers\HR\DashboardController::class, 'manualRequests'])->name('manual-requests');
+    
+    // Reports Routes
+    Route::get('/reports', [App\Http\Controllers\HR\DashboardController::class, 'reports'])->name('reports');
+    
+    // Notifications Routes
+    Route::get('/notifications', [App\Http\Controllers\HR\DashboardController::class, 'notifications'])->name('notifications');
+    
+    // Audit Logs Routes
+    Route::get('/audit-logs', [App\Http\Controllers\HR\DashboardController::class, 'auditLogs'])->name('audit-logs');
+    
+    // Profile & Settings Routes
+    Route::get('/profile', [App\Http\Controllers\HR\DashboardController::class, 'profile'])->name('profile');
+    Route::get('/settings', [App\Http\Controllers\HR\DashboardController::class, 'settings'])->name('settings');
 });
 
 // Default route

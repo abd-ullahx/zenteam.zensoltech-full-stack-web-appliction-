@@ -27,6 +27,17 @@ class LeaveType extends Model
         'is_active' => 'boolean',
     ];
 
+    // Accessor to map days_per_year to database column days_allowed_per_year
+    public function getDaysPerYearAttribute($value)
+    {
+        return $this->attributes['days_allowed_per_year'] ?? null;
+    }
+
+    public function setDaysPerYearAttribute($value)
+    {
+        $this->attributes['days_allowed_per_year'] = $value;
+    }
+
     // Relationships
     public function leaveRequests()
     {

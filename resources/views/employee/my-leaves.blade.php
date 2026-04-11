@@ -24,15 +24,15 @@
 
             <!-- Summary Cards -->
             <div class="row g-3 mb-4">
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card border-0 shadow-sm rounded-4 h-100" style="background: linear-gradient(135deg, #E6F7F0 0%, #F0FDF4 100%);">
                         <div class="card-body p-3">
-                            <small class="text-success d-block mb-1">Total Leave Balance</small>
+                            <small class="text-success d-block mb-1">Leave Balance</small>
                             <h3 class="fw-bold text-success mb-0">{{ $leaveRequests->where('status', 'approved')->sum('requested_days') }} Days</h3>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card border-0 shadow-sm rounded-4 h-100" style="background: linear-gradient(135deg, #E8F4FD 0%, #F0F9FF 100%);">
                         <div class="card-body p-3">
                             <small class="text-primary d-block mb-1">Leave Taken</small>
@@ -40,7 +40,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card border-0 shadow-sm rounded-4 h-100" style="background: linear-gradient(135deg, #F3E8FD 0%, #FAF5FF 100%);">
                         <div class="card-body p-3">
                             <small class="text-purple d-block mb-1" style="color: #7C3AED;">Pending</small>

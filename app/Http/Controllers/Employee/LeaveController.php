@@ -46,8 +46,6 @@ class LeaveController extends Controller
             'start_date' => 'required|date|after_or_equal:today',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'required|string|max:1000',
-            'emergency_contact' => 'nullable|string|max:255',
-            'emergency_phone' => 'nullable|string|max:20',
         ]);
 
         try {
@@ -55,7 +53,9 @@ class LeaveController extends Controller
             
             // Check leave balance
             $leaveType = LeaveType::findOrFail($request->leave_type_id);
-            $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
+            $startDate = \Carbon\Carbon::parse($request->start_date);
+            $endDate = \Carbon\Carbon::parse($request->end_date);
+            $requestedDays = $startDate->diffInDays($endDate) + 1;
             $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
 
             if ($availableBalance < $requestedDays) {
@@ -75,16 +75,24 @@ class LeaveController extends Controller
                 return back()->with('error', 'You already have approved leave during this period.');
             }
 
+            // Check monthly leave limit (max 2 leaves per month)
+            $currentMonthLeaves = LeaveRequest::where('user_id', $user->id)
+                ->whereMonth('created_at', now()->month)
+                ->whereYear('created_at', now()->year)
+                ->count();
+
+            if ($currentMonthLeaves >= 2) {
+                return back()->with('error', 'You have reached the maximum limit of 2 leave requests for this month.');
+            }
+
             $leaveRequest = LeaveRequest::create([
                 'user_id' => $user->id,
                 'leave_type_id' => $request->leave_type_id,
                 'start_date' => $request->start_date,
                 'end_date' => $request->end_date,
                 'reason' => $request->reason,
-                'emergency_contact' => $request->emergency_contact,
-                'emergency_phone' => $request->emergency_phone,
                 'status' => 'pending',
-                'requested_days' => $requestedDays,
+                'days_requested' => $requestedDays,
             ]);
 
             // Note: User already sees flash message, no self-notification needed
@@ -97,7 +105,7 @@ class LeaveController extends Controller
             return redirect()->route('employee.leave.index')
                 ->with('success', 'Leave request for ' . $requestedDays . ' day(s) submitted successfully. HR will review it shortly.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to submit leave request. Please try again.');
+            return back()->with('error', 'Failed to submit leave request: ' . $e->getMessage());
         }
     }
 
@@ -128,7 +136,7 @@ class LeaveController extends Controller
             ->get();
 
         $balanceDetails = $leaveTypes->map(function($leaveType) use ($leaveBalances) {
-            $usedDays = $leaveType->leaveRequests->sum('requested_days');
+            $usedDays = $leaveType->leaveRequests->sum('days_requested');
             $balance = $leaveBalances->where('leave_type_id', $leaveType->id)->first();
             
             return [
@@ -209,7 +217,9 @@ class LeaveController extends Controller
             
             // Check leave balance
             $leaveType = LeaveType::findOrFail($request->leave_type_id);
-            $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
+            $startDate = \Carbon\Carbon::parse($request->start_date);
+            $endDate = \Carbon\Carbon::parse($request->end_date);
+            $requestedDays = $startDate->diffInDays($endDate) + 1;
             $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
 
             if ($availableBalance < $requestedDays) {
@@ -221,9 +231,7 @@ class LeaveController extends Controller
                 'start_date' => $request->start_date,
                 'end_date' => $request->end_date,
                 'reason' => $request->reason,
-                'emergency_contact' => $request->emergency_contact,
-                'emergency_phone' => $request->emergency_phone,
-                'requested_days' => $requestedDays,
+                'days_requested' => $requestedDays,
             ]);
 
             return redirect()->route('employee.leave.index')
@@ -277,7 +285,7 @@ class LeaveController extends Controller
             ->get()
             ->groupBy('leaveType.name')
             ->map(function($requests) {
-                return $requests->sum('requested_days');
+                return $requests->sum('days_requested');
             });
 
         return view('employee.leave.statistics', compact('stats', 'leaveByType'));

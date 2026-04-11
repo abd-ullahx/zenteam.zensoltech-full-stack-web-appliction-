@@ -14,7 +14,6 @@ return new class extends Migration
             $table->string('code', 20)->unique();
             $table->integer('days_allowed_per_year')->nullable();
             $table->boolean('requires_approval')->default(true);
-            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
 

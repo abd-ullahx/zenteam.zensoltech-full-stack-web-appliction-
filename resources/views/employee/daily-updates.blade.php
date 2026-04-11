@@ -30,21 +30,21 @@
 
             <!-- Summary Cards -->
             <div class="row g-3 mb-4">
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card border-0 rounded-4 p-3 stat-card-blue">
                         <small class="d-block mb-1 stat-label">Total Updates</small>
                         <h3 class="fw-bold mb-0 stat-value">{{ $dailyUpdateStats['total_updates'] ?? 0 }}</h3>
                         <small class="text-secondary">Last 30 days</small>
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card border-0 rounded-4 p-3 stat-card-purple">
                         <small class="d-block mb-1 stat-label">Total Hours</small>
                         <h3 class="fw-bold mb-0 stat-value">{{ $dailyUpdateStats['total_hours'] ?? 0 }}</h3>
                         <small class="text-secondary">Hours logged</small>
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card border-0 rounded-4 p-3 stat-card-green">
                         <small class="d-block mb-1 stat-label">Avg Hours/Day</small>
                         <h3 class="fw-bold mb-0 stat-value">{{ $dailyUpdateStats['avg_hours_per_day'] ?? 0 }}</h3>

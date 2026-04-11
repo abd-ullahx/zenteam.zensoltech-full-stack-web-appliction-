@@ -57,43 +57,77 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form>
+                    <form id="leaveApplicationForm" method="POST" action="{{ route('employee.apply-leave.store') }}">
+                        @csrf
                         <div class="mb-3">
                             <label class="form-label small fw-medium">Leave Type <span class="text-danger">*</span></label>
-                            <select class="form-select form-select-sm">
-                                <option selected>Select leave type</option>
-                                <option>Annual Leave</option>
-                                <option>Sick Leave</option>
-                                <option>Casual Leave</option>
-                                <option>Emergency Leave</option>
-                                <option>Unpaid Leave</option>
+                            <select class="form-select form-select-sm" name="leave_type_id" required>
+                                <option value="" selected disabled>Select leave type</option>
+                                @foreach($leaveTypes as $leaveType)
+                                    <option value="{{ $leaveType->id }}">{{ $leaveType->name }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-6">
                                 <label class="form-label small fw-medium">Start Date <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-sm" placeholder="mm/dd/yyyy">
+                                <input type="date" class="form-control form-control-sm" name="start_date" required min="{{ date('Y-m-d') }}">
                             </div>
                             <div class="col-6">
                                 <label class="form-label small fw-medium">End Date <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control form-control-sm" placeholder="mm/dd/yyyy">
+                                <input type="date" class="form-control form-control-sm" name="end_date" required min="{{ date('Y-m-d') }}">
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-medium">Reason <span class="text-danger">*</span></label>
-                            <textarea class="form-control form-control-sm" rows="3" placeholder="Please provide a reason for your leave..."></textarea>
+                            <textarea class="form-control form-control-sm" name="reason" rows="3" placeholder="Please provide a reason for your leave..." required maxlength="1000"></textarea>
+                            <small class="text-muted">Maximum 1000 characters</small>
                         </div>
                     </form>
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary">Submit Application</button>
+                    <button type="submit" form="leaveApplicationForm" class="btn btn-primary">
+                        <i class="fas fa-paper-plane me-2"></i>Submit Application
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const startDateInput = document.querySelector('input[name="start_date"]');
+            const endDateInput = document.querySelector('input[name="end_date"]');
+            const leaveForm = document.getElementById('leaveApplicationForm');
+            
+            // Update end date min when start date changes
+            startDateInput.addEventListener('change', function() {
+                endDateInput.min = this.value;
+                if (endDateInput.value && endDateInput.value < this.value) {
+                    endDateInput.value = this.value;
+                }
+            });
+            
+            // Form validation before submit
+            leaveForm.addEventListener('submit', function(e) {
+                const startDate = new Date(startDateInput.value);
+                const endDate = new Date(endDateInput.value);
+                
+                if (endDate < startDate) {
+                    e.preventDefault();
+                    alert('End date must be after or equal to start date.');
+                    return false;
+                }
+                
+                // Show loading state on submit button
+                const submitBtn = document.querySelector('button[type="submit"]');
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
+            });
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

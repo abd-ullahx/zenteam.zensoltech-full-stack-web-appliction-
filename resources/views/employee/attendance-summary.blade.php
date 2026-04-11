@@ -24,7 +24,7 @@
 
             <!-- Stats Cards and Filter -->
             <div class="row g-3 mb-4">
-                <div class="col-md-3">
+                <div class="col-6 col-md-3">
                     <div class="attendance-card">
                         <div class="attendance-icon">
                             <i class="fas fa-clock"></i>
@@ -35,7 +35,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-6 col-md-3">
                     <div class="attendance-card payroll">
                         <div class="attendance-icon">
                             <i class="fas fa-file-invoice-dollar"></i>
@@ -46,12 +46,14 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <form class="d-flex align-items-center gap-3 h-100" method="GET" action="{{ route('employee.attendance-summary') }}">
+                <div class="col-12 col-md-6">
+                    <form class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3 h-100" method="GET" action="{{ route('employee.attendance-summary') }}">
                         <label class="text-secondary mb-0">Select Month:</label>
                         <input type="month" name="month" class="month-selector" value="{{ $month }}">
-                        <button type="submit" class="filter-btn">Filter</button>
-                        <button type="button" class="clear-btn" onclick="window.location.href='{{ route('employee.attendance-summary') }}'">Clear</button>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="filter-btn">Filter</button>
+                            <button type="button" class="clear-btn" onclick="window.location.href='{{ route('employee.attendance-summary') }}'">Clear</button>
+                        </div>
                     </form>
                 </div>
             </div>

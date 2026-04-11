@@ -7,6 +7,56 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
+    <style>
+        /* Mobile Responsive Fixes */
+        @media (max-width: 768px) {
+            .alert-box {
+                flex-direction: column !important;
+                gap: 10px !important;
+                padding: 15px !important;
+            }
+            .alert-icon {
+                width: 36px !important;
+                height: 36px !important;
+            }
+            .alert-content strong {
+                font-size: 14px !important;
+            }
+            .alert-content p {
+                font-size: 12px !important;
+            }
+            .main-card {
+                padding: 20px !important;
+                margin: 0 !important;
+            }
+            .image-wrapper {
+                width: 100px !important;
+                height: 100px !important;
+            }
+            .card-title {
+                font-size: 16px !important;
+            }
+            .card-description {
+                font-size: 13px !important;
+            }
+            .card-description br {
+                display: none !important;
+            }
+            .btn-apply {
+                width: 100% !important;
+                font-size: 14px !important;
+                padding: 12px 20px !important;
+            }
+        }
+        @media (max-width: 576px) {
+            .main-content {
+                padding: 15px !important;
+            }
+            .h3 {
+                font-size: 18px !important;
+            }
+        }
+    </style>
 </head>
 <body>
     @include('employee.header')

@@ -141,7 +141,7 @@ class ReportService
             'approved_requests' => $leaveRequests->where('status', 'approved')->count(),
             'rejected_requests' => $leaveRequests->where('status', 'rejected')->count(),
             'pending_requests' => $leaveRequests->where('status', 'pending')->count(),
-            'total_leave_days' => $leaveRequests->where('status', 'approved')->sum('requested_days'),
+            'total_leave_days' => $leaveRequests->where('status', 'approved')->sum('days_requested'),
         ];
 
         foreach ($leaveRequests as $leave) {
@@ -294,7 +294,7 @@ class ReportService
                     $row['leave_type'],
                     $row['start_date'],
                     $row['end_date'],
-                    $row['requested_days'],
+                    $row['days_requested'],
                     $row['reason'],
                     ucfirst($row['status']),
                     $row['applied_on'],

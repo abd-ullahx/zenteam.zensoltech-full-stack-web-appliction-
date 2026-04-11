@@ -7,6 +7,93 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
+    <style>
+        /* Mobile Responsive Fixes */
+        @media (max-width: 768px) {
+            .attendance-item {
+                flex-direction: column !important;
+                gap: 15px !important;
+                padding: 15px !important;
+            }
+            .attendance-main {
+                flex-direction: column !important;
+                gap: 15px !important;
+                width: 100% !important;
+            }
+            .date-box {
+                flex-direction: row !important;
+                align-items: center !important;
+                gap: 8px !important;
+                padding: 10px 15px !important;
+                min-width: auto !important;
+                width: fit-content !important;
+            }
+            .date-day {
+                font-size: 20px !important;
+            }
+            .date-month {
+                font-size: 14px !important;
+            }
+            .attendance-info {
+                width: 100% !important;
+            }
+            .info-header {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 8px !important;
+            }
+            .time-range {
+                flex-direction: column !important;
+                gap: 10px !important;
+                align-items: flex-start !important;
+            }
+            .time-connector {
+                display: none !important;
+            }
+            .reason-box {
+                margin-top: 10px !important;
+            }
+            .attendance-actions {
+                flex-direction: row !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                width: 100% !important;
+                border-top: 1px solid #e5e7eb !important;
+                padding-top: 10px !important;
+                margin-top: 5px !important;
+            }
+            .page-header {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+            }
+            .page-header > div:last-child {
+                flex-direction: column !important;
+                width: 100% !important;
+            }
+            .page-header form {
+                width: 100% !important;
+            }
+            .page-header .form-select-modern {
+                flex: 1 !important;
+            }
+        }
+        @media (max-width: 576px) {
+            .stat-card {
+                padding: 12px !important;
+            }
+            .stat-icon {
+                width: 36px !important;
+                height: 36px !important;
+                font-size: 16px !important;
+            }
+            .stat-value {
+                font-size: 20px !important;
+            }
+            .stat-label {
+                font-size: 11px !important;
+            }
+        }
+    </style>
 </head>
 <body class="bg-dashboard">
     @include('employee.header')
