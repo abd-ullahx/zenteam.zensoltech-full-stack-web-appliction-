@@ -98,18 +98,18 @@
 @endphp
 
 <!-- Bootstrap Navbar Header -->
-<nav class="navbar navbar-dark" style="background: linear-gradient(135deg, #317764 0%, #23428E 100%); position: fixed; top: 0; left: 0; right: 0; z-index: 1030; min-height: 84px;">
+<nav class="navbar navbar-dark navbar-main">
     <div class="container-fluid px-3">
         <!-- Mobile Menu Toggle -->
-        <button class="btn btn-outline-light d-lg-none me-2 p-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas" style="border: none;">
+        <button class="btn btn-outline-light d-lg-none me-2 p-1 mobile-menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas">
             <i class="fas fa-bars fa-lg"></i>
         </button>
 
-        <div class="navbar-brand me-auto overflow-hidden d-flex align-items-center gap-2" style="white-space: nowrap;">
+        <div class="navbar-brand me-auto overflow-hidden d-flex align-items-center gap-2 navbar-brand-content">
             <img src="{{ asset('images/zenteams.png') }}" alt="Zenteam" height="60" class="d-none d-lg-block">
             <div class="d-none d-lg-block">
-                <span class="h3 mb-0 text-white d-block" style="line-height: 1.2;">ZenTeams</span>
-                <span class="text-white-50 small d-block" style="font-size: 0.75rem; letter-spacing: 0.5px; margin-left: 35px; line-height: 1;">Powered by ZENSOL</span>
+                <span class="h3 mb-0 text-white d-block brand-title">ZenTeams</span>
+                <span class="text-white-50 small d-block brand-subtitle">Powered by ZENSOL</span>
             </div>
         </div>
 
@@ -118,15 +118,15 @@
             <!-- Notification Bell -->
             <div class="dropdown">
                 <button class="btn btn-link text-white text-decoration-none p-0 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="notificationDropdown">
-                    <div class="d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(255,255,255,0.2); border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);">
+                    <div class="d-flex align-items-center justify-content-center notification-icon">
                         <i class="fas fa-bell"></i>
-                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none; font-size: 0.65rem;">0</span>
+                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge">0</span>
                     </div>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2" style="border: none; min-width: 320px; max-height: 400px; overflow-y: auto;" id="notificationList">
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2 notification-dropdown" id="notificationList">
                     <li class="dropdown-header d-flex justify-content-between align-items-center py-2">
                         <span class="fw-semibold">Notifications</span>
-                        <button class="btn btn-link btn-sm text-decoration-none" id="markAllRead" style="font-size: 0.75rem;">Mark all as read</button>
+                        <button class="btn btn-link btn-sm text-decoration-none mark-all-read-btn" id="markAllRead">Mark all as read</button>
                     </li>
                     <li><hr class="dropdown-divider my-1"></li>
                     <li id="notificationItems">
@@ -140,15 +140,15 @@
 
             <div class="dropdown">
                 <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <div class="text-white text-end d-none d-sm-block" style="line-height: 1.2;">
-                        <div class="fw-semibold" style="font-size: 0.95rem;">{{ Auth::user()?->name ?? 'Guest' }}</div>
-                        <small class="text-white-50" style="font-size: 0.85rem;" id="realtime-clock">{{ now()->format('M d, h:i A') }}</small>
+                    <div class="text-white text-end d-none d-sm-block profile-text">
+                        <div class="fw-semibold profile-name">{{ Auth::user()?->name ?? 'Guest' }}</div>
+                        <small class="text-white-50 profile-clock" id="realtime-clock">{{ now()->format('M d, h:i A') }}</small>
                     </div>
-                    <div class="profile-icon d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background: rgba(255,255,255,0.2); border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);">
+                    <div class="profile-icon d-flex align-items-center justify-content-center">
                         <i class="fas fa-user"></i>
                     </div>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2" style="border: none; min-width: 180px;">
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2 user-dropdown-menu">
                     <li>
                         <a class="dropdown-item py-2" href="{{ route('employee.view-details') }}">
                             <i class="fas fa-user-circle me-2 text-primary"></i> My Profile

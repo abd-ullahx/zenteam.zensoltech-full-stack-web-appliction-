@@ -525,6 +525,68 @@ h5.fw-semibold::before {
     font-size: 14px;
 }
 
+/* ----- DAILY UPDATES PAGE STYLES ----- */
+/* Summary Stat Cards */
+.stat-card-blue {
+    background: #DBEAFE;
+}
+.stat-card-blue .stat-label {
+    color: #2563EB;
+}
+.stat-card-blue .stat-value {
+    color: #2563EB;
+}
+
+.stat-card-purple {
+    background: #F3E8FF;
+}
+.stat-card-purple .stat-label {
+    color: #7C3AED;
+}
+.stat-card-purple .stat-value {
+    color: #7C3AED;
+}
+
+.stat-card-green {
+    background: #D1FAE5;
+}
+.stat-card-green .stat-label {
+    color: #059669;
+}
+.stat-card-green .stat-value {
+    color: #059669;
+}
+
+/* Update Card Styles */
+.update-card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+
+.update-icon {
+    width: 40px;
+    height: 40px;
+    background: #EEF2FF;
+}
+
+.hours-badge {
+    background: #DBEAFE;
+    color: #2563EB;
+    font-size: 0.7rem;
+}
+
+.update-section-title {
+    color: #2563EB;
+}
+
+/* Modal Icons */
+.modal-icon-large {
+    font-size: 3rem;
+}
+
+.empty-icon-large {
+    font-size: 3rem;
+}
+
 /* ----- MANUAL ATTENDANCE PAGE STYLES ----- */
 /* Page Header Styles */
 .page-header {
@@ -956,6 +1018,91 @@ h5.fw-semibold::before {
 }
 
 /* ----- HEADER NOTIFICATION STYLES ----- */
+/* Main Navbar */
+.navbar-main {
+    background: linear-gradient(135deg, #317764 0%, #23428E 100%);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1030;
+    min-height: 84px;
+}
+
+/* Mobile Menu Toggle Button */
+.mobile-menu-btn {
+    border: none;
+}
+
+/* Navbar Brand */
+.navbar-brand-content {
+    white-space: nowrap;
+}
+
+.brand-title {
+    line-height: 1.2;
+}
+
+.brand-subtitle {
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    margin-left: 35px;
+    line-height: 1;
+}
+
+/* Notification Icon */
+.notification-icon {
+    width: 42px;
+    height: 42px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.3);
+}
+
+.notification-badge {
+    display: none;
+    font-size: 0.65rem;
+}
+
+/* Notification Dropdown */
+.notification-dropdown {
+    border: none;
+    min-width: 320px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.mark-all-read-btn {
+    font-size: 0.75rem;
+}
+
+/* Profile Section */
+.profile-text {
+    line-height: 1.2;
+}
+
+.profile-name {
+    font-size: 0.95rem;
+}
+
+.profile-clock {
+    font-size: 0.85rem;
+}
+
+.profile-icon {
+    width: 42px;
+    height: 42px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.3);
+}
+
+/* User Dropdown Menu */
+.user-dropdown-menu {
+    border: none;
+    min-width: 180px;
+}
+
 /* Profile Dropdown Animations */
 .profile-icon {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);

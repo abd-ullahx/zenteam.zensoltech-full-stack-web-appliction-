@@ -60,8 +60,7 @@ class DailyUpdateController extends Controller
             // Clear cached stats
             Cache::forget('daily_update_stats_' . $user->id);
 
-            // Notify user about successful submission
-            Notification::notifyDailyUpdateSubmitted($user->id, $update);
+            // Note: User already sees flash message confirmation, no need to notify themselves
 
             return redirect()->route('employee.daily-updates')
                 ->with('success', 'Your daily update for ' . $request->date . ' has been submitted successfully. Hours worked: ' . $request->hours_worked);

@@ -165,70 +165,76 @@ class AttendanceController extends Controller
 
     public function markAttendance(Request $request)
     {
-        $user = Auth::user();
-        
-        // Check if user is eligible for remote work
-        $isRemoteEligible = $user->employeeProfile->remote_eligible ?? false;
-        
-        $request->validate([
-            'attendance_type' => 'required|in:on_site,remote',
-            'latitude' => 'required_if:attendance_type,on_site|numeric|between:-90,90',
-            'longitude' => 'required_if:attendance_type,on_site|numeric|between:-180,180',
-        ]);
+        try {
+            $user = Auth::user();
+            
+            // Check if user is eligible for remote work
+            $isRemoteEligible = $user->employeeProfile->remote_eligible ?? false;
+            
+            $request->validate([
+                'attendance_type' => 'required|in:on_site,remote',
+                'latitude' => 'required_if:attendance_type,on_site|numeric|between:-90,90',
+                'longitude' => 'required_if:attendance_type,on_site|numeric|between:-180,180',
+            ]);
 
-        // Check if attendance already marked for today
-        $existingAttendance = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', today())
-            ->first();
+            // Check if attendance already marked for today
+            $existingAttendance = Attendance::where('user_id', $user->id)
+                ->whereDate('created_at', today())
+                ->first();
 
-        if ($existingAttendance) {
-            return back()->with('error', 'Attendance already marked for today.');
+            if ($existingAttendance) {
+                return back()->with('error', 'Attendance already marked for today.');
+            }
+
+            // For on-site attendance, validate geo-fence
+            if ($request->attendance_type === 'on_site') {
+                // This would use the GeoFenceService to validate location
+                // For now, we'll just proceed
+            }
+
+            $attendance = Attendance::create([
+                'user_id' => $user->id,
+                'check_in_time' => now(),
+                'attendance_type' => $request->attendance_type,
+                'latitude' => $request->latitude,
+                'longitude' => $request->longitude,
+            ]);
+
+            // Note: User already sees flash message, no self-notification needed
+
+            return back()->with('success', 'Check-in marked successfully at ' . now()->format('h:i A'));
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to mark attendance. Please try again.');
         }
-
-        // For on-site attendance, validate geo-fence
-        if ($request->attendance_type === 'on_site') {
-            // This would use the GeoFenceService to validate location
-            // For now, we'll just proceed
-        }
-
-        $attendance = Attendance::create([
-            'user_id' => $user->id,
-            'check_in_time' => now(),
-            'attendance_type' => $request->attendance_type,
-            'latitude' => $request->latitude,
-            'longitude' => $request->longitude,
-        ]);
-
-        // Notify user about successful check-in
-        Notification::notifyAttendanceCheckIn($user->id, $attendance);
-
-        return back()->with('success', 'Attendance marked successfully.');
     }
 
     public function checkOut()
     {
-        $user = Auth::user();
-        
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', today())
-            ->whereNull('check_out_time')
-            ->first();
+        try {
+            $user = Auth::user();
+            
+            $attendance = Attendance::where('user_id', $user->id)
+                ->whereDate('created_at', today())
+                ->whereNull('check_out_time')
+                ->first();
 
-        if (!$attendance) {
-            return back()->with('error', 'No active attendance found for today.');
+            if (!$attendance) {
+                return back()->with('error', 'No active attendance found for today.');
+            }
+
+            $attendance->update([
+                'check_out_time' => now(),
+            ]);
+
+            // Calculate hours worked
+            $hoursWorked = $attendance->check_in_time->diffInHours(now());
+
+            // Note: User already sees flash message, no self-notification needed
+
+            return back()->with('success', 'Checked out successfully. Hours worked: ' . $hoursWorked);
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to check out. Please try again.');
         }
-
-        $attendance->update([
-            'check_out_time' => now(),
-        ]);
-
-        // Calculate hours worked
-        $hoursWorked = $attendance->check_in_time->diffInHours(now());
-
-        // Notify user about successful check-out
-        Notification::notifyAttendanceCheckOut($user->id, $attendance, $hoursWorked);
-
-        return back()->with('success', 'Checked out successfully.');
     }
 
     /**

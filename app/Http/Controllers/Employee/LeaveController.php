@@ -50,53 +50,55 @@ class LeaveController extends Controller
             'emergency_phone' => 'nullable|string|max:20',
         ]);
 
-        $user = Auth::user();
-        
-        // Check leave balance
-        $leaveType = LeaveType::findOrFail($request->leave_type_id);
-        $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
-        $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
+        try {
+            $user = Auth::user();
+            
+            // Check leave balance
+            $leaveType = LeaveType::findOrFail($request->leave_type_id);
+            $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
+            $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
 
-        if ($availableBalance < $requestedDays) {
-            return back()->with('error', "Insufficient leave balance. Available: {$availableBalance} days, Requested: {$requestedDays} days");
+            if ($availableBalance < $requestedDays) {
+                return back()->with('error', "Insufficient leave balance. Available: {$availableBalance} days, Requested: {$requestedDays} days");
+            }
+
+            // Check for overlapping leave requests
+            $overlappingLeave = LeaveRequest::where('user_id', $user->id)
+                ->where('status', 'approved')
+                ->where(function($query) use ($request) {
+                    $query->whereBetween('start_date', [$request->start_date, $request->end_date])
+                          ->orWhereBetween('end_date', [$request->start_date, $request->end_date]);
+                })
+                ->first();
+
+            if ($overlappingLeave) {
+                return back()->with('error', 'You already have approved leave during this period.');
+            }
+
+            $leaveRequest = LeaveRequest::create([
+                'user_id' => $user->id,
+                'leave_type_id' => $request->leave_type_id,
+                'start_date' => $request->start_date,
+                'end_date' => $request->end_date,
+                'reason' => $request->reason,
+                'emergency_contact' => $request->emergency_contact,
+                'emergency_phone' => $request->emergency_phone,
+                'status' => 'pending',
+                'requested_days' => $requestedDays,
+            ]);
+
+            // Note: User already sees flash message, no self-notification needed
+            // Only notify HR/Admins about new leave request
+            $admins = \App\Models\User::whereIn('role', ['admin', 'hr'])->get();
+            foreach ($admins as $admin) {
+                Notification::notifyNewLeaveRequest($admin->id, $leaveRequest, $user);
+            }
+
+            return redirect()->route('employee.leave.index')
+                ->with('success', 'Leave request for ' . $requestedDays . ' day(s) submitted successfully. HR will review it shortly.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to submit leave request. Please try again.');
         }
-
-        // Check for overlapping leave requests
-        $overlappingLeave = LeaveRequest::where('user_id', $user->id)
-            ->where('status', 'approved')
-            ->where(function($query) use ($request) {
-                $query->whereBetween('start_date', [$request->start_date, $request->end_date])
-                      ->orWhereBetween('end_date', [$request->start_date, $request->end_date]);
-            })
-            ->first();
-
-        if ($overlappingLeave) {
-            return back()->with('error', 'You already have approved leave during this period.');
-        }
-
-        $leaveRequest = LeaveRequest::create([
-            'user_id' => $user->id,
-            'leave_type_id' => $request->leave_type_id,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'reason' => $request->reason,
-            'emergency_contact' => $request->emergency_contact,
-            'emergency_phone' => $request->emergency_phone,
-            'status' => 'pending',
-            'requested_days' => $requestedDays,
-        ]);
-
-        // Notify user about successful submission
-        Notification::notifyLeaveSubmitted($user->id, $leaveRequest);
-
-        // Notify HR/Admins about new leave request
-        $admins = \App\Models\User::whereIn('role', ['admin', 'hr'])->get();
-        foreach ($admins as $admin) {
-            Notification::notifyNewLeaveRequest($admin->id, $leaveRequest, $user);
-        }
-
-        return redirect()->route('employee.leave.index')
-            ->with('success', 'Leave request submitted successfully. HR will review it shortly.');
     }
 
     public function show(LeaveRequest $leaveRequest)
@@ -160,13 +162,18 @@ class LeaveController extends Controller
             abort(403);
         }
 
-        $leaveRequest->update([
-            'status' => 'cancelled',
-            'cancelled_at' => now(),
-            'cancellation_reason' => request('cancellation_reason'),
-        ]);
+        try {
+            $startDate = $leaveRequest->start_date;
+            $leaveRequest->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancellation_reason' => request('cancellation_reason'),
+            ]);
 
-        return back()->with('success', 'Leave request cancelled successfully.');
+            return back()->with('success', 'Leave request for ' . $startDate->format('M d, Y') . ' has been cancelled successfully.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to cancel leave request. Please try again.');
+        }
     }
 
     public function edit(LeaveRequest $leaveRequest)
@@ -197,29 +204,33 @@ class LeaveController extends Controller
             'emergency_phone' => 'nullable|string|max:20',
         ]);
 
-        $user = Auth::user();
-        
-        // Check leave balance
-        $leaveType = LeaveType::findOrFail($request->leave_type_id);
-        $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
-        $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
+        try {
+            $user = Auth::user();
+            
+            // Check leave balance
+            $leaveType = LeaveType::findOrFail($request->leave_type_id);
+            $requestedDays = $request->start_date->diffInDays($request->end_date) + 1;
+            $availableBalance = $this->leaveBalanceService->getLeaveBalance($user->id, $leaveType->id);
 
-        if ($availableBalance < $requestedDays) {
-            return back()->with('error', "Insufficient leave balance. Available: {$availableBalance} days, Requested: {$requestedDays} days");
+            if ($availableBalance < $requestedDays) {
+                return back()->with('error', "Insufficient leave balance. Available: {$availableBalance} days, Requested: {$requestedDays} days");
+            }
+
+            $leaveRequest->update([
+                'leave_type_id' => $request->leave_type_id,
+                'start_date' => $request->start_date,
+                'end_date' => $request->end_date,
+                'reason' => $request->reason,
+                'emergency_contact' => $request->emergency_contact,
+                'emergency_phone' => $request->emergency_phone,
+                'requested_days' => $requestedDays,
+            ]);
+
+            return redirect()->route('employee.leave.index')
+                ->with('success', 'Leave request updated successfully.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Failed to update leave request. Please try again.');
         }
-
-        $leaveRequest->update([
-            'leave_type_id' => $request->leave_type_id,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'reason' => $request->reason,
-            'emergency_contact' => $request->emergency_contact,
-            'emergency_phone' => $request->emergency_phone,
-            'requested_days' => $requestedDays,
-        ]);
-
-        return redirect()->route('employee.leave.index')
-            ->with('success', 'Leave request updated successfully.');
     }
 
     public function history()

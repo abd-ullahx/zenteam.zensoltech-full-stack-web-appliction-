@@ -31,23 +31,23 @@
             <!-- Summary Cards -->
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
-                    <div class="card border-0 rounded-4 p-3" style="background: #DBEAFE;">
-                        <small class="d-block mb-1" style="color: #2563EB;">Total Updates</small>
-                        <h3 class="fw-bold mb-0" style="color: #2563EB;">{{ $dailyUpdateStats['total_updates'] ?? 0 }}</h3>
+                    <div class="card border-0 rounded-4 p-3 stat-card-blue">
+                        <small class="d-block mb-1 stat-label">Total Updates</small>
+                        <h3 class="fw-bold mb-0 stat-value">{{ $dailyUpdateStats['total_updates'] ?? 0 }}</h3>
                         <small class="text-secondary">Last 30 days</small>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="card border-0 rounded-4 p-3" style="background: #F3E8FF;">
-                        <small class="d-block mb-1" style="color: #7C3AED;">Total Hours</small>
-                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $dailyUpdateStats['total_hours'] ?? 0 }}</h3>
+                    <div class="card border-0 rounded-4 p-3 stat-card-purple">
+                        <small class="d-block mb-1 stat-label">Total Hours</small>
+                        <h3 class="fw-bold mb-0 stat-value">{{ $dailyUpdateStats['total_hours'] ?? 0 }}</h3>
                         <small class="text-secondary">Hours logged</small>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="card border-0 rounded-4 p-3" style="background: #D1FAE5;">
-                        <small class="d-block mb-1" style="color: #059669;">Avg Hours/Day</small>
-                        <h3 class="fw-bold mb-0" style="color: #059669;">{{ $dailyUpdateStats['avg_hours_per_day'] ?? 0 }}</h3>
+                    <div class="card border-0 rounded-4 p-3 stat-card-green">
+                        <small class="d-block mb-1 stat-label">Avg Hours/Day</small>
+                        <h3 class="fw-bold mb-0 stat-value">{{ $dailyUpdateStats['avg_hours_per_day'] ?? 0 }}</h3>
                         <small class="text-secondary">Average productivity</small>
                     </div>
                 </div>
@@ -60,13 +60,13 @@
                     <div class="card border-0 rounded-4 p-4 update-card">
                         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                             <div class="d-flex align-items-center gap-2">
-                                <div class="rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #EEF2FF;">
+                                <div class="rounded d-flex align-items-center justify-content-center update-icon">
                                     <i class="fas fa-calendar-day text-primary"></i>
                                 </div>
                                 <div>
                                     <h5 class="fw-semibold mb-0">{{ $update->date ? \Carbon\Carbon::parse($update->date)->format('l, F d, Y') : 'N/A' }}</h5>
                                 </div>
-                                <span class="badge rounded-pill px-2 py-1" style="background: #DBEAFE; color: #2563EB; font-size: 0.7rem;">{{ $update->hours_worked }} hours</span>
+                                <span class="badge rounded-pill px-2 py-1 hours-badge">{{ $update->hours_worked }} hours</span>
                             </div>
                             <div class="d-flex gap-2">
                                 <button class="btn btn-outline-primary btn-sm edit-btn" 
@@ -91,15 +91,15 @@
                         </div>
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <h6 class="fw-semibold small mb-2" style="color: #2563EB;">Activities:</h6>
+                                <h6 class="fw-semibold small mb-2 update-section-title">Activities:</h6>
                                 <p class="text-secondary small mb-0">{!! nl2br(e($update->notes)) ?: 'No activities recorded' !!}</p>
                             </div>
                             <div class="col-md-4">
-                                <h6 class="fw-semibold small mb-2" style="color: #2563EB;">Tasks Completed:</h6>
+                                <h6 class="fw-semibold small mb-2 update-section-title">Tasks Completed:</h6>
                                 <p class="text-secondary small mb-0">{!! nl2br(e($update->tasks_completed)) ?: 'No tasks recorded' !!}</p>
                             </div>
                             <div class="col-md-4">
-                                <h6 class="fw-semibold small mb-2" style="color: #2563EB;">Challenges:</h6>
+                                <h6 class="fw-semibold small mb-2 update-section-title">Challenges:</h6>
                                 <p class="text-secondary small mb-0">{!! nl2br(e($update->challenges)) ?: 'None' !!}</p>
                             </div>
                         </div>
@@ -111,7 +111,7 @@
                 @empty
                 <div class="col-12">
                     <div class="card border-0 rounded-4 p-4 text-center">
-                        <i class="fas fa-clipboard-list text-secondary mb-3" style="font-size: 3rem;"></i>
+                        <i class="fas fa-clipboard-list text-secondary mb-3 empty-icon-large"></i>
                         <h5 class="text-secondary">No Daily Updates</h5>
                         <p class="text-muted mb-0">You haven't submitted any daily updates yet. Click "Add Daily Update" to get started.</p>
                     </div>
@@ -229,7 +229,7 @@
                 </div>
                 <div class="modal-body p-4 text-center">
                     <div class="mb-3">
-                        <i class="fas fa-trash-alt text-danger" style="font-size: 3rem;"></i>
+                        <i class="fas fa-trash-alt text-danger modal-icon-large"></i>
                     </div>
                     <p class="mb-1">Are you sure you want to delete this daily update?</p>
                     <p class="text-secondary small mb-0" id="deleteDateDisplay"></p>
