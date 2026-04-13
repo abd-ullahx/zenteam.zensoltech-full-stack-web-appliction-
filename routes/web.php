@@ -130,6 +130,8 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     
     // Notification routes
     Route::get('/notifications', [App\Http\Controllers\Employee\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/all', [App\Http\Controllers\Employee\NotificationController::class, 'getAll'])->name('notifications.all');
+    Route::get('/notifications/view', [App\Http\Controllers\Employee\NotificationController::class, 'show'])->name('notifications.view');
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
     Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
     Route::get('/notifications/unread-count', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
@@ -179,7 +181,12 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::get('/reports', [App\Http\Controllers\HR\DashboardController::class, 'reports'])->name('reports');
     
     // Notifications Routes
-    Route::get('/notifications', [App\Http\Controllers\HR\DashboardController::class, 'notifications'])->name('notifications');
+    Route::get('/notifications', [App\Http\Controllers\HR\NotificationController::class, 'index'])->name('notifications');
+    Route::get('/notifications/all', [App\Http\Controllers\HR\NotificationController::class, 'getAll'])->name('notifications.all');
+    Route::get('/notifications/list', [App\Http\Controllers\HR\NotificationController::class, 'getNotifications'])->name('notifications.list');
+    Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\HR\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
+    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\HR\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
+    Route::get('/notifications/unread-count', [App\Http\Controllers\HR\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     
     // Audit Logs Routes
     Route::get('/audit-logs', [App\Http\Controllers\HR\DashboardController::class, 'auditLogs'])->name('audit-logs');

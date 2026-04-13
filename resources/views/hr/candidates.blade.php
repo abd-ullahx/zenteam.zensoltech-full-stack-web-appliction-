@@ -25,9 +25,6 @@
                     <p class="page-subtitle">Manage and track all job applicants</p>
                 </div>
                 <div class="d-flex gap-2 flex-shrink-0">
-                    <button class="btn-export">
-                        <i class="fas fa-download me-2"></i><span class="d-none d-sm-inline">Export</span>
-                    </button>
                     <button class="btn-add">
                         <i class="fas fa-plus me-2"></i><span class="d-none d-sm-inline">Add</span><span class="d-sm-none">Add</span>
                     </button>

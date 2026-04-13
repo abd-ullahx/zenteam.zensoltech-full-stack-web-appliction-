@@ -5,9 +5,13 @@ namespace App\Http\Controllers\HR;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Attendance;
+use App\Models\AttendanceCorrection;
 use App\Models\LeaveRequest;
 use App\Models\JobPosition;
 use App\Models\JobApplication;
+use App\Models\Interview;
+use App\Models\Notification;
+use App\Models\LeaveType;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
@@ -25,11 +29,19 @@ class DashboardController extends Controller
         
         // Get chart data
         $chartData = $this->getChartData();
+        
+        // Get leave distribution for current month
+        $leaveDistribution = $this->getLeaveDistribution();
+        
+        // Get pending approvals
+        $pendingApprovals = $this->getPendingApprovals();
 
         return view('hr.dashboard', compact(
             'stats',
             'recentActivities',
-            'chartData'
+            'chartData',
+            'leaveDistribution',
+            'pendingApprovals'
         ));
     }
 
@@ -39,13 +51,34 @@ class DashboardController extends Controller
     private function getDashboardStats()
     {
         return Cache::remember('hr_dashboard_stats', 300, function() {
+            $totalEmployees = User::where('role', 'employee')->count();
+            $activeEmployees = User::where('role', 'employee')->where('status', 'active')->count();
+            $pendingLeaves = LeaveRequest::where('status', 'pending')->count();
+            $todayAttendance = Attendance::whereDate('date', today())->whereNotNull('check_in')->count();
+            $openPositions = JobPosition::where('status', 'open')->count();
+            $pendingApplications = JobApplication::whereIn('status', ['submitted', 'under_review'])->count();
+            $totalApplicants = JobApplication::count();
+            $interviewsToday = Interview::whereDate('scheduled_at', today())->where('outcome', 'pending')->count();
+            
+            // Calculate actions needed (sum of pending items that require attention)
+            $actionsNeeded = $pendingLeaves + $pendingApplications + $interviewsToday;
+            
+            // Calculate month-over-month changes
+            $lastMonthEmployees = User::where('role', 'employee')->whereMonth('created_at', now()->subMonth()->month)->count();
+            $employeesThisMonth = User::where('role', 'employee')->whereMonth('created_at', now()->month)->count();
+            $newHiresThisMonth = $employeesThisMonth;
+            
             return [
-                'total_employees' => User::where('role', 'employee')->count(),
-                'active_employees' => User::where('role', 'employee')->where('status', 'active')->count(),
-                'pending_leaves' => LeaveRequest::where('status', 'pending')->count(),
-                'today_attendance' => Attendance::whereDate('date', today())->whereNotNull('check_in')->count(),
-                'open_positions' => JobPosition::where('status', 'open')->count(),
-                'pending_applications' => JobApplication::whereIn('status', ['submitted', 'under_review'])->count(),
+                'total_employees' => $totalEmployees,
+                'active_employees' => $activeEmployees,
+                'pending_leaves' => $pendingLeaves,
+                'today_attendance' => $todayAttendance,
+                'open_positions' => $openPositions,
+                'pending_applications' => $pendingApplications,
+                'total_applicants' => $totalApplicants,
+                'interviews_today' => $interviewsToday,
+                'actions_needed' => $actionsNeeded,
+                'new_hires_this_month' => $newHiresThisMonth,
             ];
         });
     }
@@ -56,46 +89,85 @@ class DashboardController extends Controller
     private function getChartData()
     {
         return Cache::remember('hr_chart_data', 300, function() {
-            // Monthly attendance data (last 6 months)
-            $attendanceLabels = [];
-            $presentDays = [];
-            $absentDays = [];
+            // Weekly attendance trend (Mon-Fri)
+            $weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+            $weeklyPresent = [];
+            $weeklyAbsent = [];
             
-            for ($i = 5; $i >= 0; $i--) {
-                $month = now()->subMonths($i);
-                $attendanceLabels[] = $month->format('M');
+            $startOfWeek = now()->startOfWeek();
+            for ($i = 0; $i < 5; $i++) {
+                $date = $startOfWeek->copy()->addDays($i);
+                $totalEmployees = User::where('role', 'employee')->where('status', 'active')->count();
                 
-                $totalEmployees = User::where('role', 'employee')->count();
-                $workingDays = 22; // Approximate working days per month
-                
-                $presentCount = Attendance::whereMonth('date', $month->month)
-                    ->whereYear('date', $month->year)
-                    ->whereNotNull('check_out')
+                $presentCount = Attendance::whereDate('date', $date)
+                    ->whereNotNull('check_in')
                     ->count();
                 
-                $expectedAttendance = $totalEmployees * $workingDays;
-                $absentCount = max(0, $expectedAttendance - $presentCount);
+                $absentCount = max(0, $totalEmployees - $presentCount);
                 
-                $presentDays[] = $presentCount;
-                $absentDays[] = $absentCount;
+                $weeklyPresent[] = $presentCount;
+                $weeklyAbsent[] = $absentCount;
             }
             
-            // Leave statistics
-            $leaveStats = [
-                'approved' => LeaveRequest::where('status', 'approved')->count(),
-                'pending' => LeaveRequest::where('status', 'pending')->count(),
-                'rejected' => LeaveRequest::where('status', 'rejected')->count(),
+            // Recruitment Pipeline data
+            $recruitmentPipeline = [
+                'Applied' => JobApplication::where('status', 'submitted')->count(),
+                'Screened' => JobApplication::whereIn('status', ['under_review', 'shortlisted'])->count(),
+                'Interview' => JobApplication::where('status', 'interview_scheduled')->count(),
+                'Offer' => JobApplication::where('status', 'selected')->count(),
+                'Hired' => User::where('role', 'employee')->whereMonth('created_at', now()->month)->count(),
             ];
             
             return [
-                'attendance' => [
-                    'labels' => $attendanceLabels,
-                    'present' => $presentDays,
-                    'absent' => $absentDays,
+                'weekly_attendance' => [
+                    'labels' => $weekDays,
+                    'present' => $weeklyPresent,
+                    'absent' => $weeklyAbsent,
                 ],
-                'leave' => $leaveStats,
+                'recruitment_pipeline' => $recruitmentPipeline,
             ];
         });
+    }
+    
+    /**
+     * Get leave distribution by type for current month
+     */
+    private function getLeaveDistribution()
+    {
+        return Cache::remember('hr_leave_distribution', 300, function() {
+            $leaveTypes = LeaveType::where('is_active', true)->get();
+            $distribution = [];
+            
+            foreach ($leaveTypes as $type) {
+                $count = LeaveRequest::where('leave_type_id', $type->id)
+                    ->whereMonth('start_date', now()->month)
+                    ->whereYear('start_date', now()->year)
+                    ->where('status', 'approved')
+                    ->count();
+                
+                $distribution[] = [
+                    'name' => $type->name,
+                    'count' => $count,
+                    'color' => $this->getLeaveTypeColor($type->name),
+                ];
+            }
+            
+            return $distribution;
+        });
+    }
+    
+    /**
+     * Get color for leave type
+     */
+    private function getLeaveTypeColor($name)
+    {
+        return match(strtolower($name)) {
+            'casual leave' => '#6366f1',
+            'sick leave' => '#ef4444',
+            'annual leave' => '#10b981',
+            'other' => '#f59e0b',
+            default => '#6b7280',
+        };
     }
 
     /**
@@ -108,7 +180,7 @@ class DashboardController extends Controller
         // Recent leave requests
         $recentLeaves = LeaveRequest::with(['user', 'leaveType'])
             ->orderBy('created_at', 'desc')
-            ->take(5)
+            ->take(6)
             ->get();
             
         foreach ($recentLeaves as $leave) {
@@ -121,12 +193,56 @@ class DashboardController extends Controller
             ];
         }
         
-        // Sort by time (newest first) and take top 6
-        usort($activities, function($a, $b) {
-            return $b['time']->timestamp - $a['time']->timestamp;
+        return $activities;
+    }
+    
+    /**
+     * Get pending approvals for HR dashboard
+     */
+    private function getPendingApprovals()
+    {
+        $approvals = [];
+        
+        // Pending leave requests
+        $pendingLeaves = LeaveRequest::with(['user', 'leaveType'])
+            ->where('status', 'pending')
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+            
+        foreach ($pendingLeaves as $leave) {
+            $approvals[] = [
+                'id' => $leave->id,
+                'type' => 'leave',
+                'user_name' => $leave->user->name,
+                'user_initials' => $this->getInitials($leave->user->name),
+                'title' => $leave->leaveType->name,
+                'details' => 'Leave Request • ' . $leave->days_requested . ' days',
+                'request_date' => $leave->created_at,
+                'approve_route' => route('hr.leaves.approve', $leave->id),
+                'reject_route' => route('hr.leaves.reject', $leave->id),
+            ];
+        }
+        
+        // Sort by request date (newest first) and take top 5
+        usort($approvals, function($a, $b) {
+            return $b['request_date']->timestamp - $a['request_date']->timestamp;
         });
         
-        return array_slice($activities, 0, 6);
+        return array_slice($approvals, 0, 5);
+    }
+    
+    /**
+     * Get initials from name
+     */
+    private function getInitials($name)
+    {
+        $words = explode(' ', $name);
+        $initials = '';
+        foreach ($words as $word) {
+            $initials .= strtoupper(substr($word, 0, 1));
+        }
+        return substr($initials, 0, 2);
     }
 
     /**

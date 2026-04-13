@@ -140,7 +140,7 @@
                                 <!-- Additional Notes -->
                                 <div class="mb-3">
                                     <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Additional Notes</label>
-                                    <textarea class="form-control" rows="3" placeholder="Any special terms or conditions..." style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px; resize: none;"></textarea>
+                                    <textarea class="form-control" rows="2" placeholder="Any special terms or conditions..." style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px; resize: none;"></textarea>
                                 </div>
                             </form>
                         </div>

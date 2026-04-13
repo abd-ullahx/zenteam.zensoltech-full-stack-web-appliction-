@@ -1,9 +1,19 @@
 @php
     $hasOfferLetter = false;
-    if (Auth::check() && Auth::user()->role === 'candidate') {
-        $hasOfferLetter = \App\Models\JobApplication::where('candidate_id', Auth::user()->id)
-            ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
-            ->exists();
+    $unreadNotificationCount = 0;
+    
+    if (Auth::check()) {
+        if (Auth::user()->role === 'candidate') {
+            $hasOfferLetter = \App\Models\JobApplication::where('candidate_id', Auth::user()->id)
+                ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
+                ->exists();
+        }
+        
+        // Get unread notification count
+        $hasIsRead = \Illuminate\Support\Facades\Schema::hasColumn('notifications', 'is_read');
+        $unreadNotificationCount = $hasIsRead 
+            ? \App\Models\Notification::where('user_id', Auth::id())->unread()->count()
+            : \App\Models\Notification::where('user_id', Auth::id())->whereNull('read_at')->count();
     }
 
     // Navigation configuration - single source of truth
@@ -129,11 +139,20 @@
                         <button class="btn btn-link btn-sm text-decoration-none mark-all-read-btn" id="markAllRead">Mark all as read</button>
                     </li>
                     <li><hr class="dropdown-divider my-1"></li>
-                    <li id="notificationItems">
-                        <div class="text-center text-muted py-4">
-                            <i class="fas fa-bell-slash fa-2x mb-2"></i>
-                            <p class="small mb-0">No notifications yet</p>
+                    <li id="notificationItems" style="min-height: 200px; display: flex; align-items: center; justify-content: center;">
+                        <div class="text-center py-4 px-3">
+                            <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                                <i class="fas fa-bell-slash" style="font-size: 24px; color: #9ca3af;"></i>
+                            </div>
+                            <h6 style="font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 6px;">No notifications yet</h6>
+                            <p style="font-size: 12px; color: #9ca3af; margin-bottom: 0; line-height: 1.5;">You're all caught up!<br>New notifications will appear here.</p>
                         </div>
+                    </li>
+                    <li><hr class="dropdown-divider my-1"></li>
+                    <li>
+                        <a class="dropdown-item text-center py-2 text-primary fw-medium" href="{{ route('employee.notifications.view') }}">
+                            <i class="fas fa-external-link-alt me-2"></i>View All Notifications
+                        </a>
                     </li>
                 </ul>
             </div>
@@ -317,7 +336,9 @@
                             </div>
                         `;
                     } else {
-                        notificationItems.innerHTML = data.notifications.map(notif => `
+                        // Show only 3 latest notifications in dropdown
+                        const latestNotifications = data.notifications.slice(0, 3);
+                        notificationItems.innerHTML = latestNotifications.map(notif => `
                             <div class="dropdown-item py-2 ${notif.is_read ? '' : 'bg-light'}" 
                                  data-notification-id="${notif.id}" 
                                  data-notification-data='${JSON.stringify(notif.data || {})}'

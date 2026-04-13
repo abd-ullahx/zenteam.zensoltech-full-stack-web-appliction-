@@ -1076,6 +1076,27 @@ h5.fw-semibold::before {
     font-size: 0.75rem;
 }
 
+/* Responsive Notification Dropdown */
+@media (max-width: 991px) {
+    .notification-dropdown {
+        min-width: 280px;
+        max-width: 320px;
+    }
+}
+
+@media (max-width: 576px) {
+    .notification-dropdown {
+        min-width: auto;
+        max-width: calc(100vw - 32px);
+        width: calc(100vw - 32px);
+        position: fixed !important;
+        left: 16px !important;
+        right: 16px !important;
+        top: 60px !important;
+        transform: none !important;
+    }
+}
+
 /* Profile Section */
 .profile-text {
     line-height: 1.2;

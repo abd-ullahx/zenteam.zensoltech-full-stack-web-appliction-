@@ -31,7 +31,7 @@
                     <button class="top-action-btn active">
                         <i class="fas fa-list"></i> List View
                     </button>
-                    <button class="top-action-btn primary">
+                    <button class="top-action-btn primary" data-bs-toggle="modal" data-bs-target="#scheduleInterviewModal">
                         <i class="fas fa-plus"></i> Schedule Interview
                     </button>
                 </div>
@@ -301,6 +301,117 @@
             </div>
         </div>
     </main>
+
+    <!-- Schedule Interview Modal -->
+    <div class="modal fade" id="scheduleInterviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 550px;">
+            <div class="modal-content" style="border: none; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+                <!-- Modal Header -->
+                <div class="modal-header" style="border: none; padding: 24px 24px 0 24px;">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-1" style="font-size: 18px; color: #1a1a2e;">Schedule New Interview</h5>
+                        <p class="text-muted mb-0" style="font-size: 13px;">Set up an interview with a candidate</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <!-- Modal Body -->
+                <div class="modal-body" style="padding: 24px;">
+                    <form id="scheduleInterviewForm">
+                        <!-- Candidate -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Candidate</label>
+                            <select class="form-select" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                                <option selected disabled>Select candidate</option>
+                                <option>Sarah Johnson - Senior Software Engineer</option>
+                                <option>Michael Chen - Product Manager</option>
+                                <option>Emma Wilson - UX Designer</option>
+                                <option>David Brown - DevOps Engineer</option>
+                                <option>Lisa Anderson - Data Scientist</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Date & Time -->
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Interview Date</label>
+                                <input type="date" class="form-control" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Interview Time</label>
+                                <input type="time" class="form-control" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                            </div>
+                        </div>
+                        
+                        <!-- Duration & Type -->
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Duration</label>
+                                <select class="form-select" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                                    <option selected disabled>Select duration</option>
+                                    <option>30 minutes</option>
+                                    <option>45 minutes</option>
+                                    <option>60 minutes</option>
+                                    <option>90 minutes</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Interview Type</label>
+                                <select class="form-select" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                                    <option selected disabled>Select type</option>
+                                    <option>Technical</option>
+                                    <option>HR Round</option>
+                                    <option>Design Challenge</option>
+                                    <option>Cultural Fit</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Mode -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Mode</label>
+                            <select class="form-select" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                                <option selected disabled>Select mode</option>
+                                <option>Video Call</option>
+                                <option>In-Person (Office)</option>
+                                <option>Phone Call</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Location / Meeting Link -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Location / Meeting Link</label>
+                            <input type="text" class="form-control" placeholder="https://meet.example.com/xyz or Conference Room A" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                        </div>
+                        
+                        <!-- Interview Panel -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Interview Panel</label>
+                            <select class="form-select" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                                <option selected disabled>Select panel members</option>
+                                <option>John Doe, Mike Wilson</option>
+                                <option>Jane Smith</option>
+                                <option>Sarah Lee, Tom Brown</option>
+                                <option>Robert Taylor</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Notes -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Notes</label>
+                            <textarea class="form-control" rows="2" placeholder="Add any special instructions or notes..." style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px; resize: none;"></textarea>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Modal Footer -->
+                <div class="modal-footer" style="border: none; padding: 0 24px 24px 24px; gap: 12px;">
+                    <button type="button" class="btn" data-bs-dismiss="modal" style="padding: 10px 20px; border-radius: 8px; border: 1px solid #e5e7eb; background: white; color: #374151; font-size: 14px; font-weight: 500;">Cancel</button>
+                    <button type="button" class="btn" style="padding: 10px 24px; border-radius: 8px; border: none; background: #1a1a2e; color: white; font-size: 14px; font-weight: 500; flex: 1;">Schedule Interview</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 

@@ -24,11 +24,6 @@
                     <h2 class="page-title">Application Workflow</h2>
                     <p class="page-subtitle">Track and manage recruitment pipeline</p>
                 </div>
-                <div class="d-flex gap-2 flex-shrink-0">
-                    <button class="btn-export">
-                        <i class="fas fa-download me-2"></i>Export
-                    </button>
-                </div>
             </div>
 
             <!-- Stats Grid -->
@@ -136,6 +131,10 @@
                     <div class="candidate-info-list flex-grow-1">
                         <h6>{{ $candidate['name'] }}</h6>
                         <p>{{ $candidate['position'] }}</p>
+                        <div class="badges-wrapper d-md-none">
+                            <span class="status-badge-stage status-{{ $candidate['status'] }}">{{ $candidate['status_label'] }}</span>
+                            <span class="priority-badge priority-{{ $candidate['priority'] }}">{{ $candidate['priority'] }}</span>
+                        </div>
                     </div>
                     <div class="list-meta d-none d-md-block">
                         Applied: {{ $candidate['applied'] }}
@@ -144,9 +143,14 @@
                     <div class="d-none d-md-block">
                         {{ $candidate['recruiter'] }}
                     </div>
-                    <span class="status-badge-stage status-{{ $candidate['status'] }}">{{ $candidate['status_label'] }}</span>
-                    <span class="priority-badge priority-{{ $candidate['priority'] }}">{{ $candidate['priority'] }}</span>
-                    <button class="manage-btn" data-bs-toggle="modal" data-bs-target="#updateStatusModal" data-candidate-name="{{ $candidate['name'] }}" data-candidate-position="{{ $candidate['position'] }}" data-candidate-status="{{ $candidate['status'] }}">Manage</button>
+                    <div class="badges-wrapper d-none d-md-block">
+                        <span class="status-badge-stage status-{{ $candidate['status'] }}">{{ $candidate['status_label'] }}</span>
+                        <span class="priority-badge priority-{{ $candidate['priority'] }}">{{ $candidate['priority'] }}</span>
+                    </div>
+                    <button class="manage-btn d-md-none" data-bs-toggle="modal" data-bs-target="#updateStatusModal" data-candidate-name="{{ $candidate['name'] }}" data-candidate-position="{{ $candidate['position'] }}" data-candidate-status="{{ $candidate['status'] }}">Manage</button>
+                    <div class="manage-btn-wrapper d-none d-md-block">
+                        <button class="manage-btn" data-bs-toggle="modal" data-bs-target="#updateStatusModal" data-candidate-name="{{ $candidate['name'] }}" data-candidate-position="{{ $candidate['position'] }}" data-candidate-status="{{ $candidate['status'] }}">Manage</button>
+                    </div>
                 </div>
                 @endforeach
             </div>

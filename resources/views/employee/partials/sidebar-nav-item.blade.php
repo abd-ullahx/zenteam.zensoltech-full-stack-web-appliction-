@@ -7,6 +7,7 @@
     $baseClasses = $mobile ? '' : 'gap-2';
     $activeStyle = $isActive ? 'background: #2C4C7C; color: white;' : '';
     $showIndicator = $indicator && $hasOfferLetter;
+    $badgeCount = $badge ?? null;
 @endphp
 
 <li class="nav-item {{ $mobile ? '' : 'mb-1' }}">
@@ -15,7 +16,9 @@
        style="color: {{ $showIndicator ? '#10B981' : '#C0D0E6' }}; {{ $activeStyle }}">
         {!! $icon !!}
         <span>{{ $label }}</span>
-        @if($showIndicator)
+        @if($badgeCount)
+            <span class="badge bg-danger ms-auto" style="font-size: 10px; padding: 4px 8px;">{{ $badgeCount }}</span>
+        @elseif($showIndicator)
             <i class="fas fa-circle text-success ms-auto" style="font-size: 8px;"></i>
         @endif
     </a>

@@ -11,7 +11,15 @@ use Illuminate\Support\Facades\Schema;
 class NotificationController extends Controller
 {
     /**
-     * Get all notifications for the authenticated user
+     * Show full notifications page
+     */
+    public function show()
+    {
+        return view('employee.notifications');
+    }
+    
+    /**
+     * Get all notifications for the authenticated user (dropdown - limited)
      */
     public function index()
     {
@@ -135,5 +143,79 @@ class NotificationController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
+    }
+    
+    /**
+     * Get paginated notifications for the full page
+     */
+    public function getAll(Request $request)
+    {
+        $user = Auth::user();
+        $perPage = $request->get('per_page', 15);
+        
+        $hasIsRead = Schema::hasColumn('notifications', 'is_read');
+        
+        $notifications = Notification::where('user_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage);
+        
+        $formattedNotifications = $notifications->map(function ($notification) use ($hasIsRead) {
+            return [
+                'id' => $notification->id,
+                'title' => $notification->title,
+                'message' => $notification->message,
+                'type' => $notification->type,
+                'is_read' => $hasIsRead ? $notification->is_read : ($notification->read_at !== null),
+                'read_at' => $notification->read_at,
+                'created_at' => $notification->created_at->diffForHumans(),
+                'data' => $notification->data,
+                'requires_action' => $this->requiresAction($notification),
+            ];
+        });
+        
+        $totalCount = Notification::where('user_id', $user->id)->count();
+        
+        $unreadCount = $hasIsRead 
+            ? Notification::where('user_id', $user->id)->unread()->count()
+            : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
+        
+        $readCount = $totalCount - $unreadCount;
+        
+        // Count notifications requiring action (unread leave, task, attendance related)
+        $actionNeededCount = Notification::where('user_id', $user->id)
+            ->whereNull('read_at')
+            ->where(function($query) {
+                $query->where('type', 'leave')
+                      ->orWhere('type', 'task')
+                      ->orWhere('type', 'attendance')
+                      ->orWhere('type', 'action');
+            })
+            ->count();
+        
+        return response()->json([
+            'notifications' => $formattedNotifications,
+            'total_count' => $totalCount,
+            'unread_count' => $unreadCount,
+            'read_count' => $readCount,
+            'action_needed_count' => $actionNeededCount,
+            'pagination' => [
+                'current_page' => $notifications->currentPage(),
+                'last_page' => $notifications->lastPage(),
+                'per_page' => $notifications->perPage(),
+                'total' => $notifications->total(),
+            ],
+        ]);
+    }
+    
+    /**
+     * Check if notification requires user action
+     */
+    private function requiresAction($notification)
+    {
+        $actionTypes = ['leave', 'task', 'attendance', 'action', 'warning'];
+        $isUnread = $notification->read_at === null && 
+                    (!Schema::hasColumn('notifications', 'is_read') || !$notification->is_read);
+        
+        return $isUnread && in_array($notification->type, $actionTypes);
     }
 }
