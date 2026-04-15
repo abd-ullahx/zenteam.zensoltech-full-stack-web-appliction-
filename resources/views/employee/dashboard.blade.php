@@ -238,168 +238,18 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
     <script>
-        // Attendance Chart
-        const attendanceCtx = document.getElementById('attendanceChart').getContext('2d');
-        new Chart(attendanceCtx, {
-            type: 'line',
-            data: {
-                labels: @json($chartData['attendance']['labels']),
-                datasets: [{
-                    label: 'Present Days',
-                    data: @json($chartData['attendance']['present']),
-                    borderColor: '#2A6FCF',
-                    backgroundColor: 'rgba(42, 111, 207, 0.1)',
-                    tension: 0.4,
-                    fill: true,
-                    pointBackgroundColor: '#2A6FCF',
-                    pointBorderColor: '#fff',
-                    pointBorderWidth: 2,
-                    pointRadius: 5
-                }, {
-                    label: 'Absent Days',
-                    data: @json($chartData['attendance']['absent']),
-                    borderColor: '#E67E22',
-                    backgroundColor: 'rgba(230, 126, 34, 0.1)',
-                    tension: 0.4,
-                    fill: true,
-                    pointBackgroundColor: '#E67E22',
-                    pointBorderColor: '#fff',
-                    pointBorderWidth: 2,
-                    pointRadius: 5
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                        labels: {
-                            usePointStyle: true,
-                            padding: 20,
-                            font: { size: 12 }
-                        }
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { color: 'rgba(0,0,0,0.05)' }
-                    },
-                    x: {
-                        grid: { display: false }
-                    }
-                }
-            }
-        });
-
-        // Task Distribution Chart
-        const taskCtx = document.getElementById('taskChart').getContext('2d');
-        new Chart(taskCtx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Completed', 'In Progress', 'Pending'],
-                datasets: [{
-                    data: @json(array_values($chartData['tasks'])),
-                    backgroundColor: [
-                        '#27AE60',
-                        '#2A6FCF',
-                        '#F39C12'
-                    ],
-                    borderWidth: 0,
-                    hoverOffset: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '70%',
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            usePointStyle: true,
-                            padding: 15,
-                            font: { size: 12 }
-                        }
-                    }
-                }
-            }
-        });
-
-        // Leave Balance Chart
-        const leaveCtx = document.getElementById('leaveChart').getContext('2d');
-        new Chart(leaveCtx, {
-            type: 'bar',
-            data: {
-                labels: @json($chartData['leave']['labels']),
-                datasets: [{
-                    label: 'Available',
-                    data: @json($chartData['leave']['available']),
-                    backgroundColor: '#27AE60',
-                    borderRadius: 6
-                }, {
-                    label: 'Used',
-                    data: @json($chartData['leave']['used']),
-                    backgroundColor: '#E67E22',
-                    borderRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'top',
-                        labels: { usePointStyle: true }
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { color: 'rgba(0,0,0,0.05)' }
-                    },
-                    x: {
-                        grid: { display: false }
-                    }
-                }
-            }
-        });
-
-        // Weekly Hours Chart
-        const hoursCtx = document.getElementById('hoursChart').getContext('2d');
-        new Chart(hoursCtx, {
-            type: 'bar',
-            data: {
-                labels: @json($chartData['weeklyHours']['labels']),
-                datasets: [{
-                    label: 'Hours Worked',
-                    data: @json($chartData['weeklyHours']['data']),
-                    backgroundColor: '#2A6FCF',
-                    borderRadius: 6,
-                    barThickness: 30
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        max: 10,
-                        grid: { color: 'rgba(0,0,0,0.05)' },
-                        ticks: { callback: function(value) { return value + 'h'; } }
-                    },
-                    x: {
-                        grid: { display: false }
-                    }
-                }
-            }
-        });
+        // Pass PHP chart data to JavaScript
+        window.employeeAttendanceLabels = @json($chartData['attendance']['labels']);
+        window.employeeAttendancePresent = @json($chartData['attendance']['present']);
+        window.employeeAttendanceAbsent = @json($chartData['attendance']['absent']);
+        window.employeeTasksData = @json(array_values($chartData['tasks']));
+        window.employeeLeaveLabels = @json($chartData['leave']['labels']);
+        window.employeeLeaveAvailable = @json($chartData['leave']['available']);
+        window.employeeLeaveUsed = @json($chartData['leave']['used']);
+        window.employeeWeeklyHoursLabels = @json($chartData['weeklyHours']['labels']);
+        window.employeeWeeklyHoursData = @json($chartData['weeklyHours']['data']);
     </script>
     @stack('scripts')
 </body>

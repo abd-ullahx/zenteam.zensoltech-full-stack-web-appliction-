@@ -429,140 +429,24 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/shared/notifications.js') }}"></script>
+    <script src="{{ asset('js/hr.js') }}"></script>
     
     <script>
-        // Recruitment Pipeline Chart
-        const recruitmentCtx = document.getElementById('recruitmentChart').getContext('2d');
-        new Chart(recruitmentCtx, {
-            type: 'bar',
-            data: {
-                labels: ['Applied', 'Screened', 'Interview', 'Offer', 'Hired'],
-                datasets: [{
-                    label: 'Candidates',
-                    data: [
-                        {{ $chartData['recruitment_pipeline']['Applied'] ?? 0 }},
-                        {{ $chartData['recruitment_pipeline']['Screened'] ?? 0 }},
-                        {{ $chartData['recruitment_pipeline']['Interview'] ?? 0 }},
-                        {{ $chartData['recruitment_pipeline']['Offer'] ?? 0 }},
-                        {{ $chartData['recruitment_pipeline']['Hired'] ?? 0 }}
-                    ],
-                    backgroundColor: [
-                        'rgba(102, 126, 234, 0.8)',
-                        'rgba(118, 75, 162, 0.8)',
-                        'rgba(17, 153, 142, 0.8)',
-                        'rgba(252, 74, 26, 0.8)',
-                        'rgba(56, 239, 125, 0.8)'
-                    ],
-                    borderRadius: 8,
-                    borderSkipped: false,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { display: true, color: '#f3f4f6' }
-                    },
-                    x: {
-                        grid: { display: false }
-                    }
-                }
-            }
-        });
-
-        // Attendance Trend Chart
-        const attendanceCtx = document.getElementById('attendanceChart').getContext('2d');
-        new Chart(attendanceCtx, {
-            type: 'line',
-            data: {
-                labels: {!! json_encode($chartData['weekly_attendance']['labels'] ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) !!},
-                datasets: [{
-                    label: 'Present',
-                    data: {!! json_encode($chartData['weekly_attendance']['present'] ?? []) !!},
-                    borderColor: 'rgba(16, 185, 129, 1)',
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                    tension: 0.4,
-                    fill: true
-                }, {
-                    label: 'Absent',
-                    data: {!! json_encode($chartData['weekly_attendance']['absent'] ?? []) !!},
-                    borderColor: 'rgba(239, 68, 68, 1)',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    tension: 0.4,
-                    fill: true
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'bottom' }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { display: true, color: '#f3f4f6' }
-                    },
-                    x: {
-                        grid: { display: false }
-                    }
-                }
-            }
-        });
-
-        // Leave Distribution Chart
-        const leaveCtx = document.getElementById('leaveChart').getContext('2d');
-        new Chart(leaveCtx, {
-            type: 'doughnut',
-            data: {
-                labels: {!! json_encode(collect($leaveDistribution)->pluck('name')->toArray()) !!},
-                datasets: [{
-                    data: {!! json_encode(collect($leaveDistribution)->pluck('count')->toArray()) !!},
-                    backgroundColor: {!! json_encode(collect($leaveDistribution)->pluck('color')->toArray()) !!},
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'bottom' }
-                }
-            }
-        });
-
-        // Stats Toggle Button Icon Rotation (Top Toggle)
-        const statsCollapse = document.getElementById('statsCollapse');
-        const statsToggleBtn = document.querySelector('[data-bs-target="#statsCollapse"]');
-        
-        if (statsCollapse && statsToggleBtn) {
-            statsCollapse.addEventListener('show.bs.collapse', function () {
-                statsToggleBtn.setAttribute('aria-expanded', 'true');
-            });
-            
-            statsCollapse.addEventListener('hide.bs.collapse', function () {
-                statsToggleBtn.setAttribute('aria-expanded', 'false');
-            });
-        }
-
-        // Stats Toggle Button Icon Rotation (Bottom Toggle)
-        const statsCollapseBottom = document.getElementById('statsCollapseBottom');
-        const statsToggleBtnBottom = document.querySelector('[data-bs-target="#statsCollapseBottom"]');
-        
-        if (statsCollapseBottom && statsToggleBtnBottom) {
-            statsCollapseBottom.addEventListener('show.bs.collapse', function () {
-                statsToggleBtnBottom.setAttribute('aria-expanded', 'true');
-            });
-            
-            statsCollapseBottom.addEventListener('hide.bs.collapse', function () {
-                statsToggleBtnBottom.setAttribute('aria-expanded', 'false');
-            });
-        }
+        // Pass PHP chart data to JavaScript
+        window.recruitmentData = [
+            {{ $chartData['recruitment_pipeline']['Applied'] ?? 0 }},
+            {{ $chartData['recruitment_pipeline']['Screened'] ?? 0 }},
+            {{ $chartData['recruitment_pipeline']['Interview'] ?? 0 }},
+            {{ $chartData['recruitment_pipeline']['Offer'] ?? 0 }},
+            {{ $chartData['recruitment_pipeline']['Hired'] ?? 0 }}
+        ];
+        window.attendanceLabels = {!! json_encode($chartData['weekly_attendance']['labels'] ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) !!};
+        window.attendancePresent = {!! json_encode($chartData['weekly_attendance']['present'] ?? []) !!};
+        window.attendanceAbsent = {!! json_encode($chartData['weekly_attendance']['absent'] ?? []) !!};
+        window.leaveLabels = {!! json_encode(collect($leaveDistribution)->pluck('name')->toArray()) !!};
+        window.leaveData = {!! json_encode(collect($leaveDistribution)->pluck('count')->toArray()) !!};
+        window.leaveColors = {!! json_encode(collect($leaveDistribution)->pluck('color')->toArray()) !!};
     </script>
 </body>
 </html>

@@ -93,7 +93,7 @@
             <img src="{{ asset('images/zenteams.png') }}" alt="Zenteam" height="60" class="d-none d-lg-block">
             <div class="d-none d-lg-block">
                 <span class="h3 mb-0 text-white d-block brand-title">ZenTeams</span>
-                <span class="text-white-50 small d-block brand-subtitle">HR Portal</span>
+                <span class="text-white-50 small d-block brand-subtitle">Powered by ZENSOL</span>
             </div>
         </div>
 
@@ -113,7 +113,7 @@
                         <button class="btn btn-link btn-sm text-decoration-none mark-all-read-btn" id="markAllRead">Mark all as read</button>
                     </li>
                     <li><hr class="dropdown-divider my-1"></li>
-                    <li id="notificationItems" style="min-height: 200px; display: flex; align-items: center; justify-content: center;">
+                    <li id="notificationItems" style="min-height: 240px;">
                         <div class="text-center py-4 px-3">
                             <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
                                 <i class="fas fa-bell-slash" style="font-size: 24px; color: #9ca3af;"></i>
@@ -124,8 +124,8 @@
                     </li>
                     <li><hr class="dropdown-divider my-1"></li>
                     <li>
-                        <a class="dropdown-item text-center py-2 text-primary fw-medium" href="{{ route('hr.notifications') }}">
-                            <i class="fas fa-external-link-alt me-2"></i>View All Notifications
+                        <a class="dropdown-item text-center py-2 text-primary fw-medium d-inline-flex align-items-center justify-content-center gap-2" href="{{ route('hr.notifications') }}">
+                            <i class="fas fa-external-link-alt"></i>View All Notifications
                         </a>
                     </li>
                 </ul>
@@ -180,10 +180,15 @@
     </div>
 </div>
 
+<!-- Shared Notification JS -->
+<script src="{{ asset('js/shared/notifications.js') }}"></script>
+<!-- HR Panel JS -->
+<script src="{{ asset('js/hr.js') }}"></script>
+
 <!-- Mobile Sidebar Offcanvas -->
 <div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarOffcanvas" aria-labelledby="sidebarOffcanvasLabel" style="background: #0A1C2F; width: 280px;">
     <div class="offcanvas-header border-bottom border-secondary">
-        <h5 class="offcanvas-title text-white" id="sidebarOffcanvasLabel">HR Portal</h5>
+        <h5 class="offcanvas-title text-white" id="sidebarOffcanvasLabel">Powered by ZENSOL</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body p-0">
