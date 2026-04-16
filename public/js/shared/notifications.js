@@ -3,15 +3,28 @@
  * Used by both HR and Employee panels
  */
 
+// Prevent re-declaration if already loaded
+if (typeof window.NotificationManager !== 'undefined') {
+    console.log('NotificationManager already loaded, skipping...');
+} else {
+
 class NotificationManager {
     constructor(options) {
+        // Prevent multiple instances on same page
+        if (window.notificationManagerInstance) {
+            console.log('NotificationManager instance already exists');
+            return window.notificationManagerInstance;
+        }
+        
         this.badgeElement = document.getElementById(options.badgeId || 'notificationBadge');
         this.itemsElement = document.getElementById(options.itemsId || 'notificationItems');
         this.markAllBtn = document.getElementById(options.markAllBtnId || 'markAllRead');
         this.csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         this.routes = options.routes || {};
         this.apiEndpoints = options.apiEndpoints || {};
+        this.webSocketSubscribed = false; // Track subscription status
         
+        window.notificationManagerInstance = this;
         this.init();
     }
     
@@ -22,8 +35,214 @@ class NotificationManager {
         
         this.fetchNotifications();
         
-        // Auto-refresh every 30 seconds
+        // Initialize WebSocket for real-time updates
+        this.initWebSocket();
+        
+        // Auto-refresh every 30 seconds as fallback
         setInterval(() => this.fetchNotifications(), 30000);
+    }
+    
+    /**
+     * Initialize WebSocket connection for real-time updates
+     */
+    initWebSocket() {
+        // Prevent double subscription
+        if (this.webSocketSubscribed) {
+            console.log('WebSocket already subscribed, skipping...');
+            return;
+        }
+        
+        // Wait for Echo to be available
+        const checkAndSubscribe = () => {
+            if (this.webSocketSubscribed) return; // Double-check
+            
+            if (typeof window.Echo !== 'undefined' && window.Echo.socketId) {
+                this.subscribeToNotifications();
+            } else if (typeof window.Pusher !== 'undefined') {
+                // Echo not initialized yet, try to initialize it
+                this.initializeEcho();
+            } else {
+                // Pusher not loaded yet, retry after delay
+                setTimeout(checkAndSubscribe, 1000);
+            }
+        };
+        
+        // Start checking after short delay
+        setTimeout(checkAndSubscribe, 500);
+        
+        // Request browser notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+    }
+    
+    /**
+     * Initialize Laravel Echo with Pusher
+     */
+    initializeEcho() {
+        try {
+            const wsHost = window.location.hostname;
+            const wsPort = 8080;
+            
+            window.Echo = new Echo({
+                broadcaster: 'pusher',
+                key: 'local',
+                cluster: 'mt1',
+                wsHost: wsHost,
+                wsPort: wsPort,
+                wssPort: wsPort,
+                forceTLS: false,
+                disableStats: true,
+                enabledTransports: ['ws', 'wss']
+            });
+            
+            console.log('Laravel Echo initialized successfully');
+            this.subscribeToNotifications();
+        } catch (error) {
+            console.error('Failed to initialize Echo:', error);
+        }
+    }
+    
+    /**
+     * Subscribe to user-specific notification channel
+     */
+    subscribeToNotifications() {
+        if (this.webSocketSubscribed) {
+            console.log('Already subscribed to WebSocket notifications');
+            return;
+        }
+        
+        const currentUserId = this.getCurrentUserId();
+        if (!currentUserId) {
+            console.warn('Cannot subscribe to notifications: User ID not found');
+            return;
+        }
+        
+        this.webSocketSubscribed = true;
+        console.log('Subscribing to real-time notifications for user:', currentUserId);
+        
+        // Subscribe to private user channel
+        window.Echo.private(`App.Models.User.${currentUserId}`)
+            .notification((notification) => {
+                console.log('Real-time notification received:', notification);
+                this.handleRealTimeNotification(notification);
+            })
+            .listen('.notification.read', (e) => {
+                console.log('Notification marked as read:', e);
+                this.fetchNotifications();
+            })
+            .listen('.notification.read-all', (e) => {
+                console.log('All notifications marked as read:', e);
+                this.updateBadge(0);
+                this.render([]);
+            });
+        
+        console.log('WebSocket notification subscription active');
+    }
+    
+    /**
+     * Get current user ID from meta tag or data attribute
+     */
+    getCurrentUserId() {
+        // Try to get from meta tag
+        const metaUserId = document.querySelector('meta[name="user-id"]')?.getAttribute('content');
+        if (metaUserId) return parseInt(metaUserId);
+        
+        // Try to get from body data attribute
+        const bodyUserId = document.body.dataset.userId;
+        if (bodyUserId) return parseInt(bodyUserId);
+        
+        // Try to get from authenticated user in global scope
+        if (window.authenticatedUserId) return window.authenticatedUserId;
+        
+        return null;
+    }
+    
+    /**
+     * Handle real-time notification from WebSocket
+     */
+    handleRealTimeNotification(notification) {
+        // Update badge count
+        const currentCount = parseInt(this.badgeElement?.textContent || '0');
+        this.updateBadge(currentCount + 1);
+        
+        // Add notification to top of list
+        this.addNotificationToTop(notification);
+        
+        // Show browser notification if permitted
+        if ('Notification' in window && Notification.permission === 'granted') {
+            this.showBrowserNotification(notification);
+        }
+        
+        // Show toast notification
+        if (window.uiManager) {
+            window.uiManager.showToast(notification.message || 'New notification received', 'info', {
+                title: notification.title || 'New Notification',
+                duration: 6000
+            });
+        }
+    }
+    
+    /**
+     * Show browser notification
+     */
+    showBrowserNotification(notification) {
+        try {
+            new Notification(notification.title || 'New Notification', {
+                body: notification.message || '',
+                icon: '/images/zenteams.png',
+                badge: '/images/zenteams.png',
+                tag: `notification-${notification.id}`,
+                requireInteraction: false
+            });
+        } catch (error) {
+            console.error('Failed to show browser notification:', error);
+        }
+    }
+    
+    /**
+     * Add a single notification to the top of the list
+     */
+    addNotificationToTop(notification) {
+        if (!this.itemsElement) return;
+        
+        // Check if empty state exists and remove it
+        const emptyState = this.itemsElement.querySelector('.text-center');
+        if (emptyState) {
+            emptyState.remove();
+        }
+        
+        // Create notification HTML
+        const notifHtml = `
+            <div class="notification-item unread" 
+                 data-notification-id="${notification.id}" 
+                 data-notification-data='${JSON.stringify(notification.data || {})}'
+                 data-notification-type="${notification.type}"
+                 style="cursor: pointer; animation: slideIn 0.3s ease;">
+                <div class="notification-item-icon ${notification.type}">
+                    <i class="fas ${this.getIcon(notification)}"></i>
+                </div>
+                <div class="notification-item-content">
+                    <div class="notification-item-title">${notification.title}</div>
+                    <div class="notification-item-text">${notification.message}</div>
+                    <div class="notification-item-time">Just now</div>
+                </div>
+                <span class="unread-indicator"></span>
+            </div>
+        `;
+        
+        // Insert at top
+        this.itemsElement.insertAdjacentHTML('afterbegin', notifHtml);
+        
+        // Add click handler to new item
+        const newItem = this.itemsElement.firstElementChild;
+        newItem.addEventListener('click', (e) => this.handleClick(e, newItem));
+        
+        // Keep only 5 notifications in dropdown
+        const items = this.itemsElement.querySelectorAll('.notification-item');
+        if (items.length > 5) {
+            items[items.length - 1].remove();
+        }
     }
     
     getIcon(type) {
@@ -63,12 +282,22 @@ class NotificationManager {
             if (isOpen) return;
             
             const response = await fetch(this.apiEndpoints.list);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
             const data = await response.json();
+            
+            if (data.error) {
+                throw new Error(data.error);
+            }
             
             this.updateBadge(data.unread_count);
             this.render(data.notifications);
         } catch (error) {
             console.error('Error fetching notifications:', error);
+            // Silent fail - don't show toast for background fetches
         }
     }
     
@@ -144,17 +373,35 @@ class NotificationManager {
                 }
             });
             
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
             const data = await response.json();
             if (data.success) {
                 this.updateBadge(data.unread_count);
+            } else {
+                throw new Error(data.message || 'Failed to mark as read');
             }
         } catch (error) {
             console.error('Error marking as read:', error);
+            if (window.uiManager) {
+                window.uiManager.showToast('Unable to mark notification as read. Please try again.', 'warning');
+            }
         }
     }
     
     async markAllAsRead() {
+        const btn = this.markAllBtn;
+        const originalText = btn?.textContent || 'Mark all as read';
+        
         try {
+            // Show loading state
+            if (btn) {
+                btn.textContent = 'Processing...';
+                btn.disabled = true;
+            }
+            
             const response = await fetch(this.apiEndpoints.markAllAsRead, {
                 method: 'POST',
                 headers: {
@@ -164,20 +411,42 @@ class NotificationManager {
                 }
             });
             
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
             const data = await response.json();
+            
             if (data.success) {
                 this.updateBadge(0);
-                this.itemsElement.querySelectorAll('.notification-item').forEach(item => {
+                this.itemsElement?.querySelectorAll('.notification-item').forEach(item => {
                     item.classList.remove('unread');
                     const indicator = item.querySelector('.unread-indicator');
                     if (indicator) indicator.remove();
                 });
+                
+                if (window.uiManager) {
+                    window.uiManager.showToast('All notifications marked as read', 'success');
+                }
+            } else {
+                throw new Error(data.message || 'Failed to mark all as read');
             }
         } catch (error) {
             console.error('Error marking all as read:', error);
+            if (window.uiManager) {
+                window.uiManager.handleApiError(error, 'Mark All as Read');
+            }
+        } finally {
+            // Restore button state
+            if (btn) {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
         }
     }
 }
 
 // Export for use in panel-specific files
 window.NotificationManager = NotificationManager;
+
+} // End of else block for preventing re-declaration

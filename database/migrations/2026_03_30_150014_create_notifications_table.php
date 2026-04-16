@@ -16,10 +16,12 @@ return new class extends Migration
             $table->text('message');
             $table->json('data')->nullable();
             $table->dateTime('read_at')->nullable();
+            $table->boolean('is_read')->default(false);
             $table->timestamps();
 
             $table->index('user_id');
             $table->index('read_at');
+            $table->index('is_read');
             $table->index('created_at');
         });
     }

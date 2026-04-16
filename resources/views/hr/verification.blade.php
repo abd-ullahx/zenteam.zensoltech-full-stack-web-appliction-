@@ -30,19 +30,19 @@
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
                     <div class="verification-stats-card">
-                        <div class="verification-stats-value total">2</div>
+                        <div class="verification-stats-value total">{{ $stats['total'] ?? 0 }}</div>
                         <div class="verification-stats-label">Total Cases</div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="verification-stats-card">
-                        <div class="verification-stats-value in-progress">1</div>
+                        <div class="verification-stats-value in-progress">{{ $stats['in_progress'] ?? 0 }}</div>
                         <div class="verification-stats-label">In Progress</div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="verification-stats-card">
-                        <div class="verification-stats-value completed">1</div>
+                        <div class="verification-stats-value completed">{{ $stats['completed'] ?? 0 }}</div>
                         <div class="verification-stats-label">Completed</div>
                     </div>
                 </div>
@@ -50,138 +50,82 @@
 
             <!-- Verification Cards -->
             <div class="verification-list">
-                <!-- Verification 1: Jennifer Lee - In Progress -->
-                <div class="verification-card">
-                    <div class="candidate-header">
-                        <div class="candidate-avatar" style="background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);">JL</div>
-                        <div class="flex-grow-1">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="candidate-name">Jennifer Lee</span>
-                                <span class="candidate-id">NEW001</span>
-                                <span class="status-badge in-progress">in-progress</span>
+                @forelse($verifications as $candidateId => $verification)
+                    @php
+                        $candidate = $verification['candidate'];
+                        $application = $verification['application'];
+                        $documents = $verification['documents'];
+                        $overallStatus = $verification['overall_status'];
+                        $initials = strtoupper(substr($candidate->name, 0, 1) . substr(strrchr($candidate->name, ' ') ?: ' ' . $candidate->name, 1, 1));
+                        $colors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#14b8a6'];
+                        $avatarColor = $colors[$loop->index % count($colors)];
+                    @endphp
+                    <div class="verification-card">
+                        <div class="candidate-header">
+                            <div class="candidate-avatar" style="background: linear-gradient(135deg, {{ $avatarColor }} 0%, {{ $avatarColor }}80 100%);">{{ $initials }}</div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="candidate-name">{{ $candidate->name }}</span>
+                                    <span class="candidate-id">APP{{ str_pad($application->id, 4, '0', STR_PAD_LEFT) }}</span>
+                                    <span class="status-badge {{ $overallStatus }}">{{ $overallStatus }}</span>
+                                </div>
+                                <div class="candidate-position">{{ $application->jobPosition->title ?? 'N/A' }}</div>
                             </div>
-                            <div class="candidate-position">Marketing Specialist</div>
                         </div>
-                    </div>
 
-                    <div class="document-status-label">Document Status:</div>
+                        <div class="document-status-label">Document Status:</div>
 
-                    <div class="document-item">
-                        <div class="document-info">
-                            <div class="document-icon">
-                                <i class="fas fa-file-alt"></i>
+                        @forelse($documents as $doc)
+                            @php
+                                $iconClass = match($doc->document_type) {
+                                    'degree_certificate' => 'fa-file-alt',
+                                    'id_proof' => 'fa-id-card',
+                                    'previous_employment' => 'fa-briefcase',
+                                    'background_check' => 'fa-shield-alt',
+                                    'resume' => 'fa-file-pdf',
+                                    default => 'fa-file'
+                                };
+                                $docName = $doc->document_name ?? ucwords(str_replace('_', ' ', $doc->document_type));
+                            @endphp
+                            <div class="document-item">
+                                <div class="document-info">
+                                    <div class="document-icon">
+                                        <i class="fas {{ $iconClass }}"></i>
+                                    </div>
+                                    <span class="document-name">{{ $docName }}</span>
+                                </div>
+                                <div class="document-verification">
+                                    @if($doc->status === 'verified')
+                                        <span class="verified-badge">
+                                            <i class="fas fa-check-circle"></i> Verified
+                                        </span>
+                                    @elseif($doc->status === 'rejected')
+                                        <span class="rejected-badge" style="color: #ef4444;">
+                                            <i class="fas fa-times-circle"></i> Rejected
+                                        </span>
+                                    @else
+                                        <span class="pending-badge">
+                                            <i class="far fa-clock"></i> Pending
+                                        </span>
+                                        <a href="{{ route('hr.verification.download', $doc->id) }}" class="btn-review">Review</a>
+                                    @endif
+                                </div>
                             </div>
-                            <span class="document-name">Degree Certificate</span>
-                        </div>
-                        <div class="document-verification">
-                            <span class="verified-badge">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="document-item">
-                        <div class="document-info">
-                            <div class="document-icon">
-                                <i class="fas fa-id-card"></i>
+                        @empty
+                            <div class="document-item">
+                                <div class="document-info">
+                                    <span class="text-muted">No documents submitted yet</span>
+                                </div>
                             </div>
-                            <span class="document-name">ID Proof</span>
-                        </div>
-                        <div class="document-verification">
-                            <span class="verified-badge">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </div>
+                        @endforelse
                     </div>
-
-                    <div class="document-item">
-                        <div class="document-info">
-                            <div class="document-icon">
-                                <i class="fas fa-briefcase"></i>
-                            </div>
-                            <span class="document-name">Previous Employment</span>
-                        </div>
-                        <div class="document-verification">
-                            <span class="pending-badge">
-                                <i class="far fa-clock"></i> Pending
-                            </span>
-                            <button class="btn-review">Review</button>
-                        </div>
+                @empty
+                    <div class="verification-card text-center py-5">
+                        <i class="fas fa-clipboard-check text-muted fa-3x mb-3"></i>
+                        <h5 class="text-muted">No verifications pending</h5>
+                        <p class="text-secondary">There are no active document verification cases at the moment.</p>
                     </div>
-                </div>
-
-                <!-- Verification 2: Michael Chen - Completed -->
-                <div class="verification-card">
-                    <div class="candidate-header">
-                        <div class="candidate-avatar" style="background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);">MC</div>
-                        <div class="flex-grow-1">
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="candidate-name">Michael Chen</span>
-                                <span class="candidate-id">NEW002</span>
-                                <span class="status-badge completed">completed</span>
-                            </div>
-                            <div class="candidate-position">Product Manager</div>
-                        </div>
-                    </div>
-
-                    <div class="document-status-label">Document Status:</div>
-
-                    <div class="document-item">
-                        <div class="document-info">
-                            <div class="document-icon">
-                                <i class="fas fa-file-alt"></i>
-                            </div>
-                            <span class="document-name">Degree Certificate</span>
-                        </div>
-                        <div class="document-verification">
-                            <span class="verified-badge">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="document-item">
-                        <div class="document-info">
-                            <div class="document-icon">
-                                <i class="fas fa-id-card"></i>
-                            </div>
-                            <span class="document-name">ID Proof</span>
-                        </div>
-                        <div class="document-verification">
-                            <span class="verified-badge">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="document-item">
-                        <div class="document-info">
-                            <div class="document-icon">
-                                <i class="fas fa-briefcase"></i>
-                            </div>
-                            <span class="document-name">Previous Employment</span>
-                        </div>
-                        <div class="document-verification">
-                            <span class="verified-badge">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="document-item">
-                        <div class="document-info">
-                            <div class="document-icon">
-                                <i class="fas fa-shield-alt"></i>
-                            </div>
-                            <span class="document-name">Background Check</span>
-                        </div>
-                        <div class="document-verification">
-                            <span class="verified-badge">
-                                <i class="fas fa-check-circle"></i> Verified
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                @endforelse
             </div>
         </div>
     </main>

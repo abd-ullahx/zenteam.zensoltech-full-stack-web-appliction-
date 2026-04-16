@@ -22,6 +22,7 @@ return new class extends Migration
             $table->index('project_id');
             $table->index('status');
             $table->index('deadline');
+            $table->index(['status', 'deadline']);
         });
     }
 

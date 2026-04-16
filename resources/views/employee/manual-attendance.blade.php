@@ -104,16 +104,31 @@
             <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div>
                     <h1 class="page-title mb-1">My Manual Attendance</h1>
-                    <p class="page-subtitle">View and manage your manual attendance requests</p>
+                    @php
+                        $isAllMonths = empty($month);
+                        $filterLabel = $isAllMonths ? 'All Months' : \Carbon\Carbon::parse($month)->format('F Y');
+                        $isCurrentMonth = !$isAllMonths && \Carbon\Carbon::parse($month)->format('Y-m') === now()->format('Y-m');
+                    @endphp
+                    <p class="page-subtitle">
+                        <i class="far fa-calendar-alt me-1"></i>
+                        Showing: <strong>{{ $filterLabel }}</strong>
+                        @if($isCurrentMonth)
+                            <span class="badge bg-primary ms-1">Current Month</span>
+                        @endif
+                    </p>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <form action="{{ route('employee.manual-attendance') }}" method="GET" class="d-flex align-items-center gap-2">
-                        <label class="text-muted mb-0"><i class="far fa-calendar-alt me-1"></i>Filter:</label>
-                        <select name="month" class="form-select-modern" onchange="this.form.submit()">
-                            @foreach($availableMonths as $value => $label)
-                                <option value="{{ $value }}" {{ $month == $value ? 'selected' : '' }}>{{ $label }}</option>
-                            @endforeach
-                        </select>
+                    <form id="filterForm" action="{{ route('employee.manual-attendance') }}" method="GET" class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
+                        <label class="text-secondary mb-0">Select Month:</label>
+                        <input type="month" name="month" id="monthInput" class="month-selector" value="{{ $month ?? now()->format('Y-m') }}">
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="filter-btn">
+                                <i class="fas fa-filter me-1"></i>Filter
+                            </button>
+                            <button type="button" class="clear-btn" onclick="resetFilter()">
+                                <i class="fas fa-times me-1"></i>Clear
+                            </button>
+                        </div>
                     </form>
                     <a href="{{ route('employee.apply-manual-attendance') }}" class="btn btn-primary d-flex align-items-center gap-2">
                         <i class="fas fa-plus"></i>
@@ -302,6 +317,45 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Set notification context - marks attendance notifications as read automatically when viewing attendance page
+        if (typeof window.notificationContext !== 'undefined') {
+            window.notificationContext = { type: 'attendance', id: null, active: true };
+        }
+        
+        /**
+         * Reset filter to show current month
+         */
+        function resetFilter() {
+            // Show loading state
+            const clearBtn = document.querySelector('.clear-btn');
+            const originalText = clearBtn.innerHTML;
+            clearBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Loading...';
+            clearBtn.disabled = true;
+            
+            // Get current month
+            const now = new Date();
+            const currentMonth = now.toISOString().slice(0, 7); // YYYY-MM format
+            
+            // Update URL with current month
+            const url = new URL(window.location.href);
+            url.searchParams.set('month', currentMonth);
+            
+            // Navigate to URL with current month
+            window.location.href = url.toString();
+        }
+        
+        /**
+         * Validate month input before form submission
+         */
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            const monthInput = document.getElementById('monthInput');
+            const filterBtn = document.querySelector('.filter-btn');
+            
+            // Show loading state
+            filterBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Filtering...';
+            filterBtn.disabled = true;
+        });
+        
         // Handle delete button clicks
         document.querySelectorAll('.action-btn.delete').forEach(btn => {
             btn.addEventListener('click', function() {

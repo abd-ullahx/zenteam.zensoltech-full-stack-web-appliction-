@@ -29,9 +29,11 @@ return new class extends Migration
         });
 
         // Also add documents JSON column to users table for backward compatibility
-        Schema::table('users', function (Blueprint $table) {
-            $table->json('documents')->nullable()->after('profile_photo');
-        });
+        if (!Schema::hasColumn('users', 'documents')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->json('documents')->nullable();
+            });
+        }
     }
 
     /**
@@ -41,8 +43,10 @@ return new class extends Migration
     {
         Schema::dropIfExists('documents');
 
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('documents');
-        });
+        if (Schema::hasColumn('users', 'documents')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropColumn('documents');
+            });
+        }
     }
 };

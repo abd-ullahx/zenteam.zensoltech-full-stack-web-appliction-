@@ -14,6 +14,8 @@ return new class extends Migration
             $table->foreignId('job_position_id')->constrained('job_positions')->onDelete('cascade');
             $table->enum('status', ['submitted', 'under_review', 'shortlisted', 'interview_scheduled', 'selected', 'rejected', 'withdrawn'])->default('submitted');
             $table->text('cover_letter')->nullable();
+            $table->string('resume_path')->nullable();
+            $table->string('additional_documents_path')->nullable();
             $table->dateTime('applied_at')->useCurrent();
             $table->timestamps();
 

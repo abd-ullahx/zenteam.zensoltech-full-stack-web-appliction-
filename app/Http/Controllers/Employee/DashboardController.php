@@ -124,7 +124,7 @@ class DashboardController extends Controller
             return $actions;
         }
 
-        // Employee, Manager, HR: Apply Leave, Attendance Summary, Monthly Report, Daily Tasks
+        // Employee, Manager, HR: Apply Leave, Attendance Summary, Daily Tasks
         $actions[] = [
             'route' => 'employee.apply-leave',
             'icon' => 'fa-calendar-alt',
@@ -136,12 +136,6 @@ class DashboardController extends Controller
             'icon' => 'fa-user-check',
             'title' => 'Attendance Summary',
             'description' => 'View attendance records'
-        ];
-        $actions[] = [
-            'route' => 'employee.progress-report',
-            'icon' => 'fa-chart-bar',
-            'title' => 'Monthly Report',
-            'description' => 'View monthly work report'
         ];
         $actions[] = [
             'route' => 'employee.daily-updates',

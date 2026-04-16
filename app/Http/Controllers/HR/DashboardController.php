@@ -314,11 +314,6 @@ class DashboardController extends Controller
         return view('hr.job-postings');
     }
 
-    public function applications()
-    {
-        return view('hr.applications');
-    }
-
     /**
      * Documents
      */
@@ -336,11 +331,11 @@ class DashboardController extends Controller
     }
 
     /**
-     * Candidates
+     * Applications (Candidate Management)
      */
-    public function candidates()
+    public function applications()
     {
-        return view('hr.candidates');
+        return view('hr.applications');
     }
 
     /**

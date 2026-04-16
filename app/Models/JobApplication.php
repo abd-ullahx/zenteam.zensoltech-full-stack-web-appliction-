@@ -13,20 +13,14 @@ class JobApplication extends Model
         'candidate_id',
         'job_position_id',
         'cover_letter',
-        'expected_salary',
-        'available_from',
-        'why_interested',
-        'resume_file',
+        'resume_path',
+        'additional_documents_path',
         'status',
-        'submitted_at',
-        'hr_notes',
-        'withdrawn_at',
-        'withdrawal_reason',
+        'applied_at',
     ];
 
     protected $casts = [
-        'submitted_at' => 'datetime',
-        'withdrawn_at' => 'datetime',
+        'applied_at' => 'datetime',
     ];
 
     // Relationships
@@ -62,8 +56,16 @@ class JobApplication extends Model
 
     public function getResumeUrlAttribute()
     {
-        if ($this->resume_file) {
-            return asset('uploads/resumes/' . $this->resume_file);
+        if ($this->resume_path) {
+            return asset('storage/' . $this->resume_path);
+        }
+        return null;
+    }
+
+    public function getAdditionalDocumentsUrlAttribute()
+    {
+        if ($this->additional_documents_path) {
+            return asset('storage/' . $this->additional_documents_path);
         }
         return null;
     }

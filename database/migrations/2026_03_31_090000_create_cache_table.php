@@ -12,6 +12,7 @@ return new class extends Migration
             $table->string('key', 255)->primary();
             $table->mediumText('value');
             $table->integer('expiration');
+            $table->index('expiration');
         });
 
         Schema::create('cache_locks', function (Blueprint $table) {

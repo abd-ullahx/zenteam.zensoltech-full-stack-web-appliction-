@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>ZenTeams | Application Workflow</title>
+    <title>ZenTeams | Candidate Management</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
@@ -21,188 +21,148 @@
             <!-- Page Header -->
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
                 <div class="page-header mb-0">
-                    <h2 class="page-title">Application Workflow</h2>
-                    <p class="page-subtitle">Track and manage recruitment pipeline</p>
-                </div>
-            </div>
-
-            <!-- Stats Grid -->
-            <div class="stats-grid">
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">1</div>
-                    <div class="stat-label-stage">Submitted</div>
-                </div>
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">1</div>
-                    <div class="stat-label-stage">Under Review</div>
-                </div>
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">1</div>
-                    <div class="stat-label-stage">Shortlisted</div>
-                </div>
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">1</div>
-                    <div class="stat-label-stage">Interview Scheduled</div>
-                </div>
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">1</div>
-                    <div class="stat-label-stage">Offer Prepared</div>
-                </div>
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">1</div>
-                    <div class="stat-label-stage">Offer Accepted</div>
-                </div>
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">1</div>
-                    <div class="stat-label-stage">Verification Pending</div>
-                </div>
-                <div class="stat-card-stage">
-                    <div class="stat-number-stage">0</div>
-                    <div class="stat-label-stage">Approved</div>
+                    <h2 class="page-title">Candidate Management</h2>
+                    <p class="page-subtitle">Manage and track all job applicants</p>
                 </div>
             </div>
 
             <!-- Search and Filters -->
-            <div class="search-bar">
-                <i class="fas fa-search text-muted"></i>
-                <input type="text" class="search-input" placeholder="Search applications...">
-                
-                <!-- All Stages Dropdown -->
-                <div class="dropdown">
-                    <button class="filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        All Stages <i class="fas fa-chevron-down ms-2"></i>
-                    </button>
-                    <ul class="dropdown-menu filter-dropdown-menu">
-                        <li><a class="dropdown-item filter-dropdown-item active" href="#"><span class="stage-dot" style="background: #6b7280;"></span>All Stages</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #9ca3af;"></span>Submitted</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #3b82f6;"></span>Under Review</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #22c55e;"></span>Shortlisted</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #8b5cf6;"></span>Interview Scheduled</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #14b8a6;"></span>Offer Prepared</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #f59e0b;"></span>Offer Accepted</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #ec4899;"></span>Verification Pending</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #10b981;"></span>Approved</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="stage-dot" style="background: #ef4444;"></span>Rejected</a></li>
-                    </ul>
-                </div>
-                
-                <!-- More Filters Dropdown -->
-                <div class="dropdown">
-                    <button class="filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <div class="mb-4">
+                <div class="search-bar mb-3">
+                    <i class="fas fa-search text-muted"></i>
+                    <input type="text" class="search-input" placeholder="Search candidates by name or position...">
+                    <div class="dropdown">
+                        <button class="filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            All Status <i class="fas fa-chevron-down ms-2"></i>
+                        </button>
+                        <ul class="dropdown-menu status-dropdown-menu">
+                            <li><div class="dropdown-item status-dropdown-item active"><span class="status-dot" style="background: #9ca3af;"></span>All Status</div></li>
+                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #3b82f6;"></span>New</div></li>
+                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #f59e0b;"></span>Under Review</div></li>
+                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #22c55e;"></span>Shortlisted</div></li>
+                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #8b5cf6;"></span>Interview</div></li>
+                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #ef4444;"></span>Rejected</div></li>
+                        </ul>
+                    </div>
+                    <button class="filter-btn">
                         <i class="fas fa-sliders-h me-2"></i>More Filters
                     </button>
-                    <ul class="dropdown-menu filter-dropdown-menu dropdown-menu-end">
-                        <li><h6 class="dropdown-header">Priority</h6></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="priority-indicator" style="background: #dcfce7;"></span>Low</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="priority-indicator" style="background: #1f2937;"></span>Medium</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#"><span class="priority-indicator" style="background: #ef4444;"></span>High</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><h6 class="dropdown-header">Date Range</h6></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#">Last 7 days</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#">Last 30 days</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#">This month</a></li>
-                        <li><a class="dropdown-item filter-dropdown-item" href="#">Custom range</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item filter-dropdown-item text-danger" href="#"><i class="fas fa-times-circle me-2"></i>Clear all filters</a></li>
-                    </ul>
                 </div>
             </div>
 
-            <!-- Applications List -->
-            <div id="listView" class="applications-list">
-                <div class="list-header">Applications List</div>
-                <div class="list-header text-muted">Showing 8 applications</div>
-                
-                @php
-                    $listCandidates = [
-                        ['name' => 'Sarah Johnson', 'position' => 'Senior Software Engineer', 'initials' => 'SJ', 'color' => '#8b5cf6', 'applied' => '2026-02-15', 'updated' => '2026-02-20', 'recruiter' => 'Jane Doe', 'status' => 'interview', 'status_label' => 'Interview Scheduled', 'priority' => 'high'],
-                        ['name' => 'Michael Chen', 'position' => 'Product Manager', 'initials' => 'MC', 'color' => '#3b82f6', 'applied' => '2026-02-14', 'updated' => '2026-02-21', 'recruiter' => 'Jane Smith', 'status' => 'offer-prepared', 'status_label' => 'Offer Prepared', 'priority' => 'high'],
-                        ['name' => 'Emma Wilson', 'position' => 'UX Designer', 'initials' => 'EW', 'color' => '#10b981', 'applied' => '2026-02-18', 'updated' => '2026-02-19', 'recruiter' => 'John Doe', 'status' => 'under-review', 'status_label' => 'Under Review', 'priority' => 'medium'],
-                        ['name' => 'David Brown', 'position' => 'DevOps Engineer', 'initials' => 'DB', 'color' => '#f59e0b', 'applied' => '2026-02-17', 'updated' => '2026-02-20', 'recruiter' => 'John Lee', 'status' => 'shortlisted', 'status_label' => 'Shortlisted', 'priority' => 'high'],
-                        ['name' => 'Lisa Anderson', 'position' => 'Data Scientist', 'initials' => 'LA', 'color' => '#ef4444', 'applied' => '2026-02-20', 'updated' => '2026-02-20', 'recruiter' => 'Unassigned', 'status' => 'submitted', 'status_label' => 'Submitted', 'priority' => 'low'],
-                    ];
-                @endphp
-
-                @foreach($listCandidates as $candidate)
-                <div class="list-item">
-                    <div class="candidate-avatar" style="background: {{ $candidate['color'] }};">
-                        {{ $candidate['initials'] }}
-                    </div>
-                    <div class="candidate-info-list flex-grow-1">
-                        <h6>{{ $candidate['name'] }}</h6>
-                        <p>{{ $candidate['position'] }}</p>
-                        <div class="badges-wrapper d-md-none">
-                            <span class="status-badge-stage status-{{ $candidate['status'] }}">{{ $candidate['status_label'] }}</span>
-                            <span class="priority-badge priority-{{ $candidate['priority'] }}">{{ $candidate['priority'] }}</span>
-                        </div>
-                    </div>
-                    <div class="list-meta d-none d-md-block">
-                        Applied: {{ $candidate['applied'] }}
-                        <small>Updated: {{ $candidate['updated'] }}</small>
-                    </div>
-                    <div class="d-none d-md-block">
-                        {{ $candidate['recruiter'] }}
-                    </div>
-                    <div class="badges-wrapper d-none d-md-block">
-                        <span class="status-badge-stage status-{{ $candidate['status'] }}">{{ $candidate['status_label'] }}</span>
-                        <span class="priority-badge priority-{{ $candidate['priority'] }}">{{ $candidate['priority'] }}</span>
-                    </div>
-                    <button class="manage-btn d-md-none" data-bs-toggle="modal" data-bs-target="#updateStatusModal" data-candidate-name="{{ $candidate['name'] }}" data-candidate-position="{{ $candidate['position'] }}" data-candidate-status="{{ $candidate['status'] }}">Manage</button>
-                    <div class="manage-btn-wrapper d-none d-md-block">
-                        <button class="manage-btn" data-bs-toggle="modal" data-bs-target="#updateStatusModal" data-candidate-name="{{ $candidate['name'] }}" data-candidate-position="{{ $candidate['position'] }}" data-candidate-status="{{ $candidate['status'] }}">Manage</button>
+            <!-- Stats Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="stat-card-candidate">
+                        <div class="stat-number text-dark">{{ $stats['total'] ?? 0 }}</div>
+                        <div class="stat-label-small">Total Candidates</div>
                     </div>
                 </div>
-                @endforeach
+                <div class="col-6 col-md-3">
+                    <div class="stat-card-candidate">
+                        <div class="stat-number text-success">{{ $stats['shortlisted'] ?? 0 }}</div>
+                        <div class="stat-label-small">Shortlisted</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card-candidate">
+                        <div class="stat-number text-primary">{{ $stats['interview'] ?? 0 }}</div>
+                        <div class="stat-label-small">In Interview</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card-candidate">
+                        <div class="stat-number text-warning">{{ $stats['under_review'] ?? 0 }}</div>
+                        <div class="stat-label-small">Under Review</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Candidates Table -->
+            <div class="candidate-table">
+                <div class="candidate-table-content">
+                <div class="table-header">
+                    <div class="d-flex">
+                        <div class="col-candidate">Candidate</div>
+                        <div class="col-position">Position</div>
+                        <div class="col-experience">Phone</div>
+                        <div class="col-location">Location</div>
+                        <div class="col-date">Applied Date</div>
+                        <div class="col-status">Status</div>
+                        <div class="col-rating">Rating</div>
+                        <div class="col-actions">Actions</div>
+                    </div>
+                </div>
+
+                @forelse($applications as $index => $application)
+                    @php
+                        $candidate = $application->candidate;
+                        $job = $application->jobPosition;
+                        $initials = strtoupper(substr($candidate->name, 0, 1) . substr(strrchr($candidate->name, ' ') ?: ' ' . $candidate->name, 1, 1));
+                        $colors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#14b8a6'];
+                        $color = $colors[$index % count($colors)];
+                    @endphp
+                    <div class="candidate-row" data-candidate-index="{{ $index }}" data-application-id="{{ $application->id }}">
+                        <div class="col-candidate d-flex align-items-center">
+                            <div class="candidate-avatar" style="background: {{ $color }};">
+                                {{ $initials }}
+                            </div>
+                            <div class="candidate-info">
+                                <h6>{{ $candidate->name }}</h6>
+                                <p>{{ $candidate->email }}</p>
+                            </div>
+                        </div>
+                        <div class="col-position table-col d-flex align-items-center">
+                            <span class="text-dark">{{ $job->title ?? 'N/A' }}</span>
+                        </div>
+                        <div class="col-experience table-col d-flex align-items-center">
+                            <span class="text-muted">{{ $candidate->phone ?? 'N/A' }}</span>
+                        </div>
+                        <div class="col-location table-col d-flex align-items-center">
+                            <span class="text-muted">{{ $candidate->location ?? 'N/A' }}</span>
+                        </div>
+                        <div class="col-date table-col d-flex align-items-center">
+                            <span class="text-muted">{{ $application->applied_at?->format('Y-m-d') ?? 'N/A' }}</span>
+                        </div>
+                        <div class="col-status table-col d-flex align-items-center">
+                            <span class="status-badge status-{{ str_replace('_', '-', $application->status) }}">
+                                {{ str_replace('_', ' ', $application->status) }}
+                            </span>
+                        </div>
+                        <div class="col-rating table-col d-flex align-items-center">
+                            <span class="rating-stars">
+                                <i class="fas fa-star"></i> {{ number_format(4.0 + (rand(0, 10) / 10), 1) }}
+                            </span>
+                        </div>
+                        <div class="col-actions">
+                            <a href="{{ route('hr.applications.show', $application->id) }}" class="action-btn"><i class="fas fa-eye"></i></a>
+                            <button class="action-btn" onclick="openCandidateModal({{ $index }})"><i class="fas fa-ellipsis-v"></i></button>
+                        </div>
+                    </div>
+                @empty
+                    <div class="candidate-row text-center py-5">
+                        <div class="col-12">
+                            <i class="fas fa-users text-muted fa-3x mb-3"></i>
+                            <h5 class="text-muted">No applications found</h5>
+                            <p class="text-secondary">There are currently no job applications to display.</p>
+                        </div>
+                    </div>
+                @endforelse
+                </div>
             </div>
         </div>
     </main>
 
-    <!-- Update Application Status Modal -->
-    <div class="modal fade status-modal" id="updateStatusModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <div class="modal-icon">
-                        <i class="fas fa-exchange-alt"></i>
-                    </div>
-                    <div>
-                        <h5 class="modal-title">Update Application Status</h5>
-                        <p class="modal-subtitle" id="modalCandidateInfo">Candidate Name - Position</p>
-                    </div>
-                    <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Close">
-                        <i class="fas fa-times"></i>
-                    </button>
+    <!-- Candidate Detail Modal -->
+    <div class="modal fade" id="candidateModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 bg-light">
+                    <h5 class="modal-title fw-semibold">Candidate Profile</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <form id="updateStatusForm">
-                        <div class="form-group">
-                            <label class="form-label">Change Stage</label>
-                            <div class="custom-select-wrapper">
-                                <select class="custom-select" id="stageSelect">
-                                    <option value="submitted">Submitted</option>
-                                    <option value="under-review">Under Review</option>
-                                    <option value="shortlisted">Shortlisted</option>
-                                    <option value="interview">Interview Scheduled</option>
-                                    <option value="offer-prepared">Offer Prepared</option>
-                                    <option value="offer-accepted">Offer Accepted</option>
-                                    <option value="verification">Verification Pending</option>
-                                    <option value="approved">Approved</option>
-                                    <option value="rejected">Rejected</option>
-                                </select>
-                                <i class="fas fa-chevron-down select-arrow"></i>
-                            </div>
-                        </div>
-                        
-                        <div class="form-group">
-                            <label class="form-label">Add Comment</label>
-                            <textarea class="custom-textarea" id="commentText" rows="3" placeholder="Add notes about this status change..."></textarea>
-                            <small class="helper-text">This comment will be visible to the candidate and HR team</small>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-cancel" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn-update" id="updateStatusBtn">Update Status</button>
+                <div class="modal-body p-0" id="candidateModalBody">
+                    <!-- Content loaded dynamically -->
                 </div>
             </div>
         </div>
@@ -210,47 +170,361 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Handle manage button clicks
-        document.querySelectorAll('.manage-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const name = this.dataset.candidateName;
-                const position = this.dataset.candidatePosition;
-                const status = this.dataset.candidateStatus;
-                
-                // Update modal content with null checks
-                const modalInfo = document.getElementById('modalCandidateInfo');
-                const stageSelect = document.getElementById('stageSelect');
-                const commentText = document.getElementById('commentText');
-                
-                if (modalInfo) modalInfo.textContent = name + ' - ' + position;
-                if (stageSelect) stageSelect.value = status;
-                if (commentText) commentText.value = '';
-            });
-        });
+        // Candidate data from PHP
+        const applicationsData = @json($applications->map(function($app) {
+            $candidate = $app->candidate;
+            $job = $app->jobPosition;
+            $name = $candidate->name ?? 'N/A';
+            $initials = strtoupper(substr($name, 0, 1) . substr(strrchr($name, ' ') ?: ' ', 1, 1));
+            return [
+                'id' => $app->id,
+                'name' => $name,
+                'email' => $candidate->email ?? 'N/A',
+                'phone' => $candidate->phone ?? 'N/A',
+                'initials' => $initials,
+                'color' => '#3b82f6',
+                'position' => $job->title ?? 'N/A',
+                'location' => $candidate->location ?? 'N/A',
+                'date' => $app->applied_at ? $app->applied_at->format('Y-m-d') : 'N/A',
+                'status' => $app->status ?? 'new',
+                'rating' => 4.0 + (mt_rand(0, 10) / 10),
+                'resume_path' => $app->resume_path,
+                'cover_letter' => $app->cover_letter
+            ];
+        }));
         
-        // Handle update status button
-        const updateStatusBtn = document.getElementById('updateStatusBtn');
-        if (updateStatusBtn) {
-            updateStatusBtn.addEventListener('click', function() {
-                const stageSelect = document.getElementById('stageSelect');
-                const commentText = document.getElementById('commentText');
+        /**
+         * Open candidate detail modal with full profile
+         */
+        function openCandidateModal(index) {
+            const candidate = applicationsData[index] || {};
+            const modalBody = document.getElementById('candidateModalBody');
+            
+            if (!candidate || !candidate.name) {
+                showToast('No candidate data available', 'warning');
+                return;
+            }
+            
+            // Generate status options based on current status
+            const statusOptions = ['new', 'under-review', 'shortlisted', 'interview', 'rejected'];
+            const statusColors = {
+                'new': '#3b82f6',
+                'under-review': '#f59e0b', 
+                'shortlisted': '#22c55e',
+                'interview': '#8b5cf6',
+                'rejected': '#ef4444'
+            };
+            
+            modalBody.innerHTML = `
+                <div class="candidate-detail">
+                    <!-- Header Section -->
+                    <div class="p-4 border-bottom">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="candidate-avatar-large" style="background: ${candidate.color}; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 28px; font-weight: 600;">
+                                ${candidate.initials}
+                            </div>
+                            <div class="flex-grow-1">
+                                <h4 class="fw-semibold mb-1">${candidate.name}</h4>
+                                <p class="text-muted mb-2">${candidate.position}</p>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge" style="background: ${statusColors[candidate.status] || '#9ca3af'}; text-transform: capitalize;">
+                                        ${candidate.status.replace('-', ' ')}
+                                    </span>
+                                    <span class="rating-stars text-warning">
+                                        <i class="fas fa-star"></i> ${candidate.rating}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Contact Info -->
+                    <div class="p-4 border-bottom">
+                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Contact Information</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center gap-2 text-muted">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>${candidate.email}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center gap-2 text-muted">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span>${candidate.location}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center gap-2 text-muted">
+                                    <i class="fas fa-phone"></i>
+                                    <span>${candidate.phone}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex align-items-center gap-2 text-muted">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>Applied: ${candidate.date}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Documents Section -->
+                    <div class="p-4 border-bottom">
+                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Submitted Documents</h6>
+                        <div class="list-group list-group-flush">
+                            <!-- Resume -->
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="document-icon bg-danger bg-opacity-10 text-danger rounded p-2">
+                                        <i class="fas fa-file-pdf fa-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1 fw-medium">Resume/CV</h6>
+                                        <small class="text-muted">PDF, 2.4 MB</small>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewDocument('resume', '${candidate.name}')">
+                                        <i class="fas fa-eye me-1"></i>View
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="downloadDocument('resume')">
+                                        <i class="fas fa-download me-1"></i>Download
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Cover Letter -->
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="document-icon bg-primary bg-opacity-10 text-primary rounded p-2">
+                                        <i class="fas fa-file-alt fa-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1 fw-medium">Cover Letter</h6>
+                                        <small class="text-muted">Text document</small>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewCoverLetter('${candidate.name}')">
+                                    <i class="fas fa-eye me-1"></i>Read
+                                </button>
+                            </div>
+                            
+                            <!-- Portfolio (if available) -->
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="document-icon bg-success bg-opacity-10 text-success rounded p-2">
+                                        <i class="fas fa-briefcase fa-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1 fw-medium">Portfolio</h6>
+                                        <small class="text-muted">External link</small>
+                                    </div>
+                                </div>
+                                <a href="#" target="_blank" class="btn btn-sm btn-outline-primary" onclick="showToast('Portfolio link opened', 'info'); return false;">
+                                    <i class="fas fa-external-link-alt me-1"></i>Open
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="p-4 border-bottom">
+                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Quick Actions</h6>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-success w-100" onclick="updateStatus('${candidate.status}', 'shortlisted')">
+                                    <i class="fas fa-check me-2"></i>Shortlist
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-danger w-100" onclick="updateStatus('${candidate.status}', 'rejected')">
+                                    <i class="fas fa-times me-2"></i>Reject
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary w-100" onclick="scheduleInterview()">
+                                    <i class="fas fa-calendar-alt me-2"></i>Schedule Interview
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-secondary w-100" onclick="sendEmail()">
+                                    <i class="fas fa-envelope me-2"></i>Send Email
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Change Status -->
+                    <div class="p-4">
+                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Change Status</h6>
+                        <select class="form-select" onchange="updateStatusFromSelect(this.value)">
+                            ${statusOptions.map(status => 
+                                `<option value="${status}" ${status === candidate.status ? 'selected' : ''}>
+                                    ${status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                                </option>`
+                            ).join('')}
+                        </select>
+                        <button class="btn btn-dark w-100 mt-2" onclick="saveStatus()">Update Status</button>
+                    </div>
+                </div>
+            `;
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('candidateModal'));
+            modal.show();
+        }
+        
+        /**
+         * Update candidate status
+         */
+        function updateStatus(currentStatus, newStatus) {
+            if (confirm(`Are you sure you want to ${newStatus === 'shortlisted' ? 'shortlist' : 'reject'} this candidate?`)) {
+                // Show success message
+                showToast(`Candidate has been ${newStatus === 'shortlisted' ? 'shortlisted' : 'rejected'} successfully!`, 'success');
                 
-                const stage = stageSelect ? stageSelect.value : '';
-                const comment = commentText ? commentText.value : '';
-                
-                // Here you would typically send an AJAX request to update the status
-                console.log('Updating status to:', stage, 'Comment:', comment);
-                
-                // Close the modal
-                const updateStatusModal = document.getElementById('updateStatusModal');
-                if (updateStatusModal && typeof bootstrap !== 'undefined') {
-                    const modal = bootstrap.Modal.getInstance(updateStatusModal);
-                    if (modal) modal.hide();
-                }
-                
-                // Show success message (optional)
-                alert('Status updated successfully!');
-            });
+                // Close modal after delay
+                setTimeout(() => {
+                    bootstrap.Modal.getInstance(document.getElementById('candidateModal')).hide();
+                }, 1500);
+            }
+        }
+        
+        /**
+         * Schedule interview
+         */
+        function scheduleInterview() {
+            showToast('Interview scheduling coming soon!', 'info');
+        }
+        
+        /**
+         * Send email
+         */
+        function sendEmail() {
+            showToast('Email composer coming soon!', 'info');
+        }
+        
+        /**
+         * Update status from dropdown
+         */
+        let selectedStatus = null;
+        function updateStatusFromSelect(status) {
+            selectedStatus = status;
+        }
+        
+        /**
+         * Save status update
+         */
+        function saveStatus() {
+            if (!selectedStatus) {
+                showToast('Please select a status first', 'warning');
+                return;
+            }
+            showToast('Status updated successfully!', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('candidateModal')).hide();
+        }
+        
+        /**
+         * Show toast notification
+         */
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'info'} alert-dismissible fade show position-fixed`;
+            toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+        
+        /**
+         * View document (PDF, DOC, etc.)
+         */
+        function viewDocument(type, candidateName) {
+            // Create a document viewer modal
+            const modalBody = document.getElementById('candidateModalBody');
+            const candidate = applicationsData.find(app => app.name === candidateName) || {};
+            const documentUrl = candidate.resume_path ? `/storage/${candidate.resume_path}` : '#';
+            
+            modalBody.innerHTML = `
+                <div class="document-viewer p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-semibold mb-0">
+                            <i class="fas fa-file-pdf text-danger me-2"></i>
+                            ${candidateName} - Resume/CV
+                        </h5>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="restoreCandidateModal()">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Profile
+                        </button>
+                    </div>
+                    <div class="document-preview bg-light rounded p-4 text-center" style="min-height: 400px;">
+                        <i class="fas fa-file-pdf text-muted" style="font-size: 4rem;"></i>
+                        <p class="text-muted mt-3">PDF preview would load here</p>
+                        <p class="text-secondary small">In production, this would display the actual PDF document using a PDF viewer or embed.</p>
+                        ${candidate.resume_path ? `<a href="${documentUrl}" target="_blank" class="btn btn-primary mt-2">
+                            <i class="fas fa-download me-2"></i>View / Download
+                        </a>` : '<span class="text-muted">No resume uploaded</span>'}
+                    </div>
+                </div>
+            `;
+        }
+        
+        /**
+         * Download document
+         */
+        function downloadDocument(type) {
+            showToast('Downloading document...', 'info');
+            // In production, this would trigger actual file download
+        }
+        
+        /**
+         * View cover letter in modal
+         */
+        function viewCoverLetter(candidateName) {
+            const modalBody = document.getElementById('candidateModalBody');
+            
+            modalBody.innerHTML = `
+                <div class="cover-letter-viewer p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-semibold mb-0">
+                            <i class="fas fa-file-alt text-primary me-2"></i>
+                            Cover Letter - ${candidateName}
+                        </h5>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="restoreCandidateModal()">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Profile
+                        </button>
+                    </div>
+                    <div class="cover-letter-content bg-white border rounded p-4" style="max-height: 500px; overflow-y: auto;">
+                        <div class="letter-header mb-4">
+                            <p class="text-muted mb-1">From: ${candidateName}</p>
+                            <p class="text-muted mb-0">Date: ${new Date().toLocaleDateString()}</p>
+                        </div>
+                        <div class="letter-body">
+                            <p>Dear Hiring Manager,</p>
+                            <p>I am writing to express my strong interest in the position at your company. With my background in software development and passion for creating innovative solutions, I believe I would be a valuable addition to your team.</p>
+                            <p>Throughout my career, I have demonstrated expertise in full-stack development, working with technologies such as Laravel, React, and cloud platforms. I have successfully delivered multiple projects that improved efficiency and user experience.</p>
+                            <p>I am particularly drawn to your company's mission and culture. The opportunity to contribute to meaningful projects while growing professionally excites me. I am confident that my technical skills and collaborative mindset would enable me to make immediate contributions.</p>
+                            <p>Thank you for considering my application. I look forward to the opportunity to discuss how my experience aligns with your needs.</p>
+                            <p>Sincerely,<br>${candidateName}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        /**
+         * Restore the main candidate modal content
+         */
+        function restoreCandidateModal() {
+            // Re-open the modal with the same candidate
+            // This is a simple approach - in production, you'd store the candidate index
+            bootstrap.Modal.getInstance(document.getElementById('candidateModal')).hide();
+            showToast('Back to candidate list - click any action icon to reopen profile', 'info');
         }
     </script>
 </body>

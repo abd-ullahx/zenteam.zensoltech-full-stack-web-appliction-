@@ -11,17 +11,19 @@ return new class extends Migration
         Schema::create('job_positions', function (Blueprint $table) {
             $table->id();
             $table->string('title', 255);
-            $table->string('job_type', 50)->nullable();
             $table->text('description');
             $table->text('requirements');
             $table->string('department', 100);
             $table->string('location', 255);
-            $table->enum('status', ['open', 'closed', 'cancelled'])->default('open');
+            $table->decimal('salary', 10, 2)->nullable();
+            $table->enum('employment_type', ['full_time', 'part_time', 'contract', 'internship'])->default('full_time');
+            $table->enum('status', ['open', 'closed', 'on_hold'])->default('open');
             $table->foreignId('posted_by')->nullable()->constrained('users')->onDelete('set null');
             $table->timestamps();
 
             $table->index('status');
             $table->index('department');
+            $table->index('employment_type');
         });
     }
 

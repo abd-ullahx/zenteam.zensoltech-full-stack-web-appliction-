@@ -246,6 +246,17 @@
     </div>
 </div>
 
+<!-- User ID for WebSocket Authentication -->
+<script>
+    window.authenticatedUserId = {{ Auth::id() ?? 'null' }};
+</script>
+
+<!-- Pusher & Laravel Echo for Real-time Notifications -->
+<script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+<script src="https://unpkg.com/laravel-echo@1.15.3/dist/echo.iife.js"></script>
+
+<!-- Shared UI Utilities -->
+<script src="{{ asset('js/shared/ui-utils.js') }}"></script>
 <!-- Shared Notification JS -->
 <script src="{{ asset('js/shared/notifications.js') }}"></script>
 <!-- Employee Panel JS -->

@@ -141,14 +141,25 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
 Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('hr')->name('hr.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\HR\DashboardController::class, 'index'])->name('dashboard');
     
-    // Candidates Routes
-    Route::get('/candidates', [App\Http\Controllers\HR\DashboardController::class, 'candidates'])->name('candidates');
-    
-    // Applications Routes
-    Route::get('/applications', [App\Http\Controllers\HR\DashboardController::class, 'applications'])->name('applications');
+    // Applications Routes (Candidate Management)
+    Route::get('/applications', [App\Http\Controllers\HR\ApplicationsController::class, 'index'])->name('applications');
+    Route::get('/applications/{id}/show', [App\Http\Controllers\HR\ApplicationsController::class, 'show'])->name('applications.show');
+    Route::post('/applications/{id}/shortlist', [App\Http\Controllers\HR\ApplicationsController::class, 'shortlist'])->name('applications.shortlist');
+    Route::post('/applications/{id}/reject', [App\Http\Controllers\HR\ApplicationsController::class, 'reject'])->name('applications.reject');
+    Route::post('/applications/{id}/schedule-interview', [App\Http\Controllers\HR\ApplicationsController::class, 'scheduleInterview'])->name('applications.schedule-interview');
+    Route::post('/applications/{id}/update-status', [App\Http\Controllers\HR\ApplicationsController::class, 'updateStatus'])->name('applications.update-status');
+    Route::get('/applications/{id}/download-resume', [App\Http\Controllers\HR\ApplicationsController::class, 'downloadResume'])->name('applications.download-resume');
+    Route::get('/applications/{id}/download-documents', [App\Http\Controllers\HR\ApplicationsController::class, 'downloadDocuments'])->name('applications.download-documents');
 
     // Job Postings Routes
-    Route::get('/job-postings', [App\Http\Controllers\HR\DashboardController::class, 'jobPostings'])->name('job-postings');
+    Route::get('/job-postings', [App\Http\Controllers\HR\JobPostingController::class, 'index'])->name('job-postings');
+    Route::post('/job-postings', [App\Http\Controllers\HR\JobPostingController::class, 'store'])->name('job-postings.store');
+    Route::get('/job-postings/{id}/edit', [App\Http\Controllers\HR\JobPostingController::class, 'edit'])->name('job-postings.edit');
+    Route::put('/job-postings/{id}', [App\Http\Controllers\HR\JobPostingController::class, 'update'])->name('job-postings.update');
+    Route::delete('/job-postings/{id}', [App\Http\Controllers\HR\JobPostingController::class, 'destroy'])->name('job-postings.destroy');
+    Route::post('/job-postings/{id}/toggle-status', [App\Http\Controllers\HR\JobPostingController::class, 'toggleStatus'])->name('job-postings.toggle-status');
+    Route::post('/job-postings/{id}/duplicate', [App\Http\Controllers\HR\JobPostingController::class, 'duplicate'])->name('job-postings.duplicate');
+    Route::get('/job-postings/{id}/applications', [App\Http\Controllers\HR\JobPostingController::class, 'getApplications'])->name('job-postings.applications');
 
     // Interviews Routes
     Route::get('/interviews', [App\Http\Controllers\HR\DashboardController::class, 'interviews'])->name('interviews');
@@ -157,7 +168,11 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::get('/offers', [App\Http\Controllers\HR\DashboardController::class, 'offers'])->name('offers');
     
     // Verification Routes
-    Route::get('/verification', [App\Http\Controllers\HR\DashboardController::class, 'verification'])->name('verification');
+    Route::get('/verification', [App\Http\Controllers\HR\VerificationController::class, 'index'])->name('verification');
+    Route::post('/verification/{id}/verify', [App\Http\Controllers\HR\VerificationController::class, 'verify'])->name('verification.verify');
+    Route::post('/verification/{id}/reject', [App\Http\Controllers\HR\VerificationController::class, 'reject'])->name('verification.reject');
+    Route::post('/verification/{id}/request-reupload', [App\Http\Controllers\HR\VerificationController::class, 'requestReupload'])->name('verification.request-reupload');
+    Route::get('/verification/{id}/download', [App\Http\Controllers\HR\VerificationController::class, 'download'])->name('verification.download');
     
     // Employee Management Routes
     Route::get('/employees', [App\Http\Controllers\HR\DashboardController::class, 'employees'])->name('employees');

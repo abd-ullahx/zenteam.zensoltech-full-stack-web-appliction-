@@ -17,8 +17,12 @@ return new class extends Migration
             $table->date('hire_date');
             $table->string('nationality', 25)->nullable();
             $table->string('address', 100)->nullable();
+            $table->string('permanent_address', 255)->nullable();
             $table->string('gender', 10)->nullable();
+            $table->date('date_of_birth')->nullable();
             $table->bigInteger('cnic')->nullable();
+            $table->string('emergency_contact_name', 100)->nullable();
+            $table->string('emergency_contact_phone', 15)->nullable();
             $table->boolean('remote_eligible')->default(false);
             $table->foreignId('manager_id')->nullable()->constrained('users')->onDelete('set null');
             $table->timestamps();

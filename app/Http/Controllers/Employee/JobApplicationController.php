@@ -61,8 +61,8 @@ class JobApplicationController extends Controller
         // Get HR user IDs
         $hrUserIds = User::where('role', 'hr')->pluck('id')->toArray();
         
-        // Get active job postings posted by HR only
-        $jobs = JobPosition::where('status', 'active')
+        // Get open job postings posted by HR only
+        $jobs = JobPosition::where('status', 'open')
             ->whereIn('posted_by', $hrUserIds)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -123,7 +123,7 @@ class JobApplicationController extends Controller
         
         // Check if already applied
         $existingApplication = JobApplication::where('candidate_id', $user->id)
-            ->where('job_posting_id', $jobId)
+            ->where('job_position_id', $jobId)
             ->first();
         
         if ($existingApplication) {
@@ -139,12 +139,10 @@ class JobApplicationController extends Controller
         
         // Validate application
         $validated = $request->validate([
-            'cover_letter' => 'required|string|min:50|max:2000',
+            'cover_letter' => 'nullable|string|max:2000',
             'resume' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
             'additional_documents' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
         ], [
-            'cover_letter.required' => 'Please provide a cover letter explaining why you are suitable for this position.',
-            'cover_letter.min' => 'Cover letter must be at least 50 characters.',
             'cover_letter.max' => 'Cover letter cannot exceed 2000 characters.',
             'resume.mimes' => 'Resume must be in PDF, DOC, or DOCX format.',
             'resume.max' => 'Resume file size cannot exceed 5MB.',
@@ -168,11 +166,11 @@ class JobApplicationController extends Controller
             // Create job application
             $application = JobApplication::create([
                 'candidate_id' => $user->id,
-                'job_posting_id' => $jobId,
-                'cover_letter' => $validated['cover_letter'],
+                'job_position_id' => $jobId,
+                'cover_letter' => $validated['cover_letter'] ?? null,
                 'resume_path' => $resumePath,
                 'additional_documents_path' => $additionalDocsPath,
-                'status' => 'pending',
+                'status' => 'submitted',
                 'applied_at' => now(),
             ]);
 
@@ -186,8 +184,10 @@ class JobApplicationController extends Controller
                 ->with('success', 'Your job application has been submitted successfully! You can track the status in View Tracking.');
                 
         } catch (\Exception $e) {
+            \Log::error('Job application submission failed: ' . $e->getMessage());
+            \Log::error($e->getTraceAsString());
             return redirect()->back()
-                ->with('error', 'An error occurred while submitting your application. Please try again.')
+                ->with('error', 'Error: ' . $e->getMessage())
                 ->withInput();
         }
     }
@@ -201,7 +201,7 @@ class JobApplicationController extends Controller
         
         // Get user's latest application with related data
         $application = JobApplication::where('candidate_id', $user->id)
-            ->with(['jobPosition', 'interview'])
+            ->with(['jobPosition', 'interviews'])
             ->orderBy('applied_at', 'desc')
             ->first();
         
@@ -255,7 +255,7 @@ class JobApplicationController extends Controller
         }
 
         $status = $application->status;
-        $interview = $application->interview;
+        $interview = $application->latestInterview;
         
         $steps = [
             [

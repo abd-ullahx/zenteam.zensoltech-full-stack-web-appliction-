@@ -8,13 +8,6 @@
             'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>',
             'role' => null,
         ],
-        'candidates' => [
-            'route' => 'hr.candidates',
-            'activeRoutes' => ['hr.candidates'],
-            'label' => 'Candidates',
-            'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
-            'role' => null,
-        ],
         'applications' => [
             'route' => 'hr.applications',
             'activeRoutes' => ['hr.applications'],
@@ -180,6 +173,17 @@
     </div>
 </div>
 
+<!-- User ID for WebSocket Authentication -->
+<script>
+    window.authenticatedUserId = {{ Auth::id() ?? 'null' }};
+</script>
+
+<!-- Pusher & Laravel Echo for Real-time Notifications -->
+<script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+<script src="https://unpkg.com/laravel-echo@1.15.3/dist/echo.iife.js"></script>
+
+<!-- Shared UI Utilities -->
+<script src="{{ asset('js/shared/ui-utils.js') }}"></script>
 <!-- Shared Notification JS -->
 <script src="{{ asset('js/shared/notifications.js') }}"></script>
 <!-- HR Panel JS -->

@@ -16,7 +16,8 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->date('date');
             $table->decimal('hours_worked', 4, 2)->default(0);
-            $table->integer('tasks_completed')->default(0);
+            $table->text('tasks_completed')->nullable();
+            $table->text('challenges')->nullable();
             $table->text('notes')->nullable();
             $table->timestamps();
             

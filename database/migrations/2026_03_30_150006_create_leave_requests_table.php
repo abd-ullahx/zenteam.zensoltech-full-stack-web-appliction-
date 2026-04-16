@@ -25,6 +25,9 @@ return new class extends Migration
             $table->index('user_id');
             $table->index('status');
             $table->index('leave_type_id');
+            $table->index('start_date');
+            $table->index(['user_id', 'status']);
+            $table->index(['user_id', 'leave_type_id', 'status']);
         });
     }
 

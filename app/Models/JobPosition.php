@@ -15,16 +15,14 @@ class JobPosition extends Model
         'requirements',
         'department',
         'location',
-        'salary_range',
+        'salary',
         'employment_type',
-        'experience_level',
-        'application_deadline',
         'status',
         'posted_by',
     ];
 
     protected $casts = [
-        'application_deadline' => 'date',
+        //
     ];
 
     // Relationships
@@ -65,32 +63,6 @@ class JobPosition extends Model
         };
     }
 
-    public function getExperienceLevelBadgeAttribute()
-    {
-        return match($this->experience_level) {
-            'entry_level' => '<span class="badge bg-info">Entry Level</span>',
-            'mid_level' => '<span class="badge bg-primary">Mid Level</span>',
-            'senior_level' => '<span class="badge bg-warning">Senior Level</span>',
-            'executive' => '<span class="badge bg-danger">Executive</span>',
-            default => '<span class="badge bg-secondary">' . ucfirst($this->experience_level) . '</span>',
-        };
-    }
-
-    public function getIsExpiringSoonAttribute()
-    {
-        return $this->application_deadline <= now()->addDays(7) && $this->application_deadline >= today();
-    }
-
-    public function getIsExpiredAttribute()
-    {
-        return $this->application_deadline < today();
-    }
-
-    public function getDaysUntilDeadlineAttribute()
-    {
-        return $this->application_deadline->diffInDays(today(), false);
-    }
-
     public function getApplicationCountAttribute()
     {
         return $this->applications()->count();
@@ -112,18 +84,6 @@ class JobPosition extends Model
         return $query->where('status', 'closed');
     }
 
-    public function scopeExpiringSoon($query, $days = 7)
-    {
-        return $query->where('application_deadline', '<=', now()->addDays($days))
-                    ->where('application_deadline', '>=', today())
-                    ->where('status', 'open');
-    }
-
-    public function scopeExpired($query)
-    {
-        return $query->where('application_deadline', '<', today());
-    }
-
     public function scopeByDepartment($query, $department)
     {
         return $query->where('department', $department);
@@ -139,15 +99,10 @@ class JobPosition extends Model
         return $query->where('employment_type', $type);
     }
 
-    public function scopeByExperienceLevel($query, $level)
-    {
-        return $query->where('experience_level', $level);
-    }
-
     // Methods
     public function canAcceptApplications()
     {
-        return $this->status === 'open' && $this->application_deadline >= today();
+        return $this->status === 'open';
     }
 
     public function close()

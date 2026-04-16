@@ -18,6 +18,8 @@ return new class extends Migration
 
             $table->unique(['task_id', 'user_id']);
             $table->index('user_id');
+            $table->index('task_id');
+            $table->index(['user_id', 'task_id']);
         });
     }
 
