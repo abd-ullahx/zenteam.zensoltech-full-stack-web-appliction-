@@ -33,20 +33,17 @@
                     <input type="text" class="search-input" placeholder="Search candidates by name or position...">
                     <div class="dropdown">
                         <button class="filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            All Status <i class="fas fa-chevron-down ms-2"></i>
+                            {{ request('status') ? ucwords(str_replace('_', ' ', request('status'))) : 'All Status' }} <i class="fas fa-chevron-down ms-2"></i>
                         </button>
                         <ul class="dropdown-menu status-dropdown-menu">
-                            <li><div class="dropdown-item status-dropdown-item active"><span class="status-dot" style="background: #9ca3af;"></span>All Status</div></li>
-                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #3b82f6;"></span>New</div></li>
-                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #f59e0b;"></span>Under Review</div></li>
-                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #22c55e;"></span>Shortlisted</div></li>
-                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #8b5cf6;"></span>Interview</div></li>
-                            <li><div class="dropdown-item status-dropdown-item"><span class="status-dot" style="background: #ef4444;"></span>Rejected</div></li>
+                            <li><a href="{{ route('hr.applications') }}" class="dropdown-item status-dropdown-item {{ request('status') == '' ? 'active' : '' }}"><span class="status-dot" style="background: #9ca3af;"></span>All Status</a></li>
+                            <li><a href="{{ route('hr.applications', ['status' => 'submitted']) }}" class="dropdown-item status-dropdown-item {{ request('status') == 'submitted' ? 'active' : '' }}"><span class="status-dot" style="background: #3b82f6;"></span>New</a></li>
+                            <li><a href="{{ route('hr.applications', ['status' => 'under_review']) }}" class="dropdown-item status-dropdown-item {{ request('status') == 'under_review' ? 'active' : '' }}"><span class="status-dot" style="background: #f59e0b;"></span>Under Review</a></li>
+                            <li><a href="{{ route('hr.applications', ['status' => 'shortlisted']) }}" class="dropdown-item status-dropdown-item {{ request('status') == 'shortlisted' ? 'active' : '' }}"><span class="status-dot" style="background: #22c55e;"></span>Shortlisted</a></li>
+                            <li><a href="{{ route('hr.applications', ['status' => 'interview_scheduled']) }}" class="dropdown-item status-dropdown-item {{ request('status') == 'interview_scheduled' ? 'active' : '' }}"><span class="status-dot" style="background: #8b5cf6;"></span>Interview</a></li>
+                            <li><a href="{{ route('hr.applications', ['status' => 'rejected']) }}" class="dropdown-item status-dropdown-item {{ request('status') == 'rejected' ? 'active' : '' }}"><span class="status-dot" style="background: #ef4444;"></span>Rejected</a></li>
                         </ul>
                     </div>
-                    <button class="filter-btn">
-                        <i class="fas fa-sliders-h me-2"></i>More Filters
-                    </button>
                 </div>
             </div>
 
@@ -86,10 +83,9 @@
                         <div class="col-candidate">Candidate</div>
                         <div class="col-position">Position</div>
                         <div class="col-experience">Phone</div>
-                        <div class="col-location">Location</div>
+                        <div class="col-location">Address</div>
                         <div class="col-date">Applied Date</div>
                         <div class="col-status">Status</div>
-                        <div class="col-rating">Rating</div>
                         <div class="col-actions">Actions</div>
                     </div>
                 </div>
@@ -98,7 +94,10 @@
                     @php
                         $candidate = $application->candidate;
                         $job = $application->jobPosition;
-                        $initials = strtoupper(substr($candidate->name, 0, 1) . substr(strrchr($candidate->name, ' ') ?: ' ' . $candidate->name, 1, 1));
+                        $nameParts = explode(' ', $candidate->name ?? '');
+                        $firstInitial = substr($nameParts[0] ?? 'N', 0, 1);
+                        $lastInitial = count($nameParts) > 1 ? substr($nameParts[count($nameParts) - 1], 0, 1) : '';
+                        $initials = strtoupper($firstInitial . $lastInitial);
                         $colors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#14b8a6'];
                         $color = $colors[$index % count($colors)];
                     @endphp
@@ -109,7 +108,6 @@
                             </div>
                             <div class="candidate-info">
                                 <h6>{{ $candidate->name }}</h6>
-                                <p>{{ $candidate->email }}</p>
                             </div>
                         </div>
                         <div class="col-position table-col d-flex align-items-center">
@@ -119,7 +117,7 @@
                             <span class="text-muted">{{ $candidate->phone ?? 'N/A' }}</span>
                         </div>
                         <div class="col-location table-col d-flex align-items-center">
-                            <span class="text-muted">{{ $candidate->location ?? 'N/A' }}</span>
+                            <span class="text-muted">{{ $candidate->candidateProfile?->current_address ?? $candidate->candidateProfile?->address ?? $candidate->location ?? 'N/A' }}</span>
                         </div>
                         <div class="col-date table-col d-flex align-items-center">
                             <span class="text-muted">{{ $application->applied_at?->format('Y-m-d') ?? 'N/A' }}</span>
@@ -129,14 +127,8 @@
                                 {{ str_replace('_', ' ', $application->status) }}
                             </span>
                         </div>
-                        <div class="col-rating table-col d-flex align-items-center">
-                            <span class="rating-stars">
-                                <i class="fas fa-star"></i> {{ number_format(4.0 + (rand(0, 10) / 10), 1) }}
-                            </span>
-                        </div>
                         <div class="col-actions">
                             <a href="{{ route('hr.applications.show', $application->id) }}" class="action-btn"><i class="fas fa-eye"></i></a>
-                            <button class="action-btn" onclick="openCandidateModal({{ $index }})"><i class="fas fa-ellipsis-v"></i></button>
                         </div>
                     </div>
                 @empty
@@ -169,13 +161,15 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Candidate data from PHP
-        const applicationsData = @json($applications->map(function($app) {
+    @php
+        $applicationsData = $applications->map(function($app) {
             $candidate = $app->candidate;
             $job = $app->jobPosition;
             $name = $candidate->name ?? 'N/A';
-            $initials = strtoupper(substr($name, 0, 1) . substr(strrchr($name, ' ') ?: ' ', 1, 1));
+            $nameParts = explode(' ', $name);
+            $firstInitial = substr($nameParts[0], 0, 1);
+            $lastInitial = count($nameParts) > 1 ? substr($nameParts[count($nameParts) - 1], 0, 1) : '';
+            $initials = strtoupper($firstInitial . $lastInitial);
             return [
                 'id' => $app->id,
                 'name' => $name,
@@ -184,14 +178,18 @@
                 'initials' => $initials,
                 'color' => '#3b82f6',
                 'position' => $job->title ?? 'N/A',
-                'location' => $candidate->location ?? 'N/A',
+                'location' => $candidate->candidateProfile?->current_address ?? $candidate->candidateProfile?->address ?? $candidate->location ?? 'N/A',
                 'date' => $app->applied_at ? $app->applied_at->format('Y-m-d') : 'N/A',
                 'status' => $app->status ?? 'new',
                 'rating' => 4.0 + (mt_rand(0, 10) / 10),
                 'resume_path' => $app->resume_path,
                 'cover_letter' => $app->cover_letter
             ];
-        }));
+        });
+    @endphp
+    <script>
+        // Candidate data from PHP
+        const applicationsData = @json($applicationsData);
         
         /**
          * Open candidate detail modal with full profile

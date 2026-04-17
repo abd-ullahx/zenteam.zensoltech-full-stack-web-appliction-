@@ -148,7 +148,9 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::post('/applications/{id}/reject', [App\Http\Controllers\HR\ApplicationsController::class, 'reject'])->name('applications.reject');
     Route::post('/applications/{id}/schedule-interview', [App\Http\Controllers\HR\ApplicationsController::class, 'scheduleInterview'])->name('applications.schedule-interview');
     Route::post('/applications/{id}/update-status', [App\Http\Controllers\HR\ApplicationsController::class, 'updateStatus'])->name('applications.update-status');
+    Route::get('/applications/{id}/view-resume', [App\Http\Controllers\HR\ApplicationsController::class, 'viewResume'])->name('applications.view-resume');
     Route::get('/applications/{id}/download-resume', [App\Http\Controllers\HR\ApplicationsController::class, 'downloadResume'])->name('applications.download-resume');
+    Route::get('/applications/{id}/view-documents', [App\Http\Controllers\HR\ApplicationsController::class, 'viewDocuments'])->name('applications.view-documents');
     Route::get('/applications/{id}/download-documents', [App\Http\Controllers\HR\ApplicationsController::class, 'downloadDocuments'])->name('applications.download-documents');
 
     // Job Postings Routes
@@ -166,13 +168,6 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     
     // Offers Routes
     Route::get('/offers', [App\Http\Controllers\HR\DashboardController::class, 'offers'])->name('offers');
-    
-    // Verification Routes
-    Route::get('/verification', [App\Http\Controllers\HR\VerificationController::class, 'index'])->name('verification');
-    Route::post('/verification/{id}/verify', [App\Http\Controllers\HR\VerificationController::class, 'verify'])->name('verification.verify');
-    Route::post('/verification/{id}/reject', [App\Http\Controllers\HR\VerificationController::class, 'reject'])->name('verification.reject');
-    Route::post('/verification/{id}/request-reupload', [App\Http\Controllers\HR\VerificationController::class, 'requestReupload'])->name('verification.request-reupload');
-    Route::get('/verification/{id}/download', [App\Http\Controllers\HR\VerificationController::class, 'download'])->name('verification.download');
     
     // Employee Management Routes
     Route::get('/employees', [App\Http\Controllers\HR\DashboardController::class, 'employees'])->name('employees');

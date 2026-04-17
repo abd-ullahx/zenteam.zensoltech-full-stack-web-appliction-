@@ -4,6 +4,7 @@ namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
 use App\Models\JobApplication;
+use App\Models\Interview;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +16,7 @@ class ApplicationsController extends Controller
      */
     public function index(Request $request)
     {
-        $query = JobApplication::with(['candidate', 'jobPosition'])
+        $query = JobApplication::with(['candidate.candidateProfile', 'jobPosition'])
             ->whereHas('candidate', function($q) {
                 $q->where('role', 'candidate');
             });
@@ -53,26 +54,9 @@ class ApplicationsController extends Controller
      */
     public function show($id)
     {
-        $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($id);
+        $application = JobApplication::with(['candidate.candidateProfile', 'jobPosition'])->findOrFail($id);
         
-        return response()->json([
-            'id' => $application->id,
-            'candidate' => [
-                'name' => $application->candidate->name,
-                'email' => $application->candidate->email,
-                'phone' => $application->candidate->phone ?? 'N/A',
-                'initials' => $this->getInitials($application->candidate->name),
-                'color' => $this->getAvatarColor($application->id),
-            ],
-            'position' => $application->jobPosition->title,
-            'location' => $application->jobPosition->location,
-            'date' => $application->applied_at->format('Y-m-d'),
-            'status' => $application->status,
-            'rating' => $this->calculateRating($application),
-            'cover_letter' => $application->cover_letter,
-            'resume_url' => $application->resume_url,
-            'additional_docs_url' => $application->additional_documents_url,
-        ]);
+        return view('hr.application-detail', compact('application'));
     }
 
     /**
@@ -104,15 +88,27 @@ class ApplicationsController extends Controller
     {
         $request->validate([
             'interview_date' => 'required|date|after:today',
-            'interview_type' => 'required|in:phone,video,in-person',
-            'notes' => 'nullable|string|max:500',
+            'interview_time' => 'required|date_format:H:i',
+            'interview_type' => 'required|in:phone,video,onsite',
+            'interviewer_name' => 'required|string|max:255',
+            'location' => 'required|string|max:255',
+            'duration' => 'nullable|integer|min:15|max:240',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         $application = JobApplication::findOrFail($id);
         $application->update(['status' => 'interview_scheduled']);
 
-        // Create interview record (if Interview model exists)
-        // Interview::create([...]);
+        // Create interview record
+        Interview::create([
+            'job_application_id' => $application->id,
+            'scheduled_at' => $request->interview_date . ' ' . $request->interview_time,
+            'duration' => $request->duration ?? 60,
+            'location' => $request->location,
+            'interviewer_name' => $request->interviewer_name,
+            'outcome' => 'pending',
+            'feedback' => $request->notes,
+        ]);
 
         return redirect()->back()->with('success', 'Interview scheduled successfully!');
     }
@@ -170,6 +166,56 @@ class ApplicationsController extends Controller
         }
 
         return response()->download($path);
+    }
+
+    /**
+     * View resume in browser (inline display)
+     */
+    public function viewResume($id)
+    {
+        $application = JobApplication::findOrFail($id);
+        
+        if (!$application->resume_path) {
+            return redirect()->back()->with('error', 'Resume not found.');
+        }
+
+        $path = storage_path('app/public/' . $application->resume_path);
+        
+        if (!file_exists($path)) {
+            return redirect()->back()->with('error', 'Resume file not found.');
+        }
+
+        $mimeType = mime_content_type($path);
+        
+        return response()->file($path, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . basename($path) . '"',
+        ]);
+    }
+
+    /**
+     * View additional documents in browser (inline display)
+     */
+    public function viewDocuments($id)
+    {
+        $application = JobApplication::findOrFail($id);
+        
+        if (!$application->additional_documents_path) {
+            return redirect()->back()->with('error', 'Documents not found.');
+        }
+
+        $path = storage_path('app/public/' . $application->additional_documents_path);
+        
+        if (!file_exists($path)) {
+            return redirect()->back()->with('error', 'Documents file not found.');
+        }
+
+        $mimeType = mime_content_type($path);
+        
+        return response()->file($path, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . basename($path) . '"',
+        ]);
     }
 
     /**

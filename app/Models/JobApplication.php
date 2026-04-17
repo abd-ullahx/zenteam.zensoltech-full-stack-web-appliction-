@@ -39,6 +39,11 @@ class JobApplication extends Model
         return $this->hasMany(Interview::class);
     }
 
+    public function documentVerifications()
+    {
+        return $this->hasMany(DocumentVerification::class);
+    }
+
     // Accessors
     public function getStatusBadgeAttribute()
     {
