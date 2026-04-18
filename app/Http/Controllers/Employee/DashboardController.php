@@ -12,6 +12,7 @@ use App\Models\DailyUpdate;
 use App\Models\JobApplication;
 use App\Models\Interview;
 use App\Models\Notification;
+use App\Models\User;
 use App\Services\LeaveBalanceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -283,22 +284,35 @@ class DashboardController extends Controller
     private function getChartData($userId)
     {
         return Cache::remember('chart_data_' . $userId, 300, function() use ($userId) {
-            // Monthly attendance data (last 6 months)
+            // Get user join date (from employee profile or user created_at)
+            $user = User::with('employeeProfile')->find($userId);
+            $joinDate = $user->employeeProfile?->hire_date ?? $user->created_at;
+            
+            // Monthly attendance data (last 6 months since joining, or fewer if new joiner)
             $attendanceLabels = [];
             $presentDays = [];
             $absentDays = [];
             
-            for ($i = 5; $i >= 0; $i--) {
+            // Calculate how many months to show (max 6, min 1)
+            $monthsSinceJoining = max(1, min(6, $joinDate->diffInMonths(now()) + 1));
+            
+            for ($i = $monthsSinceJoining - 1; $i >= 0; $i--) {
                 $month = now()->subMonths($i);
-                $attendanceLabels[] = $month->format('M');
+                $attendanceLabels[] = $month->format('M Y');
                 
-                $monthAttendance = Attendance::where('user_id', $userId)
-                    ->whereMonth('created_at', $month->month)
-                    ->whereYear('created_at', $month->year)
-                    ->get();
-                
-                $present = $monthAttendance->whereNotNull('check_out_time')->count();
-                $absent = $monthAttendance->whereNull('check_out_time')->count();
+                // Only query data if month is after joining
+                if ($month->greaterThanOrEqualTo($joinDate->startOfMonth())) {
+                    $monthAttendance = Attendance::where('user_id', $userId)
+                        ->whereMonth('created_at', $month->month)
+                        ->whereYear('created_at', $month->year)
+                        ->get();
+                    
+                    $present = $monthAttendance->whereNotNull('check_out_time')->count();
+                    $absent = $monthAttendance->whereNull('check_out_time')->count();
+                } else {
+                    $present = 0;
+                    $absent = 0;
+                }
                 
                 $presentDays[] = $present;
                 $absentDays[] = $absent;

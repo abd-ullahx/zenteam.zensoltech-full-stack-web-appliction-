@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
@@ -12,6 +13,7 @@ use App\Models\JobApplication;
 use App\Models\Interview;
 use App\Models\Notification;
 use App\Models\LeaveType;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
@@ -289,15 +291,42 @@ class DashboardController extends Controller
         return view('hr.leaves-requests');
     }
 
-    public function approveLeave($leaveRequest)
+    public function approveLeave(LeaveRequest $leaveRequest)
     {
-        // TODO: Implement leave approval
-        return redirect()->back()->with('success', 'Leave request approved.');
+        $leaveRequest->update([
+            'status' => 'approved',
+            'approved_by' => Auth::id(),
+            'approved_at' => now(),
+        ]);
+        
+        // Log the approval
+        AuditLog::logLeaveApproval($leaveRequest, Auth::id());
+        
+        // Notify employee
+        Notification::notifyLeaveApproved($leaveRequest->user_id, $leaveRequest);
+        
+        return redirect()->back()->with('success', 'Leave request approved successfully.');
     }
 
-    public function rejectLeave($leaveRequest)
+    public function rejectLeave(Request $request, LeaveRequest $leaveRequest)
     {
-        // TODO: Implement leave rejection
+        $request->validate([
+            'rejection_reason' => 'required|string|max:500',
+        ]);
+        
+        $leaveRequest->update([
+            'status' => 'rejected',
+            'rejected_by' => Auth::id(),
+            'rejected_at' => now(),
+            'rejection_reason' => $request->rejection_reason,
+        ]);
+        
+        // Log the rejection
+        AuditLog::logLeaveRejection($leaveRequest, Auth::id());
+        
+        // Notify employee
+        Notification::notifyLeaveRejected($leaveRequest->user_id, $leaveRequest);
+        
         return redirect()->back()->with('success', 'Leave request rejected.');
     }
 

@@ -271,10 +271,10 @@ class AuditService
         );
     }
 
-    public function getAuditTrail($modelType, $modelId, $limit = 50)
+    public function getAuditTrail($entityType, $entityId, $limit = 50)
     {
-        return AuditLog::where('model_type', $modelType)
-            ->where('model_id', $modelId)
+        return AuditLog::where('entity_type', $entityType)
+            ->where('entity_id', $entityId)
             ->with('user')
             ->orderBy('created_at', 'desc')
             ->limit($limit)
@@ -338,8 +338,8 @@ class AuditService
                 ->orderBy('count', 'desc')
                 ->limit(10)
                 ->get(),
-            'by_model' => $query->selectRaw('model_type, COUNT(*) as count')
-                ->groupBy('model_type')
+            'by_model' => $query->selectRaw('entity_type, COUNT(*) as count')
+                ->groupBy('entity_type')
                 ->orderBy('count', 'desc')
                 ->get(),
             'daily_activity' => $query->selectRaw('DATE(created_at) as date, COUNT(*) as count')
@@ -370,8 +370,8 @@ class AuditService
             $query->where('action', $filters['action']);
         }
 
-        if (isset($filters['model_type'])) {
-            $query->where('model_type', $filters['model_type']);
+        if (isset($filters['entity_type'])) {
+            $query->where('entity_type', $filters['entity_type']);
         }
 
         return $query->orderBy('created_at', 'desc')->get();

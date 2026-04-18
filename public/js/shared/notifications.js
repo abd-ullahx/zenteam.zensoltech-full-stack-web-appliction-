@@ -38,8 +38,19 @@ class NotificationManager {
         // Initialize WebSocket for real-time updates
         this.initWebSocket();
         
-        // Auto-refresh every 30 seconds as fallback
-        setInterval(() => this.fetchNotifications(), 30000);
+        // Auto-refresh every 30 seconds as fallback (only when page is visible)
+        setInterval(() => {
+            if (!document.hidden) {
+                this.fetchNotifications();
+            }
+        }, 30000);
+        
+        // Refresh immediately when page becomes visible
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                this.fetchNotifications();
+            }
+        });
     }
     
     /**
@@ -162,6 +173,14 @@ class NotificationManager {
      * Handle real-time notification from WebSocket
      */
     handleRealTimeNotification(notification) {
+        console.log('🔔 Handling real-time notification:', notification);
+        
+        // Validate notification data
+        if (!notification || !notification.id) {
+            console.warn('⚠️ Invalid notification received:', notification);
+            return;
+        }
+        
         // Update badge count
         const currentCount = parseInt(this.badgeElement?.textContent || '0');
         this.updateBadge(currentCount + 1);
@@ -175,13 +194,76 @@ class NotificationManager {
         }
         
         // Show toast notification with type-based styling
-        if (window.uiManager) {
+        console.log('🍞 Attempting to show toast. uiManager available:', !!window.uiManager);
+        if (window.uiManager && window.uiManager.showToast) {
             const toastType = this.getToastType(notification.type);
             window.uiManager.showToast(notification.message || 'New notification received', toastType, {
                 title: notification.title || 'New Notification',
                 duration: 6000
             });
+            console.log('✅ Toast shown via uiManager');
+        } else {
+            // Fallback: create simple toast if uiManager not available
+            console.log('⚠️ uiManager not available, using fallback toast');
+            this.showFallbackToast(notification);
         }
+    }
+    
+    /**
+     * Show fallback toast when uiManager is not available
+     */
+    showFallbackToast(notification) {
+        // Create toast container if not exists
+        let container = document.getElementById('notification-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'notification-toast-container';
+            container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;min-width:300px;max-width:400px;';
+            document.body.appendChild(container);
+        }
+        
+        // Create toast element
+        const toast = document.createElement('div');
+        const typeColors = {
+            'success': '#10B981',
+            'error': '#EF4444',
+            'warning': '#F59E0B',
+            'info': '#3B82F6',
+            'interview': '#8B5CF6',
+            'application': '#10B981'
+        };
+        const bgColor = typeColors[notification.type] || '#3B82F6';
+        
+        toast.style.cssText = `
+            background: white;
+            border-left: 4px solid ${bgColor};
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 16px;
+            margin-bottom: 10px;
+            animation: slideInRight 0.3s ease;
+            font-family: system-ui, -apple-system, sans-serif;
+        `;
+        
+        toast.innerHTML = `
+            <div style="display:flex;align-items:start;gap:12px;">
+                <div style="flex:1;">
+                    <div style="font-weight:600;color:#1f2937;margin-bottom:4px;">${notification.title || 'New Notification'}</div>
+                    <div style="font-size:14px;color:#6b7280;line-height:1.4;">${notification.message || 'You have a new notification'}</div>
+                </div>
+                <button onclick="this.parentElement.parentElement.remove()" style="background:none;border:none;cursor:pointer;padding:0;color:#9ca3af;font-size:18px;line-height:1;">&times;</button>
+            </div>
+        `;
+        
+        container.appendChild(toast);
+        
+        // Auto remove after 6 seconds
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.style.animation = 'slideOutRight 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }
+        }, 6000);
     }
     
     /**
@@ -321,13 +403,18 @@ class NotificationManager {
             const newCount = data.unread_count;
             
             // Show toast for new notifications if count increased and we have notifications
-            if (newCount > currentCount && data.notifications?.length > 0 && window.uiManager) {
+            if (newCount > currentCount && data.notifications?.length > 0) {
                 const latestNotif = data.notifications[0]; // Most recent
-                const toastType = this.getToastType(latestNotif.type);
-                window.uiManager.showToast(latestNotif.message || 'You have a new notification', toastType, {
-                    title: latestNotif.title || 'New Notification',
-                    duration: 5000
-                });
+                if (window.uiManager && window.uiManager.showToast) {
+                    const toastType = this.getToastType(latestNotif.type);
+                    window.uiManager.showToast(latestNotif.message || 'You have a new notification', toastType, {
+                        title: latestNotif.title || 'New Notification',
+                        duration: 5000
+                    });
+                } else {
+                    // Fallback toast
+                    this.showFallbackToast(latestNotif);
+                }
             }
             
             this.updateBadge(data.unread_count);

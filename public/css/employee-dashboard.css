@@ -1392,3 +1392,107 @@ h5.fw-semibold::before {
 .toast .btn-close:hover {
     opacity: 1;
 }
+
+/* ============================================
+   UTILITY CLASSES - Replacing inline styles
+   ============================================ */
+
+/* Project Card Colors */
+.bg-purple-light { background: #F3E8FF !important; }
+.bg-blue-light { background: #DBEAFE !important; }
+.bg-green-light { background: #D1FAE5 !important; }
+.bg-orange-light { background: #FFEDD5 !important; }
+.bg-yellow-light { background: #FEF3C7 !important; }
+.bg-indigo-light { background: #EEF2FF !important; }
+
+/* Text Colors */
+.text-purple { color: #7C3AED !important; }
+.text-blue { color: #2563EB !important; }
+.text-green { color: #059669 !important; }
+.text-orange { color: #EA580C !important; }
+.text-yellow { color: #D97706 !important; }
+
+/* Status Badge Colors */
+.badge-green { background: #10B981 !important; }
+.badge-blue { background: #3B82F6 !important; }
+.badge-yellow { background: #F59E0B !important; }
+
+/* Font Sizes */
+.text-xs { font-size: 0.7rem !important; }
+.text-sm { font-size: 0.875rem !important; }
+.text-lg { font-size: 1.125rem !important; }
+.text-xl { font-size: 1.25rem !important; }
+
+/* Letter Spacing */
+.tracking-wide { letter-spacing: 0.5px !important; }
+
+/* Modal Styles */
+.modal-gradient-blue {
+    background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%);
+}
+
+.modal-rounded { border-radius: 16px !important; }
+
+/* Chat Input */
+.chat-input-rounded {
+    border-radius: 24px !important;
+    overflow: hidden;
+}
+
+/* Profile Progress */
+.profile-progress-container {
+    position: relative;
+    width: 80px;
+    height: 80px;
+}
+
+.profile-progress-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+/* Detail Card Labels */
+.detail-label {
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+/* Icon Sizes */
+.icon-xs { font-size: 0.7rem !important; }
+.icon-sm { font-size: 0.875rem !important; }
+.icon-lg { font-size: 1.4rem !important; }
+
+/* Spinner Sizes */
+.spinner-lg {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+}
+
+/* Min Width */
+.min-w-0 { min-width: 0 !important; }
+
+/* Transition */
+.transition-smooth {
+    transition: all 0.3s ease;
+}
+
+/* Form Focus */
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Auto-resize Textarea */
+textarea.auto-resize {
+    resize: none;
+    min-height: 48px;
+    max-height: 120px;
+}
+

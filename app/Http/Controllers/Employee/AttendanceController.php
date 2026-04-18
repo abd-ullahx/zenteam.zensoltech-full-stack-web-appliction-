@@ -6,12 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\Notification;
+use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class AttendanceController extends Controller
 {
+    protected $auditService;
+    
+    public function __construct(AuditService $auditService)
+    {
+        $this->auditService = $auditService;
+    }
     public function history()
     {
         $user = Auth::user();
@@ -101,6 +108,9 @@ class AttendanceController extends Controller
             'reason' => $request->reason,
             'status' => 'pending',
         ]);
+
+        // Log the correction request
+        $this->auditService->logAttendanceCorrection($attendance, $correction);
 
         // Notify HR/Admins about new attendance correction request
         $admins = \App\Models\User::whereIn('role', ['admin', 'hr'])->get();

@@ -259,6 +259,18 @@
     window.authenticatedUserId = {{ Auth::id() ?? 'null' }};
 </script>
 
+<!-- Toast Notification Animations -->
+<style>
+    @keyframes slideInRight {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOutRight {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+</style>
+
 <!-- Pusher & Laravel Echo for Real-time Notifications -->
 <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
 <script src="https://unpkg.com/laravel-echo@1.15.3/dist/echo.iife.js"></script>

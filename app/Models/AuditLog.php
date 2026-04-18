@@ -12,8 +12,8 @@ class AuditLog extends Model
     protected $fillable = [
         'user_id',
         'action',
-        'model_type',
-        'model_id',
+        'entity_type',
+        'entity_id',
         'description',
         'ip_address',
         'user_agent',
@@ -68,11 +68,11 @@ class AuditLog extends Model
         return $query->where('action', $action);
     }
 
-    public function scopeByModel($query, $modelType, $modelId = null)
+    public function scopeByModel($query, $entityType, $entityId = null)
     {
-        $query->where('model_type', $modelType);
-        if ($modelId) {
-            $query->where('model_id', $modelId);
+        $query->where('entity_type', $entityType);
+        if ($entityId) {
+            $query->where('entity_id', $entityId);
         }
     }
 
@@ -92,13 +92,13 @@ class AuditLog extends Model
     }
 
     // Static methods for logging
-    public static function log($userId, $action, $modelType, $modelId, $description, $oldValues = null, $newValues = null)
+    public static function log($userId, $action, $entityType, $entityId, $description, $oldValues = null, $newValues = null)
     {
         return self::create([
             'user_id' => $userId,
             'action' => $action,
-            'model_type' => $modelType,
-            'model_id' => $modelId,
+            'entity_type' => $entityType,
+            'entity_id' => $entityId,
             'description' => $description,
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),

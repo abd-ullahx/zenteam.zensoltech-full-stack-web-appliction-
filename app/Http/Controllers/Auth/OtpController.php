@@ -36,6 +36,7 @@ class OtpController extends Controller
         
         // Store OTP in cache for 10 minutes
         Cache::put('otp_' . $email, $otp, now()->addMinutes(10));
+        Cache::put('otp_created_' . $email, now(), now()->addMinutes(10));
         
         // Send email
         try {

@@ -4,11 +4,19 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\CandidateProfile;
+use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
+    protected $auditService;
+    
+    public function __construct(AuditService $auditService)
+    {
+        $this->auditService = $auditService;
+    }
+    
     public function showLoginForm()
     {
         return view('auth.login');
@@ -25,6 +33,13 @@ class LoginController extends Controller
             $request->session()->regenerate();
             
             $user = Auth::user();
+            
+            // Log user login (wrapped in try-catch to prevent failures)
+            try {
+                $this->auditService->logUserLogin($user);
+            } catch (\Exception $e) {
+                \Log::warning('Audit log failed: ' . $e->getMessage());
+            }
             
             // Check if candidate has completed profile
             if ($user->role === 'candidate') {
@@ -53,6 +68,17 @@ class LoginController extends Controller
 
     public function logout(Request $request)
     {
+        $user = Auth::user();
+        
+        // Log user logout before actually logging out
+        if ($user) {
+            try {
+                $this->auditService->logUserLogout($user);
+            } catch (\Exception $e) {
+                \Log::warning('Audit log failed: ' . $e->getMessage());
+            }
+        }
+        
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
