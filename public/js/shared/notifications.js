@@ -174,13 +174,36 @@ class NotificationManager {
             this.showBrowserNotification(notification);
         }
         
-        // Show toast notification
+        // Show toast notification with type-based styling
         if (window.uiManager) {
-            window.uiManager.showToast(notification.message || 'New notification received', 'info', {
+            const toastType = this.getToastType(notification.type);
+            window.uiManager.showToast(notification.message || 'New notification received', toastType, {
                 title: notification.title || 'New Notification',
                 duration: 6000
             });
         }
+    }
+    
+    /**
+     * Get toast type based on notification type
+     */
+    getToastType(notificationType) {
+        const typeMap = {
+            'success': 'success',
+            'error': 'error',
+            'warning': 'warning',
+            'info': 'info',
+            'interview': 'info',
+            'application': 'success',
+            'selected': 'success',
+            'shortlisted': 'success',
+            'rejected': 'warning',
+            'task': 'info',
+            'leave': 'info',
+            'attendance': 'info',
+            'alert': 'warning'
+        };
+        return typeMap[notificationType] || 'info';
     }
     
     /**
@@ -291,6 +314,20 @@ class NotificationManager {
             
             if (data.error) {
                 throw new Error(data.error);
+            }
+            
+            // Check for new notifications (unread count increased)
+            const currentCount = parseInt(this.badgeElement?.textContent || '0');
+            const newCount = data.unread_count;
+            
+            // Show toast for new notifications if count increased and we have notifications
+            if (newCount > currentCount && data.notifications?.length > 0 && window.uiManager) {
+                const latestNotif = data.notifications[0]; // Most recent
+                const toastType = this.getToastType(latestNotif.type);
+                window.uiManager.showToast(latestNotif.message || 'You have a new notification', toastType, {
+                    title: latestNotif.title || 'New Notification',
+                    duration: 5000
+                });
             }
             
             this.updateBadge(data.unread_count);

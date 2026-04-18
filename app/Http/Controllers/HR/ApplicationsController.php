@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ApplicationStatusMail;
 use App\Models\JobApplication;
 use App\Models\Interview;
+use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class ApplicationsController extends Controller
@@ -64,8 +67,19 @@ class ApplicationsController extends Controller
      */
     public function shortlist($id)
     {
-        $application = JobApplication::findOrFail($id);
+        $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($id);
         $application->update(['status' => 'shortlisted']);
+
+        // Notify candidate about shortlisting
+        if ($application->candidate) {
+            Notification::createNotification(
+                $application->candidate->id,
+                'Congratulations! You have been shortlisted',
+                "You have been shortlisted for the position: " . $application->jobPosition->title . ". Our team will contact you soon for the next steps.",
+                'success',
+                ['application_id' => $application->id, 'job_position_id' => $application->job_position_id]
+            );
+        }
 
         return redirect()->back()->with('success', 'Candidate has been shortlisted successfully!');
     }
@@ -75,8 +89,28 @@ class ApplicationsController extends Controller
      */
     public function reject($id)
     {
-        $application = JobApplication::findOrFail($id);
+        $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($id);
         $application->update(['status' => 'rejected']);
+
+        // Notify candidate about rejection
+        if ($application->candidate) {
+            Notification::createNotification(
+                $application->candidate->id,
+                'Application Status Update',
+                "Thank you for your interest in " . $application->jobPosition->title . ". After careful review, we have decided not to move forward with your application at this time.",
+                'warning',
+                ['application_id' => $application->id, 'job_position_id' => $application->job_position_id]
+            );
+
+            // Send email notification (FR-090)
+            try {
+                $message = "Thank you for your interest in the position of " . $application->jobPosition->title . ". After careful consideration of your application and qualifications, we have decided not to move forward with your candidacy at this time. We encourage you to apply for future openings that match your skills and experience.";
+                Mail::to($application->candidate->email)
+                    ->send(new ApplicationStatusMail($application, 'rejected', $message));
+            } catch (\Exception $e) {
+                \Log::warning('Rejection email failed: ' . $e->getMessage());
+            }
+        }
 
         return redirect()->back()->with('success', 'Candidate has been rejected.');
     }
@@ -122,8 +156,47 @@ class ApplicationsController extends Controller
             'status' => 'required|in:submitted,under_review,shortlisted,interview_scheduled,selected,rejected',
         ]);
 
-        $application = JobApplication::findOrFail($id);
+        $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($id);
+        $oldStatus = $application->status;
         $application->update(['status' => $request->status]);
+
+        // Send notifications based on status change
+        if ($application->candidate) {
+            switch ($request->status) {
+                case 'under_review':
+                    if ($oldStatus !== 'under_review') {
+                        Notification::createNotification(
+                            $application->candidate->id,
+                            'Application Under Review',
+                            "Your application for " . $application->jobPosition->title . " is now under review by our hiring team.",
+                            'info',
+                            ['application_id' => $application->id, 'job_position_id' => $application->job_position_id]
+                        );
+                    }
+                    break;
+
+                case 'selected':
+                    if ($oldStatus !== 'selected') {
+                        Notification::createNotification(
+                            $application->candidate->id,
+                            'Congratulations! You have been selected',
+                            "Great news! You have been selected for the position: " . $application->jobPosition->title . ". HR will contact you with the offer letter shortly.",
+                            'success',
+                            ['application_id' => $application->id, 'job_position_id' => $application->job_position_id]
+                        );
+
+                        // Send email notification (FR-090)
+                        try {
+                            $message = "We are pleased to inform you that you have been selected for the position of " . $application->jobPosition->title . ". Congratulations on your achievement! Our HR team will contact you shortly with the offer letter and next steps.";
+                            Mail::to($application->candidate->email)
+                                ->send(new ApplicationStatusMail($application, 'selected', $message));
+                        } catch (\Exception $e) {
+                            \Log::warning('Selected status email failed: ' . $e->getMessage());
+                        }
+                    }
+                    break;
+            }
+        }
 
         return redirect()->back()->with('success', 'Status updated successfully!');
     }

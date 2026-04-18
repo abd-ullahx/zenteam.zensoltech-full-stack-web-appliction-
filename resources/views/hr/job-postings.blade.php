@@ -133,23 +133,59 @@
                                 </td>
                                 <td>
                                     <div class="job-actions">
-                                        <button class="btn-job-action view" data-bs-toggle="tooltip" title="View Applications" onclick="jobPostingsManager.viewApplications({{ $job->id }})">
-                                            <i class="fas fa-users"></i>
-                                        </button>
                                         <button class="btn-job-action edit" data-bs-toggle="tooltip" title="Edit Job" onclick="jobPostingsManager.editJob({{ $job->id }})">
                                             <i class="fas fa-pen"></i>
                                         </button>
-                                        <button class="btn-job-action toggle" data-bs-toggle="tooltip" title="Toggle Status" onclick="jobPostingsManager.toggleJobStatus({{ $job->id }})">
+                                        <button class="btn-job-action toggle" data-bs-toggle="modal" data-bs-target="#toggleStatusModal{{ $job->id }}">
                                             <i class="fas fa-power-off"></i>
                                         </button>
                                         <button class="btn-job-action" data-bs-toggle="tooltip" title="Duplicate Job" onclick="jobPostingsManager.duplicateJob({{ $job->id }})">
                                             <i class="fas fa-copy"></i>
                                         </button>
-                                        <button class="btn-job-action delete" data-bs-toggle="tooltip" title="Delete Job" onclick="jobPostingsManager.deleteJob({{ $job->id }})">
+                                        <button class="btn-job-action delete" data-bs-toggle="modal" data-bs-target="#deleteJobModal{{ $job->id }}">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </div>
                                 </td>
+                            </tr>
+
+                            <!-- Toggle Status Confirmation Modal -->
+                            <div class="modal fade" id="toggleStatusModal{{ $job->id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+                                    <div class="modal-content" style="border: none; border-radius: 16px;">
+                                        <div class="modal-header" style="border: none; padding: 24px 24px 0 24px;">
+                                            <h5 class="modal-title fw-bold">Change Job Status?</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body" style="padding: 20px 24px;">
+                                            <p class="text-muted mb-0">Are you sure you want to change the status of <strong>{{ $job->title }}</strong>? Current status: <span class="status-badge-job status-{{ $job->status }}">{{ $statuses[$job->status] ?? ucfirst($job->status) }}</span></p>
+                                        </div>
+                                        <div class="modal-footer" style="border: none; padding: 0 24px 24px 24px; gap: 10px;">
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px 20px;">Cancel</button>
+                                            <button type="button" class="btn" style="background: #3b82f6; color: white; border-radius: 8px; padding: 10px 20px;" onclick="jobPostingsManager.toggleJobStatus({{ $job->id }})" data-bs-dismiss="modal">Yes, Change Status</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Delete Job Confirmation Modal -->
+                            <div class="modal fade" id="deleteJobModal{{ $job->id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+                                    <div class="modal-content" style="border: none; border-radius: 16px;">
+                                        <div class="modal-header" style="border: none; padding: 24px 24px 0 24px;">
+                                            <h5 class="modal-title fw-bold text-danger">Delete Job?</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body" style="padding: 20px 24px;">
+                                            <p class="text-muted mb-0">Are you sure you want to delete <strong>{{ $job->title }}</strong>? This action cannot be undone.</p>
+                                        </div>
+                                        <div class="modal-footer" style="border: none; padding: 0 24px 24px 24px; gap: 10px;">
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px 20px;">Cancel</button>
+                                            <button type="button" class="btn" style="background: #ef4444; color: white; border-radius: 8px; padding: 10px 20px;" onclick="jobPostingsManager.deleteJob({{ $job->id }})" data-bs-dismiss="modal">Yes, Delete</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             </tr>
                         @empty
                             <tr>

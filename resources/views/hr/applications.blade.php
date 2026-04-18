@@ -27,10 +27,10 @@
             </div>
 
             <!-- Search and Filters -->
-            <div class="mb-4">
+            <form action="{{ route('hr.applications') }}" method="GET" class="mb-4">
                 <div class="search-bar mb-3">
                     <i class="fas fa-search text-muted"></i>
-                    <input type="text" class="search-input" placeholder="Search candidates by name or position...">
+                    <input type="text" name="search" class="search-input" placeholder="Search candidates by name or position..." value="{{ request('search') }}">
                     <div class="dropdown">
                         <button class="filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             {{ request('status') ? ucwords(str_replace('_', ' ', request('status'))) : 'All Status' }} <i class="fas fa-chevron-down ms-2"></i>
@@ -44,8 +44,13 @@
                             <li><a href="{{ route('hr.applications', ['status' => 'rejected']) }}" class="dropdown-item status-dropdown-item {{ request('status') == 'rejected' ? 'active' : '' }}"><span class="status-dot" style="background: #ef4444;"></span>Rejected</a></li>
                         </ul>
                     </div>
+                    @if(request('search'))
+                        <a href="{{ route('hr.applications') }}" class="btn btn-outline-secondary btn-sm ms-2">
+                            <i class="fas fa-times"></i> Clear
+                        </a>
+                    @endif
                 </div>
-            </div>
+            </form>
 
             <!-- Stats Cards -->
             <div class="row g-3 mb-4">
@@ -101,7 +106,7 @@
                         $colors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899', '#14b8a6'];
                         $color = $colors[$index % count($colors)];
                     @endphp
-                    <div class="candidate-row" data-candidate-index="{{ $index }}" data-application-id="{{ $application->id }}">
+                    <div class="candidate-row" data-candidate-index="{{ $index }}" data-application-id="{{ $application->id }}" onclick="window.location.href='{{ route('hr.applications.show', $application->id) }}'" style="cursor: pointer;">
                         <div class="col-candidate d-flex align-items-center">
                             <div class="candidate-avatar" style="background: {{ $color }};">
                                 {{ $initials }}
@@ -127,8 +132,8 @@
                                 {{ str_replace('_', ' ', $application->status) }}
                             </span>
                         </div>
-                        <div class="col-actions">
-                            <a href="{{ route('hr.applications.show', $application->id) }}" class="action-btn"><i class="fas fa-eye"></i></a>
+                        <div class="col-actions" onclick="event.stopPropagation();">
+                            <a href="{{ route('hr.applications.show', $application->id) }}" class="action-btn" title="View Full Details"><i class="fas fa-eye"></i></a>
                         </div>
                     </div>
                 @empty
@@ -161,6 +166,26 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Search functionality - submit on Enter key
+        document.querySelector('.search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this.closest('form').submit();
+            }
+        });
+
+        // Real-time search debounce (optional - removes need for Enter)
+        let searchTimeout;
+        document.querySelector('.search-input').addEventListener('input', function(e) {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                if (this.value.length >= 2 || this.value.length === 0) {
+                    this.closest('form').submit();
+                }
+            }, 500);
+        });
+    </script>
     @php
         $applicationsData = $applications->map(function($app) {
             $candidate = $app->candidate;

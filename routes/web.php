@@ -164,7 +164,11 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::get('/job-postings/{id}/applications', [App\Http\Controllers\HR\JobPostingController::class, 'getApplications'])->name('job-postings.applications');
 
     // Interviews Routes
-    Route::get('/interviews', [App\Http\Controllers\HR\DashboardController::class, 'interviews'])->name('interviews');
+    Route::get('/interviews', [App\Http\Controllers\HR\InterviewController::class, 'index'])->name('interviews');
+    Route::post('/interviews/schedule', [App\Http\Controllers\HR\InterviewController::class, 'schedule'])->name('interviews.schedule');
+    Route::post('/interviews/{id}/complete', [App\Http\Controllers\HR\InterviewController::class, 'complete'])->name('interviews.complete');
+    Route::post('/interviews/{id}/reschedule', [App\Http\Controllers\HR\InterviewController::class, 'reschedule'])->name('interviews.reschedule');
+    Route::post('/interviews/{id}/cancel', [App\Http\Controllers\HR\InterviewController::class, 'cancel'])->name('interviews.cancel');
     
     // Offers Routes
     Route::get('/offers', [App\Http\Controllers\HR\DashboardController::class, 'offers'])->name('offers');

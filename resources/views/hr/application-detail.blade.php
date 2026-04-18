@@ -161,22 +161,22 @@
                         </div>
                         <div class="card-body">
                             @if($application->resume_path)
-                                <div class="d-flex justify-content-between align-items-center p-3 border rounded mb-2">
-                                    <div class="d-flex align-items-center gap-3">
-                                        <div class="bg-danger bg-opacity-10 text-danger rounded p-2">
+                                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center p-3 border rounded gap-2">
+                                    <div class="d-flex align-items-center gap-3 overflow-hidden" style="min-width: 0;">
+                                        <div class="bg-danger bg-opacity-10 text-danger rounded p-2 flex-shrink-0">
                                             <i class="fas fa-file-pdf fa-lg"></i>
                                         </div>
-                                        <div>
-                                            <h6 class="mb-1">Resume/CV</h6>
-                                            <small class="text-muted">{{ basename($application->resume_path) }}</small>
+                                        <div class="overflow-hidden" style="min-width: 0;">
+                                            <h6 class="mb-1 text-truncate">Resume/CV</h6>
+                                            <small class="text-muted text-truncate d-block" style="max-width: 150px;">{{ basename($application->resume_path) }}</small>
                                         </div>
                                     </div>
-                                    <div class="d-flex gap-2">
+                                    <div class="d-flex gap-2 flex-shrink-0">
                                         <a href="{{ route('hr.applications.view-resume', $application->id) }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-eye me-1"></i>View
+                                            <i class="fas fa-eye me-1"></i><span class="d-none d-sm-inline">View</span>
                                         </a>
                                         <a href="{{ route('hr.applications.download-resume', $application->id) }}" class="btn btn-sm btn-outline-secondary">
-                                            <i class="fas fa-download me-1"></i>Download
+                                            <i class="fas fa-download me-1"></i><span class="d-none d-sm-inline">Download</span>
                                         </a>
                                     </div>
                                 </div>
@@ -185,22 +185,22 @@
                             @endif
 
                             @if($application->additional_documents_path)
-                                <div class="d-flex justify-content-between align-items-center p-3 border rounded">
-                                    <div class="d-flex align-items-center gap-3">
-                                        <div class="bg-primary bg-opacity-10 text-primary rounded p-2">
+                                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center p-3 border rounded gap-2">
+                                    <div class="d-flex align-items-center gap-3 overflow-hidden" style="min-width: 0;">
+                                        <div class="bg-primary bg-opacity-10 text-primary rounded p-2 flex-shrink-0">
                                             <i class="fas fa-file-alt fa-lg"></i>
                                         </div>
-                                        <div>
-                                            <h6 class="mb-1">Transcript/Degree</h6>
-                                            <small class="text-muted">{{ basename($application->additional_documents_path) }}</small>
+                                        <div class="overflow-hidden" style="min-width: 0;">
+                                            <h6 class="mb-1 text-truncate">Transcript/Degree</h6>
+                                            <small class="text-muted text-truncate d-block" style="max-width: 150px;">{{ basename($application->additional_documents_path) }}</small>
                                         </div>
                                     </div>
-                                    <div class="d-flex gap-2">
+                                    <div class="d-flex gap-2 flex-shrink-0">
                                         <a href="{{ route('hr.applications.view-documents', $application->id) }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                            <i class="fas fa-eye me-1"></i>View
+                                            <i class="fas fa-eye me-1"></i><span class="d-none d-sm-inline">View</span>
                                         </a>
                                         <a href="{{ route('hr.applications.download-documents', $application->id) }}" class="btn btn-sm btn-outline-secondary">
-                                            <i class="fas fa-download me-1"></i>Download
+                                            <i class="fas fa-download me-1"></i><span class="d-none d-sm-inline">Download</span>
                                         </a>
                                     </div>
                                 </div>
