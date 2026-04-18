@@ -208,25 +208,16 @@ class JobPostingsManager {
     }
 
     bindEvents() {
-        // Search input with debounce
+        // Search input - only on Enter key
         const searchInput = document.getElementById('jobSearchInput');
         if (searchInput) {
-            let debounceTimer;
-            searchInput.addEventListener('input', (e) => {
-                clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(() => {
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
                     this.applyFilters();
-                }, 300);
+                }
             });
         }
-
-        // Filter selects
-        ['statusFilter', 'departmentFilter', 'employmentTypeFilter'].forEach(filterId => {
-            const filter = document.getElementById(filterId);
-            if (filter) {
-                filter.addEventListener('change', () => this.applyFilters());
-            }
-        });
 
         // Create job form
         const createJobForm = document.getElementById('createJobForm');

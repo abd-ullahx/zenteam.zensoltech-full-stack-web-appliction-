@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
+use App\Mail\InterviewCancelledMail;
+use App\Mail\InterviewRescheduledMail;
 use App\Mail\InterviewScheduledMail;
 use App\Models\Interview;
 use App\Models\JobApplication;
@@ -124,34 +126,32 @@ class InterviewController extends Controller
         }
 
         $request->validate([
-            'outcome' => 'required|in:pass,fail',
             'feedback' => 'nullable|string|max:1000',
         ]);
 
         $interview->update([
             'status' => 'completed',
-            'outcome' => $request->outcome,
+            'outcome' => 'pending', // Keep pending - HR will decide later via Mark as Selected/Reject
             'feedback' => $request->feedback,
         ]);
 
-        // Update application status based on interview outcome
+        // Update application status to interview_completed
         $application = $interview->application;
         if ($application) {
-            $newStatus = $request->outcome === 'pass' ? 'selected' : 'rejected';
-            $application->update(['status' => $newStatus]);
+            $application->update(['status' => 'interview_completed']);
         }
 
-        // Notify candidate about interview result
+        // Notify candidate about interview completion
         if ($application && $application->candidate) {
-            $resultText = $request->outcome === 'pass' ? 'Congratulations! You have passed' : 'Unfortunately, you did not pass';
-            $type = $request->outcome === 'pass' ? 'success' : 'warning';
+            $resultText = 'Your interview has been completed. HR will review and update the final status soon.';
+            $type = 'info';
             
             Notification::createNotification(
                 $application->candidate->id,
                 'Interview Result: ' . $application->jobPosition->title,
                 $resultText . " the interview for " . $application->jobPosition->title . "." . ($request->feedback ? " Feedback: " . $request->feedback : ""),
                 $type,
-                ['interview_id' => $interview->id, 'outcome' => $request->outcome]
+                ['interview_id' => $interview->id, 'outcome' => 'pending']
             );
         }
 
@@ -188,6 +188,14 @@ class InterviewController extends Controller
                 'warning',
                 ['interview_id' => $interview->id]
             );
+
+            // Send email notification for reschedule
+            try {
+                Mail::to($application->candidate->email)
+                    ->send(new InterviewRescheduledMail($interview, $application));
+            } catch (\Exception $e) {
+                \Log::warning('Interview reschedule email failed: ' . $e->getMessage());
+            }
         }
 
         return redirect()->route('hr.interviews')->with('success', 'Interview rescheduled successfully!');
@@ -217,6 +225,14 @@ class InterviewController extends Controller
                 'error',
                 ['interview_id' => $interview->id]
             );
+
+            // Send email notification for cancellation
+            try {
+                Mail::to($application->candidate->email)
+                    ->send(new InterviewCancelledMail($interview, $application));
+            } catch (\Exception $e) {
+                \Log::warning('Interview cancellation email failed: ' . $e->getMessage());
+            }
         }
 
         return redirect()->back()->with('info', 'Interview cancelled.');

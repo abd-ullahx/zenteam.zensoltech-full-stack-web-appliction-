@@ -102,8 +102,8 @@
                                     </button>
                                 </form>
 
-                                <!-- Mark as Selected (only for interview_scheduled) -->
-                                @if($application->status === 'interview_scheduled')
+                                <!-- Mark as Selected (only after interview is completed) -->
+                                @if($application->status === 'interview_completed')
                                     <form action="{{ route('hr.applications.update-status', $application->id) }}" method="POST" class="d-inline">
                                         @csrf
                                         <input type="hidden" name="status" value="selected">

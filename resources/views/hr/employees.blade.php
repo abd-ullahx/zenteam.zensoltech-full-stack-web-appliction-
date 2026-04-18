@@ -254,5 +254,20 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Search functionality - submit on Enter key
+        document.querySelector('.search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const searchTerm = this.value.trim();
+                if (searchTerm) {
+                    // You can implement actual search logic here
+                    console.log('Searching for:', searchTerm);
+                    // For now, just show an alert or implement AJAX search
+                    // window.location.href = '{{ route('hr.employees') }}?search=' + encodeURIComponent(searchTerm);
+                }
+            }
+        });
+    </script>
 </body>
 </html>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\CandidateProfile;
+use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\JobPosition;
 use App\Models\User;
@@ -386,6 +387,27 @@ class JobApplicationController extends Controller
             return redirect()->route('employee.view-tracking')
                 ->with('error', 'Offer not found or already processed.');
         }
+
+        // Check if offer has expired (5 days validity)
+        if ($application->offer_sent_at) {
+            $expiryDate = $application->offer_sent_at->addDays(5);
+            if (now()->greaterThan($expiryDate)) {
+                // Auto-reject the candidate
+                $application->update(['status' => 'rejected']);
+                
+                // Send notification to candidate
+                \App\Models\Notification::createNotification(
+                    $user->id,
+                    'Offer Expired',
+                    'Your job offer has expired as you did not respond within 5 days. Your application has been rejected.',
+                    'offer',
+                    ['job_application_id' => $application->id]
+                );
+                
+                return redirect()->route('employee.view-tracking')
+                    ->with('error', 'This offer has expired. You had 5 days to respond. Your application has been rejected.');
+            }
+        }
         
         try {
             DB::beginTransaction();
@@ -447,12 +469,49 @@ class JobApplicationController extends Controller
             ->orderBy('applied_at', 'desc')
             ->first();
 
+        // Check if user has a scheduled interview
+        $interview = null;
         if (!$application) {
-            return redirect()->route('employee.view-tracking')
-                ->with('info', 'No offer letter available at the moment. Please wait for HR to send an offer.');
+            $interview = Interview::whereHas('application', function($q) use ($user) {
+                    $q->where('candidate_id', $user->id);
+                })
+                ->where('status', 'scheduled')
+                ->with(['application.jobPosition'])
+                ->orderBy('scheduled_at', 'desc')
+                ->first();
+                
+            if ($interview) {
+                $application = $interview->application;
+            }
         }
 
-        return view('employee.offer-letter', compact('application'));
+        if (!$application && !$interview) {
+            return redirect()->route('employee.view-tracking')
+                ->with('info', 'No offer letter or scheduled interview available at the moment.');
+        }
+
+        // Check if offer has expired (5 days validity)
+        if ($application && $application->status === 'offer_sent' && $application->offer_sent_at) {
+            $expiryDate = $application->offer_sent_at->copy()->addDays(5);
+            if (now()->greaterThan($expiryDate)) {
+                // Auto-reject the application
+                $application->update(['status' => 'rejected']);
+                
+                // Send notification
+                \App\Models\Notification::createNotification(
+                    $user->id,
+                    'Offer Expired',
+                    'Your job offer has expired as you did not respond within 5 days. Your application has been rejected.',
+                    'offer',
+                    ['job_application_id' => $application->id]
+                );
+                
+                return redirect()->route('employee.view-tracking')
+                    ->with('error', 'Your offer has expired. You had 5 days to respond. Your application has been rejected.');
+            }
+        }
+
+        return view('employee.offer-letter', compact('application', 'interview'));
     }
 
     /**

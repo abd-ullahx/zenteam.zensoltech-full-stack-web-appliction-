@@ -9,6 +9,9 @@ use App\Models\Task;
 use App\Models\LeaveRequest;
 use App\Models\AttendanceCorrection;
 use App\Models\DailyUpdate;
+use App\Models\JobApplication;
+use App\Models\Interview;
+use App\Models\Notification;
 use App\Services\LeaveBalanceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -26,6 +29,11 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         $userId = $user->id;
+        
+        // If user is candidate, show candidate dashboard
+        if ($user->role === 'candidate') {
+            return $this->getCandidateDashboard($user);
+        }
         
         // Get today's attendance - single query with index
         $todayAttendance = Attendance::where('user_id', $userId)
@@ -96,6 +104,106 @@ class DashboardController extends Controller
             'dashboardStats',
             'quickActions',
             'recentActivities'
+        ));
+    }
+    
+    /**
+     * Get candidate-specific dashboard data
+     */
+    private function getCandidateDashboard($user)
+    {
+        $userId = $user->id;
+        
+        // Get candidate's job applications
+        $applications = JobApplication::where('candidate_id', $userId)
+            ->with(['jobPosition', 'interviews'])
+            ->orderBy('applied_at', 'desc')
+            ->get();
+        
+        // Candidate dashboard stats
+        $dashboardStats = [
+            'total_applications' => $applications->count(),
+            'interviews_scheduled' => Interview::whereHas('application', function($q) use ($userId) {
+                $q->where('candidate_id', $userId);
+            })->count(),
+            'under_review' => $applications->where('status', 'under_review')->count(),
+            'shortlisted' => $applications->where('status', 'shortlisted')->count(),
+            'selected' => $applications->where('status', 'selected')->count(),
+            'rejected' => $applications->where('status', 'rejected')->count(),
+        ];
+        
+        // Get application timeline for most recent application
+        $latestApplication = $applications->first();
+        $applicationTimeline = [];
+        
+        if ($latestApplication) {
+            $steps = [
+                ['key' => 'submitted', 'label' => 'Application Submitted', 'icon' => 'fa-file-alt'],
+                ['key' => 'under_review', 'label' => 'Under Review', 'icon' => 'fa-search'],
+                ['key' => 'shortlisted', 'label' => 'Shortlisted', 'icon' => 'fa-check-circle'],
+                ['key' => 'interview_scheduled', 'label' => 'Interview Scheduled', 'icon' => 'fa-calendar-check'],
+                ['key' => 'selected', 'label' => 'Selected', 'icon' => 'fa-trophy'],
+            ];
+            
+            $statusOrder = ['submitted' => 1, 'under_review' => 2, 'shortlisted' => 3, 'interview_scheduled' => 4, 'selected' => 5, 'rejected' => 5];
+            $currentStatusOrder = $statusOrder[$latestApplication->status] ?? 0;
+            
+            foreach ($steps as $step) {
+                $stepOrder = $statusOrder[$step['key']] ?? 0;
+                $isCompleted = $currentStatusOrder > $stepOrder || ($currentStatusOrder == $stepOrder && $latestApplication->status !== 'rejected');
+                $isCurrent = $latestApplication->status === $step['key'];
+                $isPending = $currentStatusOrder < $stepOrder;
+                
+                $applicationTimeline[] = [
+                    'label' => $step['label'],
+                    'icon' => $step['icon'],
+                    'status' => $isCompleted ? 'completed' : ($isCurrent ? 'current' : 'pending'),
+                    'date' => $isCompleted || $isCurrent ? $latestApplication->applied_at->format('M d, Y') : null,
+                ];
+            }
+        }
+        
+        // Get recent candidate notifications
+        $recentNotifications = Notification::where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get()
+            ->map(function($notification) {
+                return [
+                    'title' => $notification->title,
+                    'message' => $notification->message,
+                    'type' => $notification->type,
+                    'time' => $notification->created_at,
+                    'is_read' => $notification->is_read,
+                ];
+            });
+        
+        // Get recent application activities
+        $recentActivities = $applications->take(5)->map(function($app) {
+            return [
+                'title' => 'Applied for ' . ($app->jobPosition->title ?? 'Unknown Position'),
+                'description' => 'Status: ' . ucwords(str_replace('_', ' ', $app->status)),
+                'time' => $app->applied_at,
+                'icon' => 'fa-briefcase',
+                'badge_class' => 'bg-primary bg-opacity-10 text-primary',
+            ];
+        })->toArray();
+        
+        // Quick actions for candidate
+        $quickActions = $this->getQuickActions('candidate');
+        
+        // Current application status for welcome message
+        $currentStatus = $latestApplication ? ucwords(str_replace('_', ' ', $latestApplication->status)) : 'No Active Application';
+        
+        return view('employee.dashboard', compact(
+            'dashboardStats',
+            'applications',
+            'latestApplication',
+            'applicationTimeline',
+            'recentNotifications',
+            'recentActivities',
+            'quickActions',
+            'currentStatus'
         ));
     }
 

@@ -18,6 +18,10 @@
             <!-- Flash Messages -->
             @include('employee.partials.flash-messages')
 
+            @if(Auth::user()->role === 'candidate')
+                @include('employee.partials.candidate-dashboard')
+            @else
+
             <!-- Welcome Card -->
             <div class="card border-0 shadow-sm rounded-4 mb-4">
                 <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
@@ -234,6 +238,7 @@
                     @endforelse
                 </div>
             </div>
+            @endif
         </div>
     </main>
 
@@ -241,6 +246,7 @@
     
     <script>
         // Pass PHP chart data to JavaScript
+        @if(Auth::user()->role !== 'candidate')
         window.employeeAttendanceLabels = @json($chartData['attendance']['labels']);
         window.employeeAttendancePresent = @json($chartData['attendance']['present']);
         window.employeeAttendanceAbsent = @json($chartData['attendance']['absent']);
@@ -250,6 +256,7 @@
         window.employeeLeaveUsed = @json($chartData['leave']['used']);
         window.employeeWeeklyHoursLabels = @json($chartData['weeklyHours']['labels']);
         window.employeeWeeklyHoursData = @json($chartData['weeklyHours']['data']);
+        @endif
     </script>
     @stack('scripts')
 </body>

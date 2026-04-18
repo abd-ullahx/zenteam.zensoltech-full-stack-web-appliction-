@@ -85,6 +85,9 @@
                             <option value="{{ $key }}" {{ ($filters['employment_type'] ?? '') === $key ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
+                    <button type="button" class="btn-primary-job" onclick="applyFilters()" style="padding: 10px 20px; border-radius: 8px; border: none; font-size: 14px;">
+                        <i class="fas fa-search me-2"></i>Search
+                    </button>
                 </div>
 
                 <!-- Job Postings Table -->
@@ -415,5 +418,30 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Search functionality - submit on Enter key
+        document.getElementById('jobSearchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyFilters();
+            }
+        });
+
+        // Apply filters function
+        function applyFilters() {
+            const search = document.getElementById('jobSearchInput').value;
+            const status = document.getElementById('statusFilter').value;
+            const department = document.getElementById('departmentFilter').value;
+            const employmentType = document.getElementById('employmentTypeFilter').value;
+
+            const params = new URLSearchParams();
+            if (search) params.append('search', search);
+            if (status && status !== 'all') params.append('status', status);
+            if (department && department !== 'all') params.append('department', department);
+            if (employmentType && employmentType !== 'all') params.append('employment_type', employmentType);
+
+            window.location.href = '{{ route('hr.job-postings') }}?' + params.toString();
+        }
+    </script>
 </body>
 </html>

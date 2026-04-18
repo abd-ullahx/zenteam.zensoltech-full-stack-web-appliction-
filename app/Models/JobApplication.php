@@ -17,10 +17,12 @@ class JobApplication extends Model
         'additional_documents_path',
         'status',
         'applied_at',
+        'offer_sent_at',
     ];
 
     protected $casts = [
         'applied_at' => 'datetime',
+        'offer_sent_at' => 'datetime',
     ];
 
     // Relationships

@@ -151,7 +151,6 @@
                                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px 20px;">Cancel</button>
                                     <form action="{{ route('hr.interviews.complete', $interview->id) }}" method="POST" class="d-inline">
                                         @csrf
-                                        <input type="hidden" name="outcome" value="pending">
                                         <button type="submit" class="btn" style="background: #3b82f6; color: white; border-radius: 8px; padding: 10px 20px;">Yes, Mark Complete</button>
                                     </form>
                                 </div>
@@ -268,9 +267,13 @@
                             </div>
                             <div class="col-lg-1 col-md-6 mb-3 mb-lg-0">
                                 <div class="status-badges justify-content-lg-end">
-                                    <span class="status-badge {{ $interview->outcome === 'pass' ? 'bg-success' : 'bg-danger' }}">
-                                        {{ $interview->outcome === 'pass' ? 'Pass' : 'Fail' }}
-                                    </span>
+                                    @if($interview->outcome === 'pending')
+                                        <span class="status-badge bg-warning">Pending</span>
+                                    @elseif($interview->outcome === 'pass')
+                                        <span class="status-badge bg-success">Pass</span>
+                                    @else
+                                        <span class="status-badge bg-danger">Fail</span>
+                                    @endif
                                 </div>
                             </div>
                             <div class="col-lg-2 col-md-12">

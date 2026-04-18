@@ -89,8 +89,14 @@ class ApplicationsController extends Controller
      */
     public function reject($id)
     {
-        $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($id);
+        $application = JobApplication::with(['candidate', 'jobPosition', 'interviews'])->findOrFail($id);
         $application->update(['status' => 'rejected']);
+
+        // Update interview outcome to fail if interview exists
+        $interview = $application->interviews()->latest()->first();
+        if ($interview) {
+            $interview->update(['outcome' => 'fail']);
+        }
 
         // Notify candidate about rejection
         if ($application->candidate) {
@@ -153,12 +159,22 @@ class ApplicationsController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => 'required|in:submitted,under_review,shortlisted,interview_scheduled,selected,rejected',
+            'status' => 'required|in:submitted,under_review,shortlisted,interview_scheduled,interview_completed,selected,rejected',
         ]);
 
-        $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($id);
+        $application = JobApplication::with(['candidate', 'jobPosition', 'interviews'])->findOrFail($id);
         $oldStatus = $application->status;
         $application->update(['status' => $request->status]);
+
+        // Update interview outcome based on status
+        $interview = $application->interviews()->latest()->first();
+        if ($interview) {
+            if ($request->status === 'selected') {
+                $interview->update(['outcome' => 'pass']);
+            } elseif ($request->status === 'rejected') {
+                $interview->update(['outcome' => 'fail']);
+            }
+        }
 
         // Send notifications based on status change
         if ($application->candidate) {

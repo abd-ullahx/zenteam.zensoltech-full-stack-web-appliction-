@@ -171,7 +171,13 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::post('/interviews/{id}/cancel', [App\Http\Controllers\HR\InterviewController::class, 'cancel'])->name('interviews.cancel');
     
     // Offers Routes
-    Route::get('/offers', [App\Http\Controllers\HR\DashboardController::class, 'offers'])->name('offers');
+    Route::get('/offers', [App\Http\Controllers\HR\OfferController::class, 'index'])->name('offers');
+    Route::post('/offers', [App\Http\Controllers\HR\OfferController::class, 'store'])->name('offers.store');
+    Route::post('/offers/{id}/send', [App\Http\Controllers\HR\OfferController::class, 'send'])->name('offers.send');
+    Route::get('/offers/{id}', [App\Http\Controllers\HR\OfferController::class, 'show'])->name('offers.show');
+    Route::get('/offers/{id}/download', [App\Http\Controllers\HR\OfferController::class, 'download'])->name('offers.download');
+    Route::delete('/offers/{id}', [App\Http\Controllers\HR\OfferController::class, 'destroy'])->name('offers.destroy');
+    Route::get('/offers/filter/{status}', [App\Http\Controllers\HR\OfferController::class, 'filter'])->name('offers.filter');
     
     // Employee Management Routes
     Route::get('/employees', [App\Http\Controllers\HR\DashboardController::class, 'employees'])->name('employees');

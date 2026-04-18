@@ -167,23 +167,12 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Search functionality - submit on Enter key
+        // Search functionality - submit on Enter key only
         document.querySelector('.search-input').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 this.closest('form').submit();
             }
-        });
-
-        // Real-time search debounce (optional - removes need for Enter)
-        let searchTimeout;
-        document.querySelector('.search-input').addEventListener('input', function(e) {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
-                if (this.value.length >= 2 || this.value.length === 0) {
-                    this.closest('form').submit();
-                }
-            }, 500);
         });
     </script>
     @php
