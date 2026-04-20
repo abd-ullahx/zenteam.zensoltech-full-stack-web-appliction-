@@ -1,0 +1,496 @@
+<?php
+
+namespace App\Http\Controllers\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Models\CandidateProfile;
+use App\Models\JobApplication;
+use App\Models\JobPosition;
+use App\Models\User;
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class JobApplicationController extends Controller
+{
+    /**
+     * Check if candidate profile is complete
+     */
+    private function isProfileComplete($user)
+    {
+        $profile = CandidateProfile::where('user_id', $user->id)->first();
+        
+        if (!$profile) {
+            return false;
+        }
+        
+        // Required fields that must be filled
+        $requiredFields = [
+            'cnic',
+            'date_of_birth',
+            'gender',
+            'nationality',
+            'permanent_address',
+        ];
+        
+        foreach ($requiredFields as $field) {
+            if (empty($profile->$field)) {
+                return false;
+            }
+        }
+        
+        return true;
+    }
+
+    /**
+     * Show available jobs page with profile completion check
+     */
+    public function availableJobs()
+    {
+        $user = Auth::user();
+        
+        // Check if profile is complete
+        if (!$this->isProfileComplete($user)) {
+            return redirect()->route('employee.view-details')
+                ->with('warning', 'Please complete your profile details before applying for jobs. All required fields must be filled.');
+        }
+        
+        // Get HR user IDs
+        $hrUserIds = User::where('role', 'hr')->pluck('id')->toArray();
+        
+        // Get active job postings posted by HR only
+        $jobs = JobPosition::where('status', 'active')
+            ->whereIn('posted_by', $hrUserIds)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        // Get user's applied jobs
+        $appliedJobs = JobApplication::where('candidate_id', $user->id)
+            ->pluck('job_position_id')
+            ->toArray();
+        
+        // Check if no jobs available
+        if ($jobs->isEmpty()) {
+            return view('employee.available-jobs', compact('jobs', 'appliedJobs'))
+                ->with('info', 'No vacancy available at the moment. Please check back later.');
+        }
+        
+        return view('employee.available-jobs', compact('jobs', 'appliedJobs'));
+    }
+
+    /**
+     * Show job application form with profile completion check
+     */
+    public function showApplyForm($jobId)
+    {
+        $user = Auth::user();
+        
+        // Check if profile is complete
+        if (!$this->isProfileComplete($user)) {
+            return redirect()->route('employee.view-details')
+                ->with('warning', 'Please complete your profile details before applying for jobs. All required fields must be filled.');
+        }
+        
+        $job = JobPosition::findOrFail($jobId);
+        
+        // Verify job was posted by HR
+        $jobPoster = User::find($job->posted_by);
+        if (!$jobPoster || $jobPoster->role !== 'hr') {
+            return redirect()->route('employee.available-jobs')
+                ->with('error', 'This job posting is not available.');
+        }
+        
+        return view('employee.apply-jobs', compact('job'));
+    }
+
+    /**
+     * Submit job application
+     */
+    public function submitApplication(Request $request, $jobId)
+    {
+        $user = Auth::user();
+        
+        // Check if profile is complete
+        if (!$this->isProfileComplete($user)) {
+            return redirect()->route('employee.view-details')
+                ->with('warning', 'Please complete your profile details before applying for jobs. All required fields must be filled.');
+        }
+        
+        $job = JobPosition::findOrFail($jobId);
+        
+        // Check if already applied
+        $existingApplication = JobApplication::where('candidate_id', $user->id)
+            ->where('job_posting_id', $jobId)
+            ->first();
+        
+        if ($existingApplication) {
+            // If rejected, cannot apply again for this job
+            if ($existingApplication->status === 'rejected') {
+                return redirect()->route('employee.available-jobs')
+                    ->with('error', 'You cannot apply for this position again as your previous application was rejected. You may apply for other available jobs.');
+            }
+            
+            return redirect()->route('employee.available-jobs')
+                ->with('info', 'You have already applied for this position.');
+        }
+        
+        // Validate application
+        $validated = $request->validate([
+            'cover_letter' => 'required|string|min:50|max:2000',
+            'resume' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
+            'additional_documents' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
+        ], [
+            'cover_letter.required' => 'Please provide a cover letter explaining why you are suitable for this position.',
+            'cover_letter.min' => 'Cover letter must be at least 50 characters.',
+            'cover_letter.max' => 'Cover letter cannot exceed 2000 characters.',
+            'resume.mimes' => 'Resume must be in PDF, DOC, or DOCX format.',
+            'resume.max' => 'Resume file size cannot exceed 5MB.',
+            'additional_documents.mimes' => 'Additional documents must be in PDF, DOC, DOCX, JPG, JPEG, or PNG format.',
+            'additional_documents.max' => 'Additional documents file size cannot exceed 10MB.',
+        ]);
+        
+        try {
+            // Handle file uploads
+            $resumePath = null;
+            $additionalDocsPath = null;
+            
+            if ($request->hasFile('resume')) {
+                $resumePath = $request->file('resume')->store('applications/resumes', 'public');
+            }
+            
+            if ($request->hasFile('additional_documents')) {
+                $additionalDocsPath = $request->file('additional_documents')->store('applications/additional', 'public');
+            }
+            
+            // Create job application
+            $application = JobApplication::create([
+                'candidate_id' => $user->id,
+                'job_posting_id' => $jobId,
+                'cover_letter' => $validated['cover_letter'],
+                'resume_path' => $resumePath,
+                'additional_documents_path' => $additionalDocsPath,
+                'status' => 'pending',
+                'applied_at' => now(),
+            ]);
+
+            // Notify HR about new job application
+            $hrUsers = User::where('role', 'hr')->get();
+            foreach ($hrUsers as $hr) {
+                \App\Models\Notification::notifyNewJobApplication($hr->id, $application, $user);
+            }
+
+            return redirect()->route('employee.available-jobs')
+                ->with('success', 'Your job application has been submitted successfully! You can track the status in View Tracking.');
+                
+        } catch (\Exception $e) {
+            return redirect()->back()
+                ->with('error', 'An error occurred while submitting your application. Please try again.')
+                ->withInput();
+        }
+    }
+
+    /**
+     * View application tracking with step-by-step status
+     */
+    public function viewTracking()
+    {
+        $user = Auth::user();
+        
+        // Get user's latest application with related data
+        $application = JobApplication::where('candidate_id', $user->id)
+            ->with(['jobPosition', 'interview'])
+            ->orderBy('applied_at', 'desc')
+            ->first();
+        
+        // Always build tracking steps - if no application, all steps are pending
+        $trackingSteps = $this->buildTrackingSteps($application);
+        
+        return view('employee.view-tracking', compact('trackingSteps', 'application'));
+    }
+
+    /**
+     * Build tracking steps based on application status
+     */
+    private function buildTrackingSteps($application)
+    {
+        // If no application, show all 4 steps as pending
+        if (!$application) {
+            return [
+                [
+                    'id' => 1,
+                    'title' => 'Application Submission',
+                    'description' => 'Submit your application to begin the process',
+                    'date' => null,
+                    'status' => 'pending',
+                    'icon' => 'fa-check'
+                ],
+                [
+                    'id' => 2,
+                    'title' => 'Review by Hiring Team',
+                    'description' => 'Application pending review by HR team',
+                    'date' => null,
+                    'status' => 'pending',
+                    'icon' => 'fa-user-check'
+                ],
+                [
+                    'id' => 3,
+                    'title' => 'Interview & Shortlisting',
+                    'description' => 'Waiting for interview invitation',
+                    'date' => null,
+                    'status' => 'pending',
+                    'icon' => 'fa-users'
+                ],
+                [
+                    'id' => 4,
+                    'title' => 'Offer Issuance',
+                    'description' => 'Offer will be issued upon successful completion',
+                    'date' => null,
+                    'status' => 'pending',
+                    'icon' => 'fa-file-signature'
+                ],
+            ];
+        }
+
+        $status = $application->status;
+        $interview = $application->interview;
+        
+        $steps = [
+            [
+                'id' => 1,
+                'title' => 'Application Submission',
+                'description' => 'Application successfully submitted',
+                'date' => $application->applied_at?->format('M d, Y'),
+                'status' => 'completed', // Always completed if application exists
+                'icon' => 'fa-check'
+            ],
+            [
+                'id' => 2,
+                'title' => 'Review by Hiring Team',
+                'description' => $this->getReviewDescription($status),
+                'date' => $this->getReviewDate($application),
+                'status' => $this->isReviewed($status) ? 'completed' : 'pending',
+                'icon' => 'fa-user-check'
+            ],
+            [
+                'id' => 3,
+                'title' => 'Interview & Shortlisting',
+                'description' => $this->getInterviewDescription($status, $interview),
+                'date' => $interview?->interview_date?->format('M d, Y'),
+                'status' => $this->getInterviewStatus($status, $interview),
+                'icon' => 'fa-users'
+            ],
+            [
+                'id' => 4,
+                'title' => 'Offer Issuance',
+                'description' => $this->getOfferDescription($status),
+                'date' => $status === 'offer_sent' || $status === 'offer_accepted' || $status === 'hired' ? now()->format('M d, Y') : null,
+                'status' => $this->getOfferStatus($status),
+                'icon' => 'fa-file-signature'
+            ],
+        ];
+        
+        return $steps;
+    }
+
+    private function isReviewed($status)
+    {
+        return in_array($status, ['reviewed', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired', 'rejected']);
+    }
+
+    private function getReviewDescription($status)
+    {
+        return match($status) {
+            'pending' => 'Application pending review',
+            'reviewed', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired' => 'Application reviewed by HR',
+            'rejected' => 'Application rejected by HR',
+            default => 'Application pending review'
+        };
+    }
+
+    private function getReviewDate($application)
+    {
+        return $application->updated_at?->format('M d, Y');
+    }
+
+    private function getInterviewDescription($status, $interview)
+    {
+        if ($status === 'interview_scheduled' && $interview) {
+            return 'Interview scheduled for ' . $interview->interview_date?->format('M d, Y');
+        }
+        if (in_array($status, ['interview_passed', 'offer_sent', 'offer_accepted', 'hired'])) {
+            return 'Interview completed - Candidate selected';
+        }
+        if ($status === 'interview_failed') {
+            return 'Interview completed - Candidate not selected';
+        }
+        return 'Waiting for interview invitation';
+    }
+
+    private function getInterviewStatus($status, $interview)
+    {
+        if (in_array($status, ['interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired'])) {
+            return 'completed';
+        }
+        if ($status === 'interview_scheduled' || ($interview && $interview->status === 'scheduled')) {
+            return 'in_progress';
+        }
+        return 'pending';
+    }
+
+    private function getOfferDescription($status)
+    {
+        return match($status) {
+            'offer_sent' => 'Offer letter sent - Pending candidate response',
+            'offer_accepted' => 'Offer accepted by candidate',
+            'hired' => 'Candidate hired successfully',
+            'interview_passed' => 'Interview passed - Offer pending',
+            'interview_failed' => 'Not selected for offer',
+            'rejected' => 'Application rejected',
+            default => 'Pending interview completion'
+        };
+    }
+
+    private function getOfferStatus($status)
+    {
+        return match($status) {
+            'offer_sent', 'offer_accepted', 'hired' => 'completed',
+            'interview_passed' => 'in_progress',
+            'interview_failed', 'rejected' => 'rejected',
+            default => 'pending'
+        };
+    }
+
+    /**
+     * Accept offer letter - triggers role conversion from candidate to employee
+     */
+    public function acceptOffer($applicationId)
+    {
+        $user = Auth::user();
+        
+        // Find the application
+        $application = JobApplication::where('id', $applicationId)
+            ->where('candidate_id', $user->id)
+            ->where('status', 'offer_sent')
+            ->first();
+        
+        if (!$application) {
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'Offer not found or already processed.');
+        }
+        
+        try {
+            DB::beginTransaction();
+            
+            // 1. Update application status
+            $application->update([
+                'status' => 'offer_accepted',
+                'offer_accepted_at' => now()
+            ]);
+            
+            // 2. Update user role from candidate to employee
+            $user->update(['role' => 'employee']);
+            
+            // 3. Create employee profile from candidate profile
+            $candidateProfile = CandidateProfile::where('user_id', $user->id)->first();
+            
+            if ($candidateProfile) {
+                EmployeeProfile::create([
+                    'user_id' => $user->id,
+                    'gender' => $candidateProfile->gender,
+                    'department' => $application->jobPosition->department ?? 'General',
+                    'designation' => $application->jobPosition->title,
+                    'joining_date' => now(),
+                    'employment_type' => $application->jobPosition->job_type ?? 'full_time',
+                    'status' => 'active',
+                    'address' => $candidateProfile->permanent_address,
+                    'emergency_contact' => $candidateProfile->emergency_contact_phone,
+                    'phone' => $user->phone,
+                ]);
+            }
+            
+            DB::commit();
+            
+            // Store flag in session to trigger PDF download on next page
+            session(['download_offer_letter' => true]);
+            
+            return redirect()->route('employee.offer-letter')
+                ->with('success', 'Offer accepted successfully! You are now an employee. Your offer letter is being downloaded.');
+                
+        } catch (\Exception $e) {
+            DB::rollBack();
+            
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'Failed to accept offer. Please try again.');
+        }
+    }
+
+    /**
+     * Show offer letter page
+     */
+    public function offerLetter()
+    {
+        $user = Auth::user();
+
+        // Check if user has an offer sent by HR
+        $application = JobApplication::where('candidate_id', $user->id)
+            ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
+            ->with(['jobPosition'])
+            ->orderBy('applied_at', 'desc')
+            ->first();
+
+        if (!$application) {
+            return redirect()->route('employee.view-tracking')
+                ->with('info', 'No offer letter available at the moment. Please wait for HR to send an offer.');
+        }
+
+        return view('employee.offer-letter', compact('application'));
+    }
+
+    /**
+     * Download offer letter as PDF
+     */
+    public function downloadOfferLetter()
+    {
+        $user = Auth::user();
+
+        // Check if user has an offer sent by HR
+        $application = JobApplication::where('candidate_id', $user->id)
+            ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
+            ->with(['jobPosition'])
+            ->orderBy('applied_at', 'desc')
+            ->first();
+
+        if (!$application) {
+            return response()->json(['error' => 'No offer letter available'], 404);
+        }
+
+        // Configure dompdf
+        $options = new Options();
+        $options->set('defaultFont', 'Helvetica');
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('isRemoteEnabled', true);
+
+        $dompdf = new Dompdf($options);
+
+        // Generate HTML content
+        $html = view('employee.offer-letter-pdf', compact('application', 'user'))->render();
+
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        // Get PDF content
+        $pdfContent = $dompdf->output();
+
+        // Generate filename
+        $filename = 'Offer_Letter_' . str_replace(' ', '_', $user->name) . '_' . date('Y-m-d') . '.pdf';
+
+        return response($pdfContent)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->header('Content-Length', strlen($pdfContent));
+    }
+}

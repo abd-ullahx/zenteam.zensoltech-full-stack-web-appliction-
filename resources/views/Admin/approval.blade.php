@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Zen Teams | Admin Dashboard</title>
+</head>
+<body>
+    @include('Admin.sidebar')
+    
+  <main class="pt-[90px] lg:ml-[280px] p-6 bg-slate-50 min-h-screen">
+ <main class="min-h-screen bg-gray-50 p-4 font-sans text-gray-900">
+  <header class="mb-6">
+    <h1 class="text-2xl font-bold tracking-tight">Approvals</h1>
+    <p class="text-sm text-gray-500">Review and approve pending requests</p>
+  </header>
+
+  <div class="mb-8 grid grid-cols-3 gap-3">
+    <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+      <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-yellow-50 text-yellow-600">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="text-xl font-bold">24</div>
+      <div class="text-xs text-gray-500 leading-tight">Pending Approvals</div>
+    </div>
+
+    <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+      <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-green-600">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="text-xl font-bold">156</div>
+      <div class="text-xs text-gray-500 leading-tight">Approved This Month</div>
+    </div>
+
+    <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+      <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-red-50 text-red-600">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="text-xl font-bold">8</div>
+      <div class="text-xs text-gray-500 leading-tight">Rejected This Month</div>
+    </div>
+  </div>
+
+  <section class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+    <h2 class="mb-4 text-lg font-bold">Pending Requests</h2>
+
+    <div class="space-y-4">
+      <div class="rounded-xl border border-gray-100 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <div class="flex gap-2">
+            <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">Leave Request</span>
+            <span class="flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-600">
+              <span class="h-2 w-2 rounded-full bg-yellow-400"></span> Pending
+            </span>
+          </div>
+          <div class="flex gap-2">
+            <button class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-600">
+              <span>✓</span> Approve
+            </button>
+            <button class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600">
+              <span>✕</span> Reject
+            </button>
+          </div>
+        </div>
+        
+        <h3 class="font-bold">John Doe</h3>
+        <p class="mb-3 text-sm text-gray-500">Sick leave for 2 days</p>
+        
+        <div class="flex gap-8 text-xs text-gray-400">
+          <div>
+            <div class="mb-1 uppercase tracking-wider">Date</div>
+            <div class="font-bold text-gray-900 italic">2024-06-20 to 2024-06-21</div>
+          </div>
+          <div>
+            <div class="mb-1 uppercase tracking-wider">Submitted On</div>
+            <div class="font-bold text-gray-900 italic">2024-06-18</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-gray-100 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <div class="flex gap-2">
+            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">Attendance Override</span>
+            <span class="flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-600">
+              <span class="h-2 w-2 rounded-full bg-yellow-400"></span> Pending
+            </span>
+          </div>
+          <div class="flex gap-2">
+            <button class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
+              <span>✓</span> Approve
+            </button>
+            <button class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
+              <span>✕</span> Reject
+            </button>
+          </div>
+        </div>
+        
+        <h3 class="font-bold">Jane Smith</h3>
+        <p class="mb-3 text-sm text-gray-500">Late entry due to emergency</p>
+        
+        <div class="flex gap-8 text-xs text-gray-400">
+          <div>
+            <div class="mb-1 uppercase tracking-wider">Date</div>
+            <div class="font-bold text-gray-900 italic">2024-06-19</div>
+          </div>
+          <div>
+            <div class="mb-1 uppercase tracking-wider">Submitted On</div>
+            <div class="font-bold text-gray-900 italic">2024-06-19</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-gray-100 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <div class="flex gap-2">
+            <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-600">Role Change</span>
+            <span class="flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-600">
+              <span class="h-2 w-2 rounded-full bg-yellow-400"></span> Pending
+            </span>
+          </div>
+          <div class="flex gap-2">
+            <button class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
+              <span>✓</span> Approve
+            </button>
+            <button class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
+              <span>✕</span> Reject
+            </button>
+          </div>
+        </div>
+        
+        <h3 class="font-bold">Mike Johnson</h3>
+        <p class="mb-3 text-sm text-gray-500">Promotion to Senior Developer</p>
+        
+        <div class="flex gap-8 text-xs text-gray-400">
+          <div>
+            <div class="mb-1 uppercase tracking-wider">Date</div>
+            <div class="font-bold text-gray-900 italic">2024-07-01</div>
+          </div>
+          <div>
+            <div class="mb-1 uppercase tracking-wider">Submitted On</div>
+            <div class="font-bold text-gray-900 italic">2024-06-15</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</main>
+
+    
+</body>
+</html>
