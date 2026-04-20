@@ -50,7 +50,7 @@
                                 <th class="px-6 py-4">Status</th>
                                 <th class="px-6 py-4">Join Date</th>
                                 <th class="px-6 py-4">Actions</th>
-                                <th class="px-6 py-4">Actions</th>
+                                
                             </tr>
                         </thead>
 
