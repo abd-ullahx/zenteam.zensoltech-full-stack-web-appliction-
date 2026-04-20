@@ -24,11 +24,8 @@ Route::prefix('admin')->middleware(['auth', 'role:admin'])->group(function(){
     })->name('admin.dashboard');
 
     //user route
-    Route::get('/user',function(){
-        return view('admin.user');
-    })->name('admin.user');
+  
     Route::get('/user', [UserController::class, 'index'])->name('user.index');
-    Route::get('/user/create', [UserController::class, 'create'])->name('user.create');
     Route::post('/user', [UserController::class, 'store'])->name('user.store');
     Route::get('/user/{id}/edit', [UserController::class, 'edit'])->name('user.edit');
     Route::put('/user/{id}', [UserController::class, 'update'])->name('user.update');
@@ -99,6 +96,8 @@ Route::prefix('project_manager')->middleware(['auth', 'role:project_manager'])->
     Route::get('/project', function () {
         return view('project_manager.project');
     })->name('project_manager.project');
+    Route::get('/project', [ProjectController::class, 'index'])
+    ->name('project_manager.project');
     Route::get('/project/create', [ProjectController::class, 'create'])
     ->name('project_manager.project.create');
     Route::post('/project/store', [ProjectController::class, 'store'])
@@ -196,7 +195,7 @@ Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee
     Route::prefix('tasks')->name('tasks.')->group(function () {
         Route::get('/', [App\Http\Controllers\Employee\TaskController::class, 'index'])->name('index');
         Route::get('/{task}', [App\Http\Controllers\Employee\TaskController::class, 'show'])->name('show');
-        Route::put('/{task}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
+        Route::put('/{ta sk}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
         Route::post('/{task}/comment', [App\Http\Controllers\Employee\TaskController::class, 'addComment'])->name('comment');
         Route::get('/performance', [App\Http\Controllers\Employee\TaskController::class, 'performance'])->name('performance');
         Route::get('/export', [App\Http\Controllers\Employee\TaskController::class, 'exportTasks'])->name('export');

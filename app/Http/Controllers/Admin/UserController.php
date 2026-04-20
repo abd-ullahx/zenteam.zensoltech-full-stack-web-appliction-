@@ -16,20 +16,14 @@ class UserController extends Controller
         return view('admin.user', compact('users'));
     }
 
-    // Show create form
-    public function create()
-    {
-        return view('admin.user');
-    }
-
     // Store user
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required',
+            'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'role' => 'required'
+            'role' => 'required|string'
         ]);
 
         User::create([
@@ -39,14 +33,17 @@ class UserController extends Controller
             'role' => $request->role
         ]);
 
-        return redirect()->route('user.index')->with('success', 'User created successfully');
+        return redirect()->route('user.index')
+                         ->with('success', 'User created successfully');
     }
 
-    // Show edit form
+    // Show edit form (optional if using modal)
     public function edit($id)
     {
         $user = User::findOrFail($id);
-        return view('user.edit', compact('user'));
+
+        // FIX: correct view path
+        return view('admin.user', compact('user'));
     }
 
     // Update user
@@ -55,22 +52,27 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         $request->validate([
-            'name' => 'required',
+            'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
-            'role' => 'required'
+            'role' => 'required|string',
+            'password' => 'nullable|min:6' // FIX: optional password
         ]);
 
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->role = $request->role;
+        $user->update([
+            'name' => $request->name,
+            'email' => $request->email,
+            'role' => $request->role,
+        ]);
 
-        if ($request->password) {
-            $user->password = Hash::make($request->password);
+        // FIX: better password check
+        if ($request->filled('password')) {
+            $user->update([
+                'password' => Hash::make($request->password)
+            ]);
         }
 
-        $user->save();
-
-        return redirect()->route('user.index')->with('success', 'User updated successfully');
+        return redirect()->route('user.index')
+                         ->with('success', 'User updated successfully');
     }
 
     // Delete user
@@ -79,6 +81,7 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $user->delete();
 
-        return redirect()->route('user.index')->with('success', 'User deleted successfully');
+        return redirect()->route('user.index')
+                         ->with('success', 'User deleted successfully');
     }
 }

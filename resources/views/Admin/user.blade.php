@@ -12,6 +12,14 @@
 </head>
 
 <body>
+
+@if ($errors->any())
+    <div class="bg-red-100 text-red-600 p-2 mb-3">
+        @foreach ($errors->all() as $error)
+            <p>{{ $error }}</p>
+        @endforeach
+    </div>
+@endif
     @include('Admin.sidebar')
 
     <main class="pt-[90px] lg:ml-[280px] p-6 bg-slate-50 min-h-screen">
@@ -38,7 +46,6 @@
             </div>
 
             <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
-
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
 
@@ -50,7 +57,6 @@
                                 <th class="px-6 py-4">Status</th>
                                 <th class="px-6 py-4">Join Date</th>
                                 <th class="px-6 py-4">Actions</th>
-                                
                             </tr>
                         </thead>
 
@@ -85,9 +91,10 @@
 
                                 <td class="px-6 py-4 flex gap-3">
 
-                                    <!-- EDIT -->
-                                    <button onclick="openEditModal({{ $user }})" class="text-indigo-600">✏️</button>
+                                    <!-- ✅ FIXED EDIT BUTTON -->
+                                    <button onclick='openEditModal(@json($user))' class="text-indigo-600">✏️</button>
 
+                                    <!-- DELETE -->
                                     <form method="POST" action="{{ route('user.destroy',$user->id) }}">
                                         @csrf
                                         @method('DELETE')
@@ -119,25 +126,28 @@
 
                     <form id="userForm" method="POST">
                         @csrf
-
                         <input type="hidden" name="_method" id="formMethod">
 
-                        <input id="name" name="name" placeholder="Name" class="w-full mb-2 border p-2 rounded">
-                        <input id="email" name="email" placeholder="Email" class="w-full mb-2 border p-2 rounded">
+                        <input id="name" name="name" placeholder="Name" required class="w-full mb-2 border p-2 rounded">
+                        <input id="email" name="email" placeholder="Email" required
+                            class="w-full mb-2 border p-2 rounded">
                         <input id="password" name="password" type="password" placeholder="Password"
                             class="w-full mb-2 border p-2 rounded">
 
                         <select id="role" name="role" class="w-full mb-3 border p-2 rounded">
-                            <option value="user">Condiate</option>
-                            <option value="Employee">Employee</option>
+                            <option value="user">Candidate</option>
+                            <option value="employee">Employee</option>
                             <option value="project_manager">Project Manager</option>
-                              <option value="hr">HR</option>
+                            <option value="hr">HR</option>
                         </select>
 
                         <div class="flex justify-end gap-2">
-                            <button type="button" onclick="closeModal()"
-                                class="px-3 py-1 bg-gray-300 rounded">Cancel</button>
-                            <button class="px-3 py-1 bg-indigo-600 text-white rounded">Save</button>
+                            <button type="button" onclick="closeModal()" class="px-3 py-1 bg-gray-300 rounded">
+                                Cancel
+                            </button>
+                            <button class="px-3 py-1 bg-indigo-600 text-white rounded">
+                                Save
+                            </button>
                         </div>
 
                     </form>
@@ -154,13 +164,11 @@
     function openAddModal() {
         document.getElementById('modalTitle').innerText = "Add User";
 
-        document.getElementById('userForm').action = "{{ route('user.store') }}";
+        let form = document.getElementById('userForm');
+        form.action = "{{ route('user.store') }}";
         document.getElementById('formMethod').value = "";
 
-        document.getElementById('name').value = "";
-        document.getElementById('email').value = "";
-        document.getElementById('password').value = "";
-        document.getElementById('role').value = "user";
+        form.reset();
 
         document.getElementById('userModal').classList.remove('hidden');
     }
@@ -169,13 +177,16 @@
 
         document.getElementById('modalTitle').innerText = "Edit User";
 
-        document.getElementById('userForm').action = "/admin/user/" + user.id;
+        let form = document.getElementById('userForm');
+
+        // ✅ FIXED ROUTE (NO CHANGE IN ROUTES, JUST CORRECT URL)
+        form.action = "/user/" + user.id;
+
         document.getElementById('formMethod').value = "PUT";
 
         document.getElementById('name').value = user.name;
         document.getElementById('email').value = user.email;
         document.getElementById('role').value = user.role;
-
         document.getElementById('password').value = "";
 
         document.getElementById('userModal').classList.remove('hidden');

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\ProjectManager;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Project;
+use App\Models\User;
+
 use Illuminate\Support\Facades\Auth;
 
 class ProjectController extends Controller
@@ -12,8 +14,12 @@ class ProjectController extends Controller
     // 🔹 Show all projects
 public function index()
 {
-    $projects = \App\Models\Project::latest()->get();
-    return view('project_manager.project', compact('projects'));
+    $projects = Project::all();
+
+    // IMPORTANT: send employees
+    $employees = User::where('role', 'employee')->get();
+
+    return view('Project_Manager.project', compact('projects', 'employees'));
 }
 
 
@@ -45,7 +51,7 @@ public function index()
             'created_by' => Auth::id()
         ]);
 
-        return redirect()->route('projects.index')->with('success', 'Project created successfully');
+        return redirect()->route('project_manager.project')->with('success', 'Project created successfully');
     }
 
     // 🔹 Show single project
@@ -87,6 +93,6 @@ public function index()
         $project = Project::findOrFail($id);
         $project->delete();
 
-        return redirect()->route('projects.index')->with('success', 'Project deleted successfully');
+        return redirect()->route('project_manager.project')->with('success', 'Project deleted successfully');
     }
 }

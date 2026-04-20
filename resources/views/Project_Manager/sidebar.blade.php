@@ -73,13 +73,13 @@
                 </a>
             </li>
 
-            <li>
+            <!-- <li>
                 <a href="/project_manager/task"
                    class="flex items-center gap-3 px-5 py-3 
                    {{ request()->is('project_manager/task*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10 transition' }}">
                     <i class="fas fa-tasks"></i> Tasks
                 </a>
-            </li>
+            </li> -->
 
             <li>
                 <a href="/project_manager/team"
