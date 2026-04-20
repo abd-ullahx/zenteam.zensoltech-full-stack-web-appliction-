@@ -11,17 +11,116 @@ Route::middleware('throttle:5,1')->group(function () {
     Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
 });
 
+<<<<<<< HEAD
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/logout', function() {
     return redirect()->route('login');
+=======
+Route::get('/dashboard', function () {
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+
+
+
+
+//admin routes
+Route::prefix('admin')->middleware(['auth', 'role:admin'])->group(function(){
+    Route::get('/dashboard', function () {
+        return view('admin.dashboard');
+    })->name('admin.dashboard');
+
+    //user route
+  
+    Route::get('/user', [UserController::class, 'index'])->name('user.index');
+    Route::post('/user', [UserController::class, 'store'])->name('user.store');
+    Route::get('/user/{id}/edit', [UserController::class, 'edit'])->name('user.edit');
+    Route::put('/user/{id}', [UserController::class, 'update'])->name('user.update');
+    Route::delete('/user/{id}', [UserController::class, 'destroy'])->name('user.destroy');
+
+
+
+
+    
+      //role route
+    Route::get('/role',function(){
+        return view('admin.role');
+    })->name('admin.role');
+
+
+    //condidates
+        Route::get('/condidates',function(){
+        return view('admin.condidates');
+    })->name('admin.condidates');
+
+    //approval
+        Route::get('/approval',function(){
+        return view('admin.approval');
+    })->name('admin.approval');
+
+       //workflow
+        Route::get('/workflow',function(){
+        return view('admin.workflow');
+    })->name('admin.workflow');
+
+    
+       //attendance
+        Route::get('/attendance',function(){
+        return view('admin.attendance');
+    })->name('admin.attendance');
+
+           //leavea
+        Route::get('/leavea',function(){
+        return view('admin.leavea');
+    })->name('admin.leavea');
+
+
+    
+           //reports
+        Route::get('/reports',function(){
+        return view('admin.reports');
+    })->name('admin.reports');
+
+      //auditlog
+        Route::get('/auditlog',function(){
+        return view('admin.auditlog');
+    })->name('admin.auditlog');
+
+
+     //setting
+        Route::get('/setting',function(){
+        return view('admin.setting');
+    })->name('admin.setting');
+>>>>>>> 97d144961253cd9eb65d0868cd14afa7f98fe441
 });
 
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
 
+<<<<<<< HEAD
 Route::get('/verify/{token}', [VerificationController::class, 'verify'])->name('verification.verify');
 Route::post('/verify/resend', [VerificationController::class, 'resend'])->name('verification.resend');
+=======
+    // project routes
+    Route::get('/project', function () {
+        return view('project_manager.project');
+    })->name('project_manager.project');
+    Route::get('/project', [ProjectController::class, 'index'])
+    ->name('project_manager.project');
+    Route::get('/project/create', [ProjectController::class, 'create'])
+    ->name('project_manager.project.create');
+    Route::post('/project/store', [ProjectController::class, 'store'])
+        ->name('project_manager.project.store');
+    Route::get('/project/show/{id}', [ProjectController::class, 'show'])
+        ->name('project_manager.project.show');
+    Route::get('/project/edit/{id}', [ProjectController::class, 'edit'])
+        ->name('project_manager.project.edit');
+    Route::put('/project/update/{id}', [ProjectController::class, 'update'])
+        ->name('project_manager.project.update');
+    Route::delete('/project/delete/{id}', [ProjectController::class, 'destroy'])
+        ->name('project_manager.project.delete');
+>>>>>>> 97d144961253cd9eb65d0868cd14afa7f98fe441
 
 // OTP Routes
 Route::post('/otp/send', [App\Http\Controllers\Auth\OtpController::class, 'send'])->name('otp.send');
@@ -88,7 +187,7 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::prefix('tasks')->name('tasks.')->group(function () {
         Route::get('/', [App\Http\Controllers\Employee\TaskController::class, 'index'])->name('index');
         Route::get('/{task}', [App\Http\Controllers\Employee\TaskController::class, 'show'])->name('show');
-        Route::put('/{task}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
+        Route::put('/{ta sk}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
         Route::post('/{task}/comment', [App\Http\Controllers\Employee\TaskController::class, 'addComment'])->name('comment');
         Route::get('/performance', [App\Http\Controllers\Employee\TaskController::class, 'performance'])->name('performance');
         Route::get('/export', [App\Http\Controllers\Employee\TaskController::class, 'exportTasks'])->name('export');
