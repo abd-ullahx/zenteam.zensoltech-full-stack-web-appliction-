@@ -117,13 +117,13 @@ class DashboardController extends Controller
                 $weeklyAbsent[] = $absentCount;
             }
             
-            // Recruitment Pipeline data
+            // Recruitment Pipeline data - count candidates at each stage
             $recruitmentPipeline = [
                 'Applied' => JobApplication::where('status', 'submitted')->count(),
                 'Screened' => JobApplication::whereIn('status', ['under_review', 'shortlisted'])->count(),
-                'Interview' => JobApplication::where('status', 'interview_scheduled')->count(),
-                'Offer' => JobApplication::where('status', 'selected')->count(),
-                'Hired' => User::where('role', 'employee')->whereMonth('created_at', now()->month)->count(),
+                'Interview' => JobApplication::whereIn('status', ['interview_scheduled', 'interview_completed'])->count(),
+                'Offer' => JobApplication::whereIn('status', ['selected', 'offer_sent'])->count(),
+                'Hired' => JobApplication::whereIn('status', ['offer_accepted', 'hired'])->count(),
             ];
             
             return [
@@ -188,7 +188,7 @@ class DashboardController extends Controller
         // Recent leave requests
         $recentLeaves = LeaveRequest::with(['user', 'leaveType'])
             ->orderBy('created_at', 'desc')
-            ->take(6)
+            ->take(3)
             ->get();
             
         foreach ($recentLeaves as $leave) {
@@ -201,7 +201,45 @@ class DashboardController extends Controller
             ];
         }
         
-        return $activities;
+        // Recent job applications
+        $recentApplications = JobApplication::with(['candidate', 'jobPosition'])
+            ->orderBy('created_at', 'desc')
+            ->take(3)
+            ->get();
+            
+        foreach ($recentApplications as $app) {
+            $activities[] = [
+                'type' => 'application',
+                'title' => 'New Application',
+                'description' => $app->candidate->name . ' applied for ' . $app->jobPosition->title,
+                'time' => $app->created_at,
+                'status' => $app->status,
+            ];
+        }
+        
+        // Recent offer responses
+        $recentOffers = \App\Models\Offer::with(['candidate'])
+            ->whereIn('status', ['accepted', 'rejected'])
+            ->orderBy('updated_at', 'desc')
+            ->take(3)
+            ->get();
+            
+        foreach ($recentOffers as $offer) {
+            $activities[] = [
+                'type' => 'offer',
+                'title' => 'Offer ' . ucfirst($offer->status),
+                'description' => $offer->candidate->name . ' ' . $offer->status . ' the offer for ' . $offer->position,
+                'time' => $offer->updated_at,
+                'status' => $offer->status,
+            ];
+        }
+        
+        // Sort all activities by time (newest first) and take top 6
+        usort($activities, function($a, $b) {
+            return $b['time']->timestamp - $a['time']->timestamp;
+        });
+        
+        return array_slice($activities, 0, 6);
     }
     
     /**
@@ -215,7 +253,7 @@ class DashboardController extends Controller
         $pendingLeaves = LeaveRequest::with(['user', 'leaveType'])
             ->where('status', 'pending')
             ->orderBy('created_at', 'desc')
-            ->take(5)
+            ->take(3)
             ->get();
             
         foreach ($pendingLeaves as $leave) {
@@ -229,6 +267,28 @@ class DashboardController extends Controller
                 'request_date' => $leave->created_at,
                 'approve_route' => route('hr.leaves.approve', $leave->id),
                 'reject_route' => route('hr.leaves.reject', $leave->id),
+            ];
+        }
+        
+        // Pending manual attendance requests
+        $pendingAttendance = AttendanceCorrection::with(['user'])
+            ->where('status', 'pending')
+            ->orderBy('created_at', 'desc')
+            ->take(3)
+            ->get();
+            
+        foreach ($pendingAttendance as $attendance) {
+            $dateStr = $attendance->request_date ? $attendance->request_date->format('M d, Y') : 'Unknown Date';
+            $approvals[] = [
+                'id' => $attendance->id,
+                'type' => 'manual_attendance',
+                'user_name' => $attendance->user->name,
+                'user_initials' => $this->getInitials($attendance->user->name),
+                'title' => 'Manual Attendance',
+                'details' => 'Correction for ' . $dateStr,
+                'request_date' => $attendance->created_at,
+                'approve_route' => route('hr.attendance-corrections.approve', $attendance->id),
+                'reject_route' => route('hr.attendance-corrections.reject', $attendance->id),
             ];
         }
         
@@ -289,7 +349,52 @@ class DashboardController extends Controller
      */
     public function leaves()
     {
-        return view('hr.leaves');
+        // Get leave statistics
+        $stats = [
+            'total' => LeaveRequest::count(),
+            'pending' => LeaveRequest::where('status', 'pending')->count(),
+            'approved' => LeaveRequest::where('status', 'approved')->count(),
+            'rejected' => LeaveRequest::where('status', 'rejected')->count(),
+        ];
+        
+        // Get all leave requests with employee and leave type info
+        $leaveRequests = LeaveRequest::with(['user', 'leaveType'])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function($leave) {
+                // Calculate duration in days
+                $startDate = \Carbon\Carbon::parse($leave->start_date);
+                $endDate = \Carbon\Carbon::parse($leave->end_date);
+                $duration = $startDate->diffInDays($endDate) + 1;
+                
+                return [
+                    'id' => $leave->id,
+                    'name' => $leave->user->name,
+                    'initials' => $this->getInitials($leave->user->name),
+                    'color' => $this->getAvatarColor($leave->user->name),
+                    'empId' => $leave->user->employeeProfile->employee_id ?? 'N/A',
+                    'department' => $leave->user->employeeProfile->department ?? 'Unassigned',
+                    'leaveType' => $leave->leaveType->name ?? 'N/A',
+                    'from' => $leave->start_date->format('Y-m-d'),
+                    'to' => $leave->end_date->format('Y-m-d'),
+                    'duration' => $duration . ' day' . ($duration > 1 ? 's' : ''),
+                    'reason' => $leave->reason ?? 'No reason provided',
+                    'appliedOn' => $leave->created_at->format('Y-m-d'),
+                    'status' => $leave->status,
+                ];
+            });
+        
+        return view('hr.leaves', compact('stats', 'leaveRequests'));
+    }
+    
+    /**
+     * Get avatar color based on name
+     */
+    private function getAvatarColor($name)
+    {
+        $colors = ['#8b5cf6', '#6366f1', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#14b8a6'];
+        $index = array_sum(array_map('ord', str_split($name))) % count($colors);
+        return $colors[$index];
     }
 
     public function leaveRequests()
@@ -316,15 +421,11 @@ class DashboardController extends Controller
 
     public function rejectLeave(Request $request, LeaveRequest $leaveRequest)
     {
-        $request->validate([
-            'rejection_reason' => 'required|string|max:500',
-        ]);
-        
         $leaveRequest->update([
             'status' => 'rejected',
             'rejected_by' => Auth::id(),
             'rejected_at' => now(),
-            'rejection_reason' => $request->rejection_reason,
+            'rejection_reason' => $request->rejection_reason ?? null,
         ]);
         
         // Log the rejection
@@ -334,6 +435,78 @@ class DashboardController extends Controller
         Notification::notifyLeaveRejected($leaveRequest->user_id, $leaveRequest);
         
         return redirect()->back()->with('success', 'Leave request rejected.');
+    }
+
+    /**
+     * Approve attendance correction request
+     */
+    public function approveAttendanceCorrection(AttendanceCorrection $attendanceCorrection)
+    {
+        $attendanceCorrection->update([
+            'status' => 'approved',
+            'approved_by' => Auth::id(),
+            'approved_at' => now(),
+        ]);
+        
+        // Update the actual attendance record
+        $attendance = Attendance::where('user_id', $attendanceCorrection->user_id)
+            ->whereDate('date', $attendanceCorrection->request_date)
+            ->first();
+            
+        if ($attendance) {
+            $attendance->update([
+                'check_in' => $attendanceCorrection->requested_check_in,
+                'check_out' => $attendanceCorrection->requested_check_out,
+                'status' => 'present',
+                'notes' => 'Corrected via manual request',
+            ]);
+        } else {
+            Attendance::create([
+                'user_id' => $attendanceCorrection->user_id,
+                'date' => $attendanceCorrection->request_date,
+                'check_in' => $attendanceCorrection->requested_check_in,
+                'check_out' => $attendanceCorrection->requested_check_out,
+                'status' => 'present',
+                'notes' => 'Manual attendance entry',
+            ]);
+        }
+        
+        // Notify employee
+        $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
+        Notification::createNotification(
+            $attendanceCorrection->user_id,
+            'Attendance Correction Approved',
+            'Your attendance correction request for ' . $dateStr . ' has been approved.',
+            'attendance',
+            ['attendance_correction_id' => $attendanceCorrection->id]
+        );
+        
+        return redirect()->back()->with('success', 'Attendance correction approved successfully.');
+    }
+
+    /**
+     * Reject attendance correction request
+     */
+    public function rejectAttendanceCorrection(Request $request, AttendanceCorrection $attendanceCorrection)
+    {
+        $attendanceCorrection->update([
+            'status' => 'rejected',
+            'rejected_by' => Auth::id(),
+            'rejected_at' => now(),
+            'rejection_reason' => $request->rejection_reason ?? null,
+        ]);
+        
+        // Notify employee
+        $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
+        Notification::createNotification(
+            $attendanceCorrection->user_id,
+            'Attendance Correction Rejected',
+            'Your attendance correction request for ' . $dateStr . ' has been rejected.',
+            'attendance',
+            ['attendance_correction_id' => $attendanceCorrection->id]
+        );
+        
+        return redirect()->back()->with('success', 'Attendance correction rejected.');
     }
 
     /**
@@ -402,7 +575,37 @@ class DashboardController extends Controller
      */
     public function manualRequests()
     {
-        return view('hr.manual-requests');
+        // Get attendance correction statistics
+        $stats = [
+            'total' => AttendanceCorrection::count(),
+            'pending' => AttendanceCorrection::where('status', 'pending')->count(),
+            'approved' => AttendanceCorrection::where('status', 'approved')->count(),
+            'rejected' => AttendanceCorrection::where('status', 'rejected')->count(),
+        ];
+        
+        // Get all attendance correction requests with employee info
+        $manualRequests = AttendanceCorrection::with(['user'])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function($correction) {
+                return [
+                    'id' => $correction->id,
+                    'name' => $correction->user->name,
+                    'initials' => $this->getInitials($correction->user->name),
+                    'color' => $this->getAvatarColor($correction->user->name),
+                    'empId' => $correction->user->employeeProfile->employee_id ?? 'N/A',
+                    'requestType' => 'Manual Attendance Request',
+                    'date' => $correction->request_date ? $correction->request_date->format('Y-m-d') : 'N/A',
+                    'checkIn' => $correction->requested_check_in ? \Carbon\Carbon::parse($correction->requested_check_in)->format('h:i A') : 'N/A',
+                    'checkOut' => $correction->requested_check_out ? \Carbon\Carbon::parse($correction->requested_check_out)->format('h:i A') : 'N/A',
+                    'reason' => $correction->reason ?? 'No reason provided',
+                    'attachment' => $correction->attachment ?? null,
+                    'submittedOn' => $correction->created_at->format('Y-m-d'),
+                    'status' => $correction->status,
+                ];
+            });
+        
+        return view('hr.manual-requests', compact('stats', 'manualRequests'));
     }
 
     /**
@@ -426,7 +629,10 @@ class DashboardController extends Controller
      */
     public function profile()
     {
-        return view('hr.profile');
+        $user = Auth::user();
+        $profile = $user->employeeProfile ?? $user->candidateProfile ?? null;
+        
+        return view('hr.view-details', compact('user', 'profile'));
     }
 
     public function settings()

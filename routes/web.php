@@ -1,156 +1,47 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\ProjectManager\ProjectController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\VerificationController;
 
-Route::get('/', function () {
-    return view('welcome');
+// Authentication Routes
+Route::middleware('throttle:5,1')->group(function () {
+    Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
+    Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
-
-
-
-
-
-//admin routes
-Route::prefix('admin')->middleware(['auth', 'role:admin'])->group(function(){
-    Route::get('/dashboard', function () {
-        return view('admin.dashboard');
-    })->name('admin.dashboard');
-
-    //user route
-    Route::get('/user',function(){
-        return view('admin.user');
-    })->name('admin.user');
-    Route::get('/user', [UserController::class, 'index'])->name('user.index');
-    Route::get('/user/create', [UserController::class, 'create'])->name('user.create');
-    Route::post('/user', [UserController::class, 'store'])->name('user.store');
-    Route::get('/user/{id}/edit', [UserController::class, 'edit'])->name('user.edit');
-    Route::put('/user/{id}', [UserController::class, 'update'])->name('user.update');
-    Route::delete('/user/{id}', [UserController::class, 'destroy'])->name('user.destroy');
-
-
-
-
-    
-      //role route
-    Route::get('/role',function(){
-        return view('admin.role');
-    })->name('admin.role');
-
-
-    //condidates
-        Route::get('/condidates',function(){
-        return view('admin.condidates');
-    })->name('admin.condidates');
-
-    //approval
-        Route::get('/approval',function(){
-        return view('admin.approval');
-    })->name('admin.approval');
-
-       //workflow
-        Route::get('/workflow',function(){
-        return view('admin.workflow');
-    })->name('admin.workflow');
-
-    
-       //attendance
-        Route::get('/attendance',function(){
-        return view('admin.attendance');
-    })->name('admin.attendance');
-
-           //leavea
-        Route::get('/leavea',function(){
-        return view('admin.leavea');
-    })->name('admin.leavea');
-
-
-    
-           //reports
-        Route::get('/reports',function(){
-        return view('admin.reports');
-    })->name('admin.reports');
-
-      //auditlog
-        Route::get('/auditlog',function(){
-        return view('admin.auditlog');
-    })->name('admin.auditlog');
-
-
-     //setting
-        Route::get('/setting',function(){
-        return view('admin.setting');
-    })->name('admin.setting');
+Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::get('/logout', function() {
+    return redirect()->route('login');
 });
 
-// Project Manager Routes
-Route::prefix('project_manager')->middleware(['auth', 'role:project_manager'])->group(function () {
-    Route::get('/dashboard', function () {
-        return view('project_manager.dashboard');
-    })->name('project_manager.dashboard');
+Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
 
-    // project routes
-    Route::get('/project', function () {
-        return view('project_manager.project');
-    })->name('project_manager.project');
-    Route::get('/project/create', [ProjectController::class, 'create'])
-    ->name('project_manager.project.create');
-    Route::post('/project/store', [ProjectController::class, 'store'])
-        ->name('project_manager.project.store');
-    Route::get('/project/show/{id}', [ProjectController::class, 'show'])
-        ->name('project_manager.project.show');
-    Route::get('/project/edit/{id}', [ProjectController::class, 'edit'])
-        ->name('project_manager.project.edit');
-    Route::put('/project/update/{id}', [ProjectController::class, 'update'])
-        ->name('project_manager.project.update');
-    Route::delete('/project/delete/{id}', [ProjectController::class, 'destroy'])
-        ->name('project_manager.project.delete');
+Route::get('/verify/{token}', [VerificationController::class, 'verify'])->name('verification.verify');
+Route::post('/verify/resend', [VerificationController::class, 'resend'])->name('verification.resend');
 
+// OTP Routes
+Route::post('/otp/send', [App\Http\Controllers\Auth\OtpController::class, 'send'])->name('otp.send');
+Route::post('/otp/verify', [App\Http\Controllers\Auth\OtpController::class, 'verify'])->name('otp.verify');
+Route::get('/otp/verify', function () {
+    return view('auth.otp-verify');
+})->name('otp.verify.page');
+Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
 
-
-    Route::get('/task', function () {
-        return view('project_manager.task');
-    })->name('project_manager.task');
-
-     Route::get('/team', function () {
-        return view('project_manager.team');
-    })->name('project_manager.team');
-
-      Route::get('/Dailytask', function () {
-        return view('project_manager.Dailytask');
-    })->name('project_manager.Dailytask');
-
-
-     Route::get('/attendance', function () {
-        return view('project_manager.attendance');
-    })->name('project_manager.attendance');
-
-
-     Route::get('/leave', function () {
-        return view('project_manager.leave');
-    })->name('project_manager.leave');
-
-
-         Route::get('/markattendance', function () {
-        return view('project_manager.markattendance');
-    })->name('project_manager.markattendance');
-
-
-        Route::get('/report', function () {
-        return view('project_manager.report');
-    })->name('project_manager.report');
+// Clear Cache Route (temporary fix)
+Route::get('/clear-cache', function () {
+    \Illuminate\Support\Facades\Artisan::call('cache:clear');
+    \Illuminate\Support\Facades\Artisan::call('config:clear');
+    \Illuminate\Support\Facades\Artisan::call('view:clear');
+    \Illuminate\Support\Facades\Artisan::call('route:clear');
+    return redirect('/register')->with('message', 'Cache cleared successfully!');
 });
-
-
 
 // Employee Routes
-Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee.')->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('employee')->name('employee.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Employee\DashboardController::class, 'index'])->name('dashboard');
     
     // Job Application Routes with profile completion check
@@ -159,6 +50,7 @@ Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee
     Route::post('/apply-jobs/{job}', [App\Http\Controllers\Employee\JobApplicationController::class, 'submitApplication'])->name('apply-jobs.submit');
     Route::get('/view-tracking', [App\Http\Controllers\Employee\JobApplicationController::class, 'viewTracking'])->name('view-tracking');
     Route::post('/accept-offer/{application}', [App\Http\Controllers\Employee\JobApplicationController::class, 'acceptOffer'])->name('accept-offer');
+    Route::post('/reject-offer/{application}', [App\Http\Controllers\Employee\JobApplicationController::class, 'rejectOffer'])->name('reject-offer');
     
     // Profile Routes
     Route::get('/view-details', [App\Http\Controllers\Employee\ProfileController::class, 'viewDetails'])->name('view-details');
@@ -247,26 +139,51 @@ Route::middleware(['auth', 'role:employee'])->prefix('employee')->name('employee
 });
 
 // HR Routes
-Route::middleware(['auth', 'role:hr'])->prefix('hr')->name('hr.')->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('hr')->name('hr.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\HR\DashboardController::class, 'index'])->name('dashboard');
     
-    // Candidates Routes
-    Route::get('/candidates', [App\Http\Controllers\HR\DashboardController::class, 'candidates'])->name('candidates');
+    // Profile Routes
+    Route::get('/profile', [App\Http\Controllers\HR\DashboardController::class, 'viewDetails'])->name('profile');
+    Route::get('/view-details', [App\Http\Controllers\HR\DashboardController::class, 'viewDetails'])->name('view-details');
+    Route::put('/profile/update', [App\Http\Controllers\HR\DashboardController::class, 'updateProfile'])->name('profile.update');
     
-    // Applications Routes
-    Route::get('/applications', [App\Http\Controllers\HR\DashboardController::class, 'applications'])->name('applications');
+    // Applications Routes (Candidate Management)
+    Route::get('/applications', [App\Http\Controllers\HR\ApplicationsController::class, 'index'])->name('applications');
+    Route::get('/applications/{id}/show', [App\Http\Controllers\HR\ApplicationsController::class, 'show'])->name('applications.show');
+    Route::post('/applications/{id}/shortlist', [App\Http\Controllers\HR\ApplicationsController::class, 'shortlist'])->name('applications.shortlist');
+    Route::post('/applications/{id}/reject', [App\Http\Controllers\HR\ApplicationsController::class, 'reject'])->name('applications.reject');
+    Route::post('/applications/{id}/schedule-interview', [App\Http\Controllers\HR\ApplicationsController::class, 'scheduleInterview'])->name('applications.schedule-interview');
+    Route::post('/applications/{id}/update-status', [App\Http\Controllers\HR\ApplicationsController::class, 'updateStatus'])->name('applications.update-status');
+    Route::get('/applications/{id}/view-resume', [App\Http\Controllers\HR\ApplicationsController::class, 'viewResume'])->name('applications.view-resume');
+    Route::get('/applications/{id}/download-resume', [App\Http\Controllers\HR\ApplicationsController::class, 'downloadResume'])->name('applications.download-resume');
+    Route::get('/applications/{id}/view-documents', [App\Http\Controllers\HR\ApplicationsController::class, 'viewDocuments'])->name('applications.view-documents');
+    Route::get('/applications/{id}/download-documents', [App\Http\Controllers\HR\ApplicationsController::class, 'downloadDocuments'])->name('applications.download-documents');
 
     // Job Postings Routes
-    Route::get('/job-postings', [App\Http\Controllers\HR\DashboardController::class, 'jobPostings'])->name('job-postings');
+    Route::get('/job-postings', [App\Http\Controllers\HR\JobPostingController::class, 'index'])->name('job-postings');
+    Route::post('/job-postings', [App\Http\Controllers\HR\JobPostingController::class, 'store'])->name('job-postings.store');
+    Route::get('/job-postings/{id}/edit', [App\Http\Controllers\HR\JobPostingController::class, 'edit'])->name('job-postings.edit');
+    Route::put('/job-postings/{id}', [App\Http\Controllers\HR\JobPostingController::class, 'update'])->name('job-postings.update');
+    Route::delete('/job-postings/{id}', [App\Http\Controllers\HR\JobPostingController::class, 'destroy'])->name('job-postings.destroy');
+    Route::post('/job-postings/{id}/toggle-status', [App\Http\Controllers\HR\JobPostingController::class, 'toggleStatus'])->name('job-postings.toggle-status');
+    Route::post('/job-postings/{id}/duplicate', [App\Http\Controllers\HR\JobPostingController::class, 'duplicate'])->name('job-postings.duplicate');
+    Route::get('/job-postings/{id}/applications', [App\Http\Controllers\HR\JobPostingController::class, 'getApplications'])->name('job-postings.applications');
 
     // Interviews Routes
-    Route::get('/interviews', [App\Http\Controllers\HR\DashboardController::class, 'interviews'])->name('interviews');
+    Route::get('/interviews', [App\Http\Controllers\HR\InterviewController::class, 'index'])->name('interviews');
+    Route::post('/interviews/schedule', [App\Http\Controllers\HR\InterviewController::class, 'schedule'])->name('interviews.schedule');
+    Route::post('/interviews/{id}/complete', [App\Http\Controllers\HR\InterviewController::class, 'complete'])->name('interviews.complete');
+    Route::post('/interviews/{id}/reschedule', [App\Http\Controllers\HR\InterviewController::class, 'reschedule'])->name('interviews.reschedule');
+    Route::post('/interviews/{id}/cancel', [App\Http\Controllers\HR\InterviewController::class, 'cancel'])->name('interviews.cancel');
     
     // Offers Routes
-    Route::get('/offers', [App\Http\Controllers\HR\DashboardController::class, 'offers'])->name('offers');
-    
-    // Verification Routes
-    Route::get('/verification', [App\Http\Controllers\HR\DashboardController::class, 'verification'])->name('verification');
+    Route::get('/offers', [App\Http\Controllers\HR\OfferController::class, 'index'])->name('offers');
+    Route::post('/offers', [App\Http\Controllers\HR\OfferController::class, 'store'])->name('offers.store');
+    Route::post('/offers/{id}/send', [App\Http\Controllers\HR\OfferController::class, 'send'])->name('offers.send');
+    Route::get('/offers/{id}', [App\Http\Controllers\HR\OfferController::class, 'show'])->name('offers.show');
+    Route::get('/offers/{id}/download', [App\Http\Controllers\HR\OfferController::class, 'download'])->name('offers.download');
+    Route::delete('/offers/{id}', [App\Http\Controllers\HR\OfferController::class, 'destroy'])->name('offers.destroy');
+    Route::get('/offers/filter/{status}', [App\Http\Controllers\HR\OfferController::class, 'filter'])->name('offers.filter');
     
     // Employee Management Routes
     Route::get('/employees', [App\Http\Controllers\HR\DashboardController::class, 'employees'])->name('employees');
@@ -282,6 +199,10 @@ Route::middleware(['auth', 'role:hr'])->prefix('hr')->name('hr.')->group(functio
     Route::get('/leaves/requests', [App\Http\Controllers\HR\DashboardController::class, 'leaveRequests'])->name('leaves.requests');
     Route::post('/leaves/{leaveRequest}/approve', [App\Http\Controllers\HR\DashboardController::class, 'approveLeave'])->name('leaves.approve');
     Route::post('/leaves/{leaveRequest}/reject', [App\Http\Controllers\HR\DashboardController::class, 'rejectLeave'])->name('leaves.reject');
+    
+    // Attendance Correction Routes for HR
+    Route::post('/attendance-corrections/{attendanceCorrection}/approve', [App\Http\Controllers\HR\DashboardController::class, 'approveAttendanceCorrection'])->name('attendance-corrections.approve');
+    Route::post('/attendance-corrections/{attendanceCorrection}/reject', [App\Http\Controllers\HR\DashboardController::class, 'rejectAttendanceCorrection'])->name('attendance-corrections.reject');
     
     // Manual Requests Routes
     Route::get('/manual-requests', [App\Http\Controllers\HR\DashboardController::class, 'manualRequests'])->name('manual-requests');
@@ -305,12 +226,7 @@ Route::middleware(['auth', 'role:hr'])->prefix('hr')->name('hr.')->group(functio
     Route::get('/settings', [App\Http\Controllers\HR\DashboardController::class, 'settings'])->name('settings');
 });
 
-
-
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+// Default route
+Route::get('/', function () {
+    return redirect()->route('login');
 });
-
-require __DIR__.'/auth.php';

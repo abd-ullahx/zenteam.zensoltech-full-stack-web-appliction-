@@ -235,10 +235,10 @@
                         
                         <!-- Salary -->
                         <div class="mb-3">
-                            <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Annual Salary</label>
+                            <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Salary (PKR)</label>
                             <div class="input-group">
-                                <span class="input-group-text" style="border: 2px solid #e5e7eb; border-right: none; background: white; border-radius: 8px 0 0 8px; color: #6b7280; font-size: 14px; padding: 12px 16px;">$</span>
-                                <input type="number" class="form-control" placeholder="80000" style="border: 2px solid #e5e7eb; border-left: none; border-radius: 0 8px 8px 0; padding: 12px 16px; font-size: 14px;">
+                                <span class="input-group-text" style="border: 2px solid #e5e7eb; border-right: none; background: white; border-radius: 8px 0 0 8px; color: #6b7280; font-size: 14px; padding: 12px 16px;">PKR</span>
+                                <input type="number" class="form-control" placeholder="200000" style="border: 2px solid #e5e7eb; border-left: none; border-radius: 0 8px 8px 0; padding: 12px 16px; font-size: 14px;">
                             </div>
                         </div>
                     </form>
@@ -254,5 +254,20 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Search functionality - submit on Enter key
+        document.querySelector('.search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const searchTerm = this.value.trim();
+                if (searchTerm) {
+                    // You can implement actual search logic here
+                    console.log('Searching for:', searchTerm);
+                    // For now, just show an alert or implement AJAX search
+                    // window.location.href = '{{ route('hr.employees') }}?search=' + encodeURIComponent(searchTerm);
+                }
+            }
+        });
+    </script>
 </body>
 </html>

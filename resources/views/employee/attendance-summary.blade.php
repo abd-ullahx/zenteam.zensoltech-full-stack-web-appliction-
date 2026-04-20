@@ -15,8 +15,21 @@
     <main class="main-content flex-grow-1 p-3 p-lg-4">
         <div class="container-fluid">
             <!-- Page Header -->
-            <div class="mb-4">
-                <h4 class="fw-semibold mb-1">Attendance History</h4>
+            <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h4 class="fw-semibold mb-1">Attendance History</h4>
+                    @php
+                        $filterDate = \Carbon\Carbon::parse($month);
+                        $isCurrentMonth = $filterDate->format('Y-m') === now()->format('Y-m');
+                    @endphp
+                    <p class="text-secondary mb-0 small">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        Showing: <strong>{{ $filterDate->format('F Y') }}</strong>
+                        @if($isCurrentMonth)
+                            <span class="badge bg-primary ms-1">Current Month</span>
+                        @endif
+                    </p>
+                </div>
             </div>
 
             <!-- Flash Messages -->
@@ -51,8 +64,12 @@
                         <label class="text-secondary mb-0">Select Month:</label>
                         <input type="month" name="month" class="month-selector" value="{{ $month }}">
                         <div class="d-flex gap-2">
-                            <button type="submit" class="filter-btn">Filter</button>
-                            <button type="button" class="clear-btn" onclick="window.location.href='{{ route('employee.attendance-summary') }}'">Clear</button>
+                            <button type="submit" class="filter-btn">
+                                <i class="fas fa-filter me-1"></i>Filter
+                            </button>
+                            <button type="button" class="clear-btn" onclick="resetFilter()">
+                                <i class="fas fa-times me-1"></i>Clear
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -115,9 +132,52 @@
             window.notificationContext = { type: 'attendance', id: null, active: true };
         }
         
+        /**
+         * Reset filter to show current month's attendance
+         */
         function resetFilter() {
-            window.location.href = '{{ route('employee.attendance-summary') }}';
+            // Show loading state
+            const clearBtn = document.querySelector('.clear-btn');
+            const originalText = clearBtn.innerHTML;
+            clearBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Loading...';
+            clearBtn.disabled = true;
+            
+            // Get current month in Y-m format
+            const now = new Date();
+            const currentMonth = now.toISOString().slice(0, 7); // Format: YYYY-MM
+            
+            // Get current URL and remove month parameter
+            const url = new URL(window.location.href);
+            url.searchParams.delete('month');
+            
+            // Navigate to clean URL
+            window.location.href = url.toString();
         }
+        
+        /**
+         * Validate month input before form submission
+         */
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const monthInput = document.querySelector('input[name="month"]');
+            const filterBtn = document.querySelector('.filter-btn');
+            
+            if (!monthInput.value) {
+                e.preventDefault();
+                monthInput.value = new Date().toISOString().slice(0, 7);
+            }
+            
+            // Show loading state
+            filterBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Filtering...';
+            filterBtn.disabled = true;
+        });
+        
+        // Auto-set current month if no value selected
+        document.addEventListener('DOMContentLoaded', function() {
+            const monthInput = document.querySelector('input[name="month"]');
+            if (!monthInput.value) {
+                monthInput.value = new Date().toISOString().slice(0, 7);
+            }
+        });
     </script>
     @stack('scripts')
 </body>
