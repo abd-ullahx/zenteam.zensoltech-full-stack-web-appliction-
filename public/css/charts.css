@@ -1,0 +1,611 @@
+/* Chart Styles - Attendance & Project Management System */
+
+/* ====== CHART CONTAINERS ====== */
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+.chart-container.small {
+    height: 200px;
+}
+
+.chart-container.large {
+    height: 400px;
+}
+
+/* ====== CUSTOM CHART STYLES ====== */
+
+/* Progress Circle Charts */
+.progress-circle {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto;
+}
+
+.progress-circle svg {
+    transform: rotate(-90deg);
+}
+
+.progress-circle .background {
+    fill: none;
+    stroke: #e5e7eb;
+    stroke-width: 8;
+}
+
+.progress-circle .progress {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+}
+
+.progress-circle .text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.progress-circle .label {
+    position: absolute;
+    bottom: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.875rem;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+/* Mini Progress Circles */
+.progress-circle.mini {
+    width: 60px;
+    height: 60px;
+}
+
+.progress-circle.mini .background,
+.progress-circle.mini .progress {
+    stroke-width: 6;
+}
+
+.progress-circle.mini .text {
+    font-size: 1rem;
+}
+
+.progress-circle.mini .label {
+    font-size: 0.75rem;
+    bottom: -20px;
+}
+
+/* Activity Timeline Chart */
+.activity-timeline {
+    position: relative;
+    padding-left: 2rem;
+}
+
+.activity-timeline::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e5e7eb;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 2rem;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -2.1rem;
+    top: 0.5rem;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #4f46e5;
+    border: 2px solid white;
+    box-shadow: 0 0 0 2px #e5e7eb;
+}
+
+.timeline-item.success::before {
+    background: #10b981;
+}
+
+.timeline-item.warning::before {
+    background: #f59e0b;
+}
+
+.timeline-item.danger::before {
+    background: #ef4444;
+}
+
+.timeline-content {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    border-left: 3px solid #4f46e5;
+}
+
+.timeline-item.success .timeline-content {
+    border-left-color: #10b981;
+}
+
+.timeline-item.warning .timeline-content {
+    border-left-color: #f59e0b;
+}
+
+.timeline-item.danger .timeline-content {
+    border-left-color: #ef4444;
+}
+
+.timeline-time {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin-bottom: 0.5rem;
+}
+
+.timeline-title {
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 0.25rem;
+}
+
+.timeline-description {
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+/* Heat Map Calendar */
+.heatmap-calendar {
+    display: grid;
+    grid-template-columns: repeat(53, 1fr);
+    gap: 2px;
+    margin: 1rem 0;
+}
+
+.heatmap-day {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: #f3f4f6;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.heatmap-day:hover {
+    transform: scale(1.2);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.heatmap-day.level-1 {
+    background: rgba(79, 70, 229, 0.2);
+}
+
+.heatmap-day.level-2 {
+    background: rgba(79, 70, 229, 0.4);
+}
+
+.heatmap-day.level-3 {
+    background: rgba(79, 70, 229, 0.6);
+}
+
+.heatmap-day.level-4 {
+    background: rgba(79, 70, 229, 0.8);
+}
+
+.heatmap-day.level-5 {
+    background: #4f46e5;
+}
+
+.heatmap-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.heatmap-legend-item {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+/* Gauge Charts */
+.gauge-chart {
+    position: relative;
+    width: 200px;
+    height: 100px;
+    margin: 0 auto;
+}
+
+.gauge-chart svg {
+    width: 100%;
+    height: 100%;
+}
+
+.gauge-background {
+    fill: none;
+    stroke: #e5e7eb;
+    stroke-width: 20;
+}
+
+.gauge-progress {
+    fill: none;
+    stroke-width: 20;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+}
+
+.gauge-text {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.gauge-label {
+    position: absolute;
+    bottom: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+/* Sparkline Charts */
+.sparkline {
+    width: 100%;
+    height: 40px;
+}
+
+.sparkline-line {
+    fill: none;
+    stroke: #4f46e5;
+    stroke-width: 2;
+}
+
+.sparkline-area {
+    fill: rgba(79, 70, 229, 0.1);
+}
+
+.sparkline-point {
+    fill: #4f46e5;
+    stroke: white;
+    stroke-width: 2;
+}
+
+/* Bar Chart Variations */
+.bar-chart.grouped .bar {
+    transition: all 0.3s ease;
+}
+
+.bar-chart.grouped .bar:hover {
+    opacity: 0.8;
+}
+
+.bar-chart.stacked .bar {
+    transition: all 0.3s ease;
+}
+
+.bar-chart.stacked .bar:hover {
+    filter: brightness(1.1);
+}
+
+/* Pie Chart Variations */
+.pie-chart .slice {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.pie-chart .slice:hover {
+    transform: scale(1.05);
+    filter: brightness(1.1);
+}
+
+.pie-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.pie-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.pie-legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+/* Line Chart Variations */
+.line-chart.smooth .line {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.line-chart.dashed .line {
+    stroke-dasharray: 5, 5;
+}
+
+.line-chart.area .area {
+    fill: url(#gradient);
+    opacity: 0.3;
+}
+
+/* Chart Loading State */
+.chart-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    background: #f9fafb;
+    border-radius: 8px;
+}
+
+.chart-loading .spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #e5e7eb;
+    border-top: 4px solid #4f46e5;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.chart-loading-text {
+    margin-left: 1rem;
+    color: #6b7280;
+}
+
+/* Chart Empty State */
+.chart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    background: #f9fafb;
+    border-radius: 8px;
+    color: #6b7280;
+}
+
+.chart-empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.chart-empty-text {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.chart-empty-subtext {
+    font-size: 0.875rem;
+    opacity: 0.7;
+}
+
+/* Chart Tooltips */
+.chart-tooltip {
+    position: absolute;
+    background: #1f2937;
+    color: white;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.chart-tooltip.show {
+    opacity: 1;
+}
+
+.chart-tooltip::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 4px solid #1f2937;
+}
+
+/* Responsive Charts */
+@media (max-width: 768px) {
+    .chart-container {
+        height: 250px;
+    }
+    
+    .progress-circle {
+        width: 100px;
+        height: 100px;
+    }
+    
+    .progress-circle .text {
+        font-size: 1.25rem;
+    }
+    
+    .gauge-chart {
+        width: 150px;
+        height: 75px;
+    }
+    
+    .gauge-text {
+        font-size: 1.5rem;
+    }
+    
+    .heatmap-calendar {
+        gap: 1px;
+    }
+    
+    .heatmap-day {
+        border-radius: 1px;
+    }
+}
+
+@media (max-width: 480px) {
+    .chart-container {
+        height: 200px;
+    }
+    
+    .progress-circle {
+        width: 80px;
+        height: 80px;
+    }
+    
+    .progress-circle .background,
+    .progress-circle .progress {
+        stroke-width: 6;
+    }
+    
+    .progress-circle .text {
+        font-size: 1rem;
+    }
+    
+    .gauge-chart {
+        width: 120px;
+        height: 60px;
+    }
+    
+    .gauge-background,
+    .gauge-progress {
+        stroke-width: 15;
+    }
+    
+    .gauge-text {
+        font-size: 1.25rem;
+    }
+}
+
+/* Chart Animations */
+@keyframes chartFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.chart-animate {
+    animation: chartFadeIn 0.5s ease forwards;
+}
+
+/* Chart Color Themes */
+.chart-theme-primary {
+    --chart-color-1: #4f46e5;
+    --chart-color-2: #06b6d4;
+    --chart-color-3: #10b981;
+    --chart-color-4: #f59e0b;
+    --chart-color-5: #ef4444;
+}
+
+.chart-theme-success {
+    --chart-color-1: #10b981;
+    --chart-color-2: #06b6d4;
+    --chart-color-3: #4f46e5;
+    --chart-color-4: #f59e0b;
+    --chart-color-5: #ef4444;
+}
+
+.chart-theme-warning {
+    --chart-color-1: #f59e0b;
+    --chart-color-2: #ef4444;
+    --chart-color-3: #f97316;
+    --chart-color-4: #eab308;
+    --chart-color-5: #84cc16;
+}
+
+/* Chart Grid Styles */
+.chart-grid {
+    stroke: #e5e7eb;
+    stroke-width: 1;
+    stroke-dasharray: 2, 2;
+}
+
+.chart-grid.major {
+    stroke-width: 1.5;
+    stroke-dasharray: 4, 4;
+}
+
+/* Chart Axis Styles */
+.chart-axis {
+    stroke: #9ca3af;
+    stroke-width: 1;
+}
+
+.chart-axis-label {
+    fill: #6b7280;
+    font-size: 0.75rem;
+}
+
+.chart-axis-title {
+    fill: #374151;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* Chart Legend Styles */
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1rem;
+    justify-content: center;
+}
+
+.chart-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.chart-legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+/* Chart Data Labels */
+.chart-data-label {
+    fill: #1f2937;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-anchor: middle;
+}
+
+.chart-data-label.background {
+    fill: white;
+    stroke: white;
+    stroke-width: 3;
+    paint-order: stroke;
+}

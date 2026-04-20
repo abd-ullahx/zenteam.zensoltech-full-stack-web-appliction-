@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Http\Controllers\HR;
+
+use App\Http\Controllers\Controller;
+use App\Mail\InterviewCancelledMail;
+use App\Mail\InterviewRescheduledMail;
+use App\Mail\InterviewScheduledMail;
+use App\Models\Interview;
+use App\Models\JobApplication;
+use App\Models\Notification;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+
+class InterviewController extends Controller
+{
+    /**
+     * Display interview management page
+     */
+    public function index()
+    {
+        // Get shortlisted candidates for dropdown
+        $shortlistedCandidates = JobApplication::with(['candidate', 'jobPosition'])
+            ->where('status', 'shortlisted')
+            ->get();
+
+        // Get all scheduled interviews (both upcoming and past that need action)
+        $allScheduledInterviews = Interview::with(['application.candidate', 'application.jobPosition', 'application.candidate.candidateProfile'])
+            ->where('status', 'scheduled')
+            ->orderBy('scheduled_at', 'asc')
+            ->get();
+
+        // Separate into upcoming and past pending action
+        $upcomingInterviews = $allScheduledInterviews->filter(function ($interview) {
+            return $interview->scheduled_at->gte(now()->startOfDay());
+        });
+
+        $pastPendingInterviews = $allScheduledInterviews->filter(function ($interview) {
+            return $interview->scheduled_at->lt(now()->startOfDay());
+        });
+
+        // Get completed interviews
+        $completedInterviews = Interview::with(['application.candidate', 'application.jobPosition', 'application.candidate.candidateProfile'])
+            ->where('status', 'completed')
+            ->orderBy('scheduled_at', 'desc')
+            ->get();
+
+        // Calculate stats
+        $stats = [
+            'total' => $upcomingInterviews->count() + $completedInterviews->count() + $pastPendingInterviews->count(),
+            'upcoming' => $upcomingInterviews->count(),
+            'today' => Interview::where('status', 'scheduled')
+                ->whereDate('scheduled_at', today())
+                ->count(),
+            'completed' => $completedInterviews->count(),
+            'pending_action' => $pastPendingInterviews->count(),
+        ];
+
+        return view('hr.interviews', compact(
+            'shortlistedCandidates',
+            'upcomingInterviews',
+            'pastPendingInterviews',
+            'completedInterviews',
+            'stats'
+        ));
+    }
+
+    /**
+     * Schedule new interview
+     */
+    public function schedule(Request $request)
+    {
+        $request->validate([
+            'job_application_id' => 'required|exists:job_applications,id',
+            'scheduled_at' => 'required|date|after:today',
+            'interview_time' => 'required|date_format:H:i',
+            'duration' => 'required|integer|min:15|max:240',
+            'interview_type' => 'required|in:phone,video,onsite',
+            'location' => 'required|string|max:255',
+            'interviewer_name' => 'required|string|max:255',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        // Combine date and time
+        $scheduledDateTime = $request->scheduled_at . ' ' . $request->interview_time;
+
+        // Create interview record
+        $interview = Interview::create([
+            'job_application_id' => $request->job_application_id,
+            'scheduled_at' => $scheduledDateTime,
+            'duration' => $request->duration,
+            'interview_type' => $request->interview_type,
+            'location' => $request->location,
+            'interviewer_name' => $request->interviewer_name,
+            'status' => 'scheduled',
+            'outcome' => 'pending',
+            'feedback' => $request->notes,
+        ]);
+
+        // Update application status
+        $application = JobApplication::with(['candidate', 'jobPosition'])->find($request->job_application_id);
+        $application->update(['status' => 'interview_scheduled']);
+
+        // Notify candidate about interview
+        if ($application->candidate) {
+            Notification::createNotification(
+                $application->candidate->id,
+                'Interview Scheduled: ' . $application->jobPosition->title,
+                "Your interview has been scheduled for " . $interview->scheduled_at->format('M j, Y') . " at " . $interview->scheduled_at->format('g:i A') . ". Type: " . ucfirst($request->interview_type) . " | Interviewer: " . $request->interviewer_name,
+                'interview',
+                ['interview_id' => $interview->id, 'job_application_id' => $application->id]
+            );
+
+            // Send email notification (FR-078)
+            try {
+                Mail::to($application->candidate->email)
+                    ->send(new InterviewScheduledMail($interview, $application));
+            } catch (\Exception $e) {
+                \Log::warning('Interview scheduled email failed: ' . $e->getMessage());
+            }
+        }
+
+        return redirect()->route('hr.interviews')->with('success', 'Interview scheduled successfully!');
+    }
+
+    /**
+     * Complete interview with outcome
+     */
+    public function complete(Request $request, $id)
+    {
+        $interview = Interview::with(['application.candidate', 'application.jobPosition'])->findOrFail($id);
+
+        // Check if interview date/time has passed
+        if ($interview->scheduled_at > now()) {
+            return redirect()->back()->with('error', 'Cannot mark interview as complete before scheduled date/time. Interview is scheduled for: ' . $interview->scheduled_at->format('Y-m-d h:i A'));
+        }
+
+        $request->validate([
+            'feedback' => 'nullable|string|max:1000',
+        ]);
+
+        $interview->update([
+            'status' => 'completed',
+            'outcome' => 'pending', // Keep pending - HR will decide later via Mark as Selected/Reject
+            'feedback' => $request->feedback,
+        ]);
+
+        // Update application status to interview_completed
+        $application = $interview->application;
+        if ($application) {
+            $application->update(['status' => 'interview_completed']);
+        }
+
+        // Notify candidate about interview completion
+        if ($application && $application->candidate) {
+            $resultText = 'Your interview has been completed. HR will review and update the final status soon.';
+            $type = 'info';
+            
+            Notification::createNotification(
+                $application->candidate->id,
+                'Interview Result: ' . $application->jobPosition->title,
+                $resultText . " the interview for " . $application->jobPosition->title . "." . ($request->feedback ? " Feedback: " . $request->feedback : ""),
+                $type,
+                ['interview_id' => $interview->id, 'outcome' => 'pending']
+            );
+        }
+
+        return redirect()->route('hr.interviews')->with('success', 'Interview marked as completed!');
+    }
+
+    /**
+     * Reschedule interview
+     */
+    public function reschedule(Request $request, $id)
+    {
+        $request->validate([
+            'scheduled_at' => 'required|date|after:today',
+            'interview_time' => 'required|date_format:H:i',
+        ]);
+
+        $interview = Interview::with(['application.candidate', 'application.jobPosition'])->findOrFail($id);
+        
+        // Combine date and time
+        $scheduledDateTime = $request->scheduled_at . ' ' . $request->interview_time;
+
+        // Update existing interview with new date/time
+        $interview->update([
+            'scheduled_at' => $scheduledDateTime,
+        ]);
+
+        // Notify candidate about reschedule
+        $application = $interview->application;
+        if ($application && $application->candidate) {
+            Notification::createNotification(
+                $application->candidate->id,
+                'Interview Rescheduled: ' . $application->jobPosition->title,
+                "Your interview has been rescheduled to " . $interview->scheduled_at->format('M j, Y') . " at " . $interview->scheduled_at->format('g:i A') . ".",
+                'warning',
+                ['interview_id' => $interview->id]
+            );
+
+            // Send email notification for reschedule
+            try {
+                Mail::to($application->candidate->email)
+                    ->send(new InterviewRescheduledMail($interview, $application));
+            } catch (\Exception $e) {
+                \Log::warning('Interview reschedule email failed: ' . $e->getMessage());
+            }
+        }
+
+        return redirect()->route('hr.interviews')->with('success', 'Interview rescheduled successfully!');
+    }
+
+    /**
+     * Cancel interview
+     */
+    public function cancel($id)
+    {
+        $interview = Interview::with(['application.candidate', 'application.jobPosition'])->findOrFail($id);
+        
+        // Get application and candidate before updating
+        $application = $interview->application;
+        
+        $interview->update(['status' => 'cancelled']);
+
+        // Revert application status back to shortlisted
+        $application->update(['status' => 'shortlisted']);
+
+        // Notify candidate about cancellation
+        if ($application && $application->candidate) {
+            Notification::createNotification(
+                $application->candidate->id,
+                'Interview Cancelled: ' . $application->jobPosition->title,
+                "Your interview scheduled for " . $interview->scheduled_at->format('M j, Y') . " has been cancelled. You have been moved back to shortlisted candidates.",
+                'error',
+                ['interview_id' => $interview->id]
+            );
+
+            // Send email notification for cancellation
+            try {
+                Mail::to($application->candidate->email)
+                    ->send(new InterviewCancelledMail($interview, $application));
+            } catch (\Exception $e) {
+                \Log::warning('Interview cancellation email failed: ' . $e->getMessage());
+            }
+        }
+
+        return redirect()->back()->with('info', 'Interview cancelled.');
+    }
+}

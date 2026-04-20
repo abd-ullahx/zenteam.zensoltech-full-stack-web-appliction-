@@ -10,30 +10,20 @@ class Interview extends Model
     use HasFactory;
 
     protected $fillable = [
-        'application_id',
-        'candidate_id',
-        'job_position_id',
-        'interview_date',
-        'interview_time',
+        'job_application_id',
+        'scheduled_at',
+        'duration',
         'interview_type',
         'location',
-        'interviewer_id',
+        'interviewer_name',
         'status',
         'outcome',
         'feedback',
-        'rating',
-        'notes',
-        'scheduled_by',
-        'completed_at',
-        'completed_by',
-        'requested_date',
-        'requested_time',
         'reschedule_reason',
     ];
 
     protected $casts = [
-        'interview_date' => 'date',
-        'interview_time' => 'datetime',
+        'scheduled_at' => 'datetime',
         'completed_at' => 'datetime',
         'rating' => 'integer',
     ];
@@ -41,7 +31,7 @@ class Interview extends Model
     // Relationships
     public function application()
     {
-        return $this->belongsTo(JobApplication::class);
+        return $this->belongsTo(JobApplication::class, 'job_application_id');
     }
 
     public function candidate()

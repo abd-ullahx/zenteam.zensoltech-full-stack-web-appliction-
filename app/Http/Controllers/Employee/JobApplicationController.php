@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\CandidateProfile;
+use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\JobPosition;
 use App\Models\User;
@@ -61,8 +62,8 @@ class JobApplicationController extends Controller
         // Get HR user IDs
         $hrUserIds = User::where('role', 'hr')->pluck('id')->toArray();
         
-        // Get active job postings posted by HR only
-        $jobs = JobPosition::where('status', 'active')
+        // Get open job postings posted by HR only
+        $jobs = JobPosition::where('status', 'open')
             ->whereIn('posted_by', $hrUserIds)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -123,7 +124,7 @@ class JobApplicationController extends Controller
         
         // Check if already applied
         $existingApplication = JobApplication::where('candidate_id', $user->id)
-            ->where('job_posting_id', $jobId)
+            ->where('job_position_id', $jobId)
             ->first();
         
         if ($existingApplication) {
@@ -139,12 +140,10 @@ class JobApplicationController extends Controller
         
         // Validate application
         $validated = $request->validate([
-            'cover_letter' => 'required|string|min:50|max:2000',
+            'cover_letter' => 'nullable|string|max:2000',
             'resume' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
             'additional_documents' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
         ], [
-            'cover_letter.required' => 'Please provide a cover letter explaining why you are suitable for this position.',
-            'cover_letter.min' => 'Cover letter must be at least 50 characters.',
             'cover_letter.max' => 'Cover letter cannot exceed 2000 characters.',
             'resume.mimes' => 'Resume must be in PDF, DOC, or DOCX format.',
             'resume.max' => 'Resume file size cannot exceed 5MB.',
@@ -168,11 +167,11 @@ class JobApplicationController extends Controller
             // Create job application
             $application = JobApplication::create([
                 'candidate_id' => $user->id,
-                'job_posting_id' => $jobId,
-                'cover_letter' => $validated['cover_letter'],
+                'job_position_id' => $jobId,
+                'cover_letter' => $validated['cover_letter'] ?? null,
                 'resume_path' => $resumePath,
                 'additional_documents_path' => $additionalDocsPath,
-                'status' => 'pending',
+                'status' => 'submitted',
                 'applied_at' => now(),
             ]);
 
@@ -186,8 +185,10 @@ class JobApplicationController extends Controller
                 ->with('success', 'Your job application has been submitted successfully! You can track the status in View Tracking.');
                 
         } catch (\Exception $e) {
+            \Log::error('Job application submission failed: ' . $e->getMessage());
+            \Log::error($e->getTraceAsString());
             return redirect()->back()
-                ->with('error', 'An error occurred while submitting your application. Please try again.')
+                ->with('error', 'Error: ' . $e->getMessage())
                 ->withInput();
         }
     }
@@ -201,7 +202,7 @@ class JobApplicationController extends Controller
         
         // Get user's latest application with related data
         $application = JobApplication::where('candidate_id', $user->id)
-            ->with(['jobPosition', 'interview'])
+            ->with(['jobPosition', 'interviews'])
             ->orderBy('applied_at', 'desc')
             ->first();
         
@@ -255,7 +256,7 @@ class JobApplicationController extends Controller
         }
 
         $status = $application->status;
-        $interview = $application->interview;
+        $interview = $application->latestInterview;
         
         $steps = [
             [
@@ -278,7 +279,7 @@ class JobApplicationController extends Controller
                 'id' => 3,
                 'title' => 'Interview & Shortlisting',
                 'description' => $this->getInterviewDescription($status, $interview),
-                'date' => $interview?->interview_date?->format('M d, Y'),
+                'date' => $interview?->scheduled_at?->format('M d, Y') ?? ($status === 'shortlisted' ? $application->updated_at?->format('M d, Y') : null),
                 'status' => $this->getInterviewStatus($status, $interview),
                 'icon' => 'fa-users'
             ],
@@ -286,7 +287,7 @@ class JobApplicationController extends Controller
                 'id' => 4,
                 'title' => 'Offer Issuance',
                 'description' => $this->getOfferDescription($status),
-                'date' => $status === 'offer_sent' || $status === 'offer_accepted' || $status === 'hired' ? now()->format('M d, Y') : null,
+                'date' => in_array($status, ['selected', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired']) ? now()->format('M d, Y') : null,
                 'status' => $this->getOfferStatus($status),
                 'icon' => 'fa-file-signature'
             ],
@@ -297,14 +298,14 @@ class JobApplicationController extends Controller
 
     private function isReviewed($status)
     {
-        return in_array($status, ['reviewed', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired', 'rejected']);
+        return in_array($status, ['under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired', 'rejected']);
     }
 
     private function getReviewDescription($status)
     {
         return match($status) {
             'pending' => 'Application pending review',
-            'reviewed', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired' => 'Application reviewed by HR',
+            'under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired' => 'Application reviewed by HR',
             'rejected' => 'Application rejected by HR',
             default => 'Application pending review'
         };
@@ -317,10 +318,13 @@ class JobApplicationController extends Controller
 
     private function getInterviewDescription($status, $interview)
     {
-        if ($status === 'interview_scheduled' && $interview) {
-            return 'Interview scheduled for ' . $interview->interview_date?->format('M d, Y');
+        if ($status === 'shortlisted') {
+            return 'Shortlisted - Waiting for interview schedule';
         }
-        if (in_array($status, ['interview_passed', 'offer_sent', 'offer_accepted', 'hired'])) {
+        if ($status === 'interview_scheduled' && $interview) {
+            return 'Interview scheduled for ' . $interview->scheduled_at?->format('M d, Y');
+        }
+        if (in_array($status, ['selected', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired'])) {
             return 'Interview completed - Candidate selected';
         }
         if ($status === 'interview_failed') {
@@ -331,8 +335,11 @@ class JobApplicationController extends Controller
 
     private function getInterviewStatus($status, $interview)
     {
-        if (in_array($status, ['interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired'])) {
+        if (in_array($status, ['selected', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired'])) {
             return 'completed';
+        }
+        if ($status === 'shortlisted') {
+            return 'in_progress';
         }
         if ($status === 'interview_scheduled' || ($interview && $interview->status === 'scheduled')) {
             return 'in_progress';
@@ -346,7 +353,7 @@ class JobApplicationController extends Controller
             'offer_sent' => 'Offer letter sent - Pending candidate response',
             'offer_accepted' => 'Offer accepted by candidate',
             'hired' => 'Candidate hired successfully',
-            'interview_passed' => 'Interview passed - Offer pending',
+            'selected', 'interview_passed' => 'Interview passed - Offer pending',
             'interview_failed' => 'Not selected for offer',
             'rejected' => 'Application rejected',
             default => 'Pending interview completion'
@@ -357,7 +364,7 @@ class JobApplicationController extends Controller
     {
         return match($status) {
             'offer_sent', 'offer_accepted', 'hired' => 'completed',
-            'interview_passed' => 'in_progress',
+            'selected', 'interview_passed' => 'in_progress',
             'interview_failed', 'rejected' => 'rejected',
             default => 'pending'
         };
@@ -379,6 +386,27 @@ class JobApplicationController extends Controller
         if (!$application) {
             return redirect()->route('employee.view-tracking')
                 ->with('error', 'Offer not found or already processed.');
+        }
+
+        // Check if offer has expired (5 days validity)
+        if ($application->offer_sent_at) {
+            $expiryDate = $application->offer_sent_at->addDays(5);
+            if (now()->greaterThan($expiryDate)) {
+                // Auto-reject the candidate
+                $application->update(['status' => 'rejected']);
+                
+                // Send notification to candidate
+                \App\Models\Notification::createNotification(
+                    $user->id,
+                    'Offer Expired',
+                    'Your job offer has expired as you did not respond within 5 days. Your application has been rejected.',
+                    'offer',
+                    ['job_application_id' => $application->id]
+                );
+                
+                return redirect()->route('employee.view-tracking')
+                    ->with('error', 'This offer has expired. You had 5 days to respond. Your application has been rejected.');
+            }
         }
         
         try {
@@ -441,12 +469,49 @@ class JobApplicationController extends Controller
             ->orderBy('applied_at', 'desc')
             ->first();
 
+        // Check if user has a scheduled interview
+        $interview = null;
         if (!$application) {
-            return redirect()->route('employee.view-tracking')
-                ->with('info', 'No offer letter available at the moment. Please wait for HR to send an offer.');
+            $interview = Interview::whereHas('application', function($q) use ($user) {
+                    $q->where('candidate_id', $user->id);
+                })
+                ->where('status', 'scheduled')
+                ->with(['application.jobPosition'])
+                ->orderBy('scheduled_at', 'desc')
+                ->first();
+                
+            if ($interview) {
+                $application = $interview->application;
+            }
         }
 
-        return view('employee.offer-letter', compact('application'));
+        if (!$application && !$interview) {
+            return redirect()->route('employee.view-tracking')
+                ->with('info', 'No offer letter or scheduled interview available at the moment.');
+        }
+
+        // Check if offer has expired (5 days validity)
+        if ($application && $application->status === 'offer_sent' && $application->offer_sent_at) {
+            $expiryDate = $application->offer_sent_at->copy()->addDays(5);
+            if (now()->greaterThan($expiryDate)) {
+                // Auto-reject the application
+                $application->update(['status' => 'rejected']);
+                
+                // Send notification
+                \App\Models\Notification::createNotification(
+                    $user->id,
+                    'Offer Expired',
+                    'Your job offer has expired as you did not respond within 5 days. Your application has been rejected.',
+                    'offer',
+                    ['job_application_id' => $application->id]
+                );
+                
+                return redirect()->route('employee.view-tracking')
+                    ->with('error', 'Your offer has expired. You had 5 days to respond. Your application has been rejected.');
+            }
+        }
+
+        return view('employee.offer-letter', compact('application', 'interview'));
     }
 
     /**

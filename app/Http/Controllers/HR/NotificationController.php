@@ -116,20 +116,31 @@ class NotificationController extends Controller
         $user = Auth::user();
         
         try {
-            $query = Notification::where('user_id', $user->id)
-                ->whereNull('read_at');
+            $hasIsRead = Schema::hasColumn('notifications', 'is_read');
             
+            // Build the query for unread notifications
+            $query = Notification::where('user_id', $user->id);
+            
+            if ($hasIsRead) {
+                $query->where(function($q) {
+                    $q->whereNull('read_at')
+                      ->orWhere('is_read', false);
+                });
+            } else {
+                $query->whereNull('read_at');
+            }
+            
+            // Build update data
             $updateData = ['read_at' => now()];
-            
-            // Only update is_read if column exists
-            if (\Schema::hasColumn('notifications', 'is_read')) {
+            if ($hasIsRead) {
                 $updateData['is_read'] = true;
             }
             
-            $query->update($updateData);
+            $affected = $query->update($updateData);
             
             return response()->json([
                 'success' => true,
+                'message' => $affected . ' notifications marked as read',
                 'unread_count' => 0,
             ]);
         } catch (\Exception $e) {

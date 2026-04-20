@@ -9,6 +9,10 @@ use App\Models\Task;
 use App\Models\LeaveRequest;
 use App\Models\AttendanceCorrection;
 use App\Models\DailyUpdate;
+use App\Models\JobApplication;
+use App\Models\Interview;
+use App\Models\Notification;
+use App\Models\User;
 use App\Services\LeaveBalanceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -26,6 +30,11 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         $userId = $user->id;
+        
+        // If user is candidate, show candidate dashboard
+        if ($user->role === 'candidate') {
+            return $this->getCandidateDashboard($user);
+        }
         
         // Get today's attendance - single query with index
         $todayAttendance = Attendance::where('user_id', $userId)
@@ -98,6 +107,106 @@ class DashboardController extends Controller
             'recentActivities'
         ));
     }
+    
+    /**
+     * Get candidate-specific dashboard data
+     */
+    private function getCandidateDashboard($user)
+    {
+        $userId = $user->id;
+        
+        // Get candidate's job applications
+        $applications = JobApplication::where('candidate_id', $userId)
+            ->with(['jobPosition', 'interviews'])
+            ->orderBy('applied_at', 'desc')
+            ->get();
+        
+        // Candidate dashboard stats
+        $dashboardStats = [
+            'total_applications' => $applications->count(),
+            'interviews_scheduled' => Interview::whereHas('application', function($q) use ($userId) {
+                $q->where('candidate_id', $userId);
+            })->count(),
+            'under_review' => $applications->where('status', 'under_review')->count(),
+            'shortlisted' => $applications->where('status', 'shortlisted')->count(),
+            'selected' => $applications->where('status', 'selected')->count(),
+            'rejected' => $applications->where('status', 'rejected')->count(),
+        ];
+        
+        // Get application timeline for most recent application
+        $latestApplication = $applications->first();
+        $applicationTimeline = [];
+        
+        if ($latestApplication) {
+            $steps = [
+                ['key' => 'submitted', 'label' => 'Application Submitted', 'icon' => 'fa-file-alt'],
+                ['key' => 'under_review', 'label' => 'Under Review', 'icon' => 'fa-search'],
+                ['key' => 'shortlisted', 'label' => 'Shortlisted', 'icon' => 'fa-check-circle'],
+                ['key' => 'interview_scheduled', 'label' => 'Interview Scheduled', 'icon' => 'fa-calendar-check'],
+                ['key' => 'selected', 'label' => 'Selected', 'icon' => 'fa-trophy'],
+            ];
+            
+            $statusOrder = ['submitted' => 1, 'under_review' => 2, 'shortlisted' => 3, 'interview_scheduled' => 4, 'selected' => 5, 'rejected' => 5];
+            $currentStatusOrder = $statusOrder[$latestApplication->status] ?? 0;
+            
+            foreach ($steps as $step) {
+                $stepOrder = $statusOrder[$step['key']] ?? 0;
+                $isCompleted = $currentStatusOrder > $stepOrder || ($currentStatusOrder == $stepOrder && $latestApplication->status !== 'rejected');
+                $isCurrent = $latestApplication->status === $step['key'];
+                $isPending = $currentStatusOrder < $stepOrder;
+                
+                $applicationTimeline[] = [
+                    'label' => $step['label'],
+                    'icon' => $step['icon'],
+                    'status' => $isCompleted ? 'completed' : ($isCurrent ? 'current' : 'pending'),
+                    'date' => $isCompleted || $isCurrent ? $latestApplication->applied_at->format('M d, Y') : null,
+                ];
+            }
+        }
+        
+        // Get recent candidate notifications
+        $recentNotifications = Notification::where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get()
+            ->map(function($notification) {
+                return [
+                    'title' => $notification->title,
+                    'message' => $notification->message,
+                    'type' => $notification->type,
+                    'time' => $notification->created_at,
+                    'is_read' => $notification->is_read,
+                ];
+            });
+        
+        // Get recent application activities
+        $recentActivities = $applications->take(5)->map(function($app) {
+            return [
+                'title' => 'Applied for ' . ($app->jobPosition->title ?? 'Unknown Position'),
+                'description' => 'Status: ' . ucwords(str_replace('_', ' ', $app->status)),
+                'time' => $app->applied_at,
+                'icon' => 'fa-briefcase',
+                'badge_class' => 'bg-primary bg-opacity-10 text-primary',
+            ];
+        })->toArray();
+        
+        // Quick actions for candidate
+        $quickActions = $this->getQuickActions('candidate');
+        
+        // Current application status for welcome message
+        $currentStatus = $latestApplication ? ucwords(str_replace('_', ' ', $latestApplication->status)) : 'No Active Application';
+        
+        return view('employee.dashboard', compact(
+            'dashboardStats',
+            'applications',
+            'latestApplication',
+            'applicationTimeline',
+            'recentNotifications',
+            'recentActivities',
+            'quickActions',
+            'currentStatus'
+        ));
+    }
 
     /**
      * Get quick actions visible to user based on role
@@ -124,7 +233,7 @@ class DashboardController extends Controller
             return $actions;
         }
 
-        // Employee, Manager, HR: Apply Leave, Attendance Summary, Monthly Report, Daily Tasks
+        // Employee, Manager, HR: Apply Leave, Attendance Summary, Daily Tasks
         $actions[] = [
             'route' => 'employee.apply-leave',
             'icon' => 'fa-calendar-alt',
@@ -136,12 +245,6 @@ class DashboardController extends Controller
             'icon' => 'fa-user-check',
             'title' => 'Attendance Summary',
             'description' => 'View attendance records'
-        ];
-        $actions[] = [
-            'route' => 'employee.progress-report',
-            'icon' => 'fa-chart-bar',
-            'title' => 'Monthly Report',
-            'description' => 'View monthly work report'
         ];
         $actions[] = [
             'route' => 'employee.daily-updates',
@@ -181,22 +284,35 @@ class DashboardController extends Controller
     private function getChartData($userId)
     {
         return Cache::remember('chart_data_' . $userId, 300, function() use ($userId) {
-            // Monthly attendance data (last 6 months)
+            // Get user join date (from employee profile or user created_at)
+            $user = User::with('employeeProfile')->find($userId);
+            $joinDate = $user->employeeProfile?->hire_date ?? $user->created_at;
+            
+            // Monthly attendance data (last 6 months since joining, or fewer if new joiner)
             $attendanceLabels = [];
             $presentDays = [];
             $absentDays = [];
             
-            for ($i = 5; $i >= 0; $i--) {
+            // Calculate how many months to show (max 6, min 1)
+            $monthsSinceJoining = max(1, min(6, $joinDate->diffInMonths(now()) + 1));
+            
+            for ($i = $monthsSinceJoining - 1; $i >= 0; $i--) {
                 $month = now()->subMonths($i);
-                $attendanceLabels[] = $month->format('M');
+                $attendanceLabels[] = $month->format('M Y');
                 
-                $monthAttendance = Attendance::where('user_id', $userId)
-                    ->whereMonth('created_at', $month->month)
-                    ->whereYear('created_at', $month->year)
-                    ->get();
-                
-                $present = $monthAttendance->whereNotNull('check_out_time')->count();
-                $absent = $monthAttendance->whereNull('check_out_time')->count();
+                // Only query data if month is after joining
+                if ($month->greaterThanOrEqualTo($joinDate->startOfMonth())) {
+                    $monthAttendance = Attendance::where('user_id', $userId)
+                        ->whereMonth('created_at', $month->month)
+                        ->whereYear('created_at', $month->year)
+                        ->get();
+                    
+                    $present = $monthAttendance->whereNotNull('check_out_time')->count();
+                    $absent = $monthAttendance->whereNull('check_out_time')->count();
+                } else {
+                    $present = 0;
+                    $absent = 0;
+                }
                 
                 $presentDays[] = $present;
                 $absentDays[] = $absent;
