@@ -18,12 +18,24 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-   protected $fillable = [
-    'name',
-    'email',
-    'password',
-    'role',
-];
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'phone',
+        'role',
+        'status',
+        'profile_photo',
+        'email_verification_token',
+        'email_verified_at',
+        'email_notifications',
+        'sms_notifications',
+        'task_reminders',
+        'deadline_alerts',
+        'language',
+        'timezone',
+        'documents',
+    ];
 
     /**
      * The attributes that should be hidden for serialization.
@@ -45,6 +57,118 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'email_notifications' => 'boolean',
+            'sms_notifications' => 'boolean',
+            'task_reminders' => 'boolean',
+            'deadline_alerts' => 'boolean',
+            'documents' => 'array',
         ];
+    }
+
+    // Relationships
+    public function employeeProfile()
+    {
+        return $this->hasOne(EmployeeProfile::class);
+    }
+
+    public function candidateProfile()
+    {
+        return $this->hasOne(CandidateProfile::class);
+    }
+
+    public function attendance()
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function leaveRequests()
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    public function jobApplications()
+    {
+        return $this->hasMany(JobApplication::class, 'candidate_id');
+    }
+
+    public function interviews()
+    {
+        return $this->hasMany(Interview::class, 'candidate_id');
+    }
+
+    public function projects()
+    {
+        return $this->belongsToMany(Project::class, 'project_team_members', 'user_id', 'project_id')
+            ->withPivot('role', 'joined_at', 'added_by')
+            ->withTimestamps();
+    }
+
+    public function createdProjects()
+    {
+        return $this->hasMany(Project::class, 'created_by');
+    }
+
+    public function assignedTasks()
+    {
+        return $this->belongsToMany(Task::class, 'task_assignments')
+            ->withPivot('assigned_at', 'assigned_by', 'reassignment_reason')
+            ->withTimestamps();
+    }
+
+    public function createdTasks()
+    {
+        return $this->hasMany(Task::class, 'created_by');
+    }
+
+    public function attendanceCorrections()
+    {
+        return $this->hasMany(AttendanceCorrection::class);
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    public function auditLogs()
+    {
+        return $this->hasMany(AuditLog::class);
+    }
+
+    public function documents()
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    // Scopes
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
+
+    public function scopeByRole($query, $role)
+    {
+        return $query->where('role', $role);
+    }
+
+    // Accessors
+    public function getIsEmployeeAttribute()
+    {
+        return $this->role === 'employee';
+    }
+
+    public function getFullNameAttribute()
+    {
+        return $this->name;
+    }
+
+    public function getProfilePhotoUrlAttribute()
+    {
+        if ($this->profile_photo) {
+            return asset('uploads/profile_photos/' . $this->profile_photo);
+        }
+        
+        // Default avatar based on name
+        return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&color=7F9CF5&background=EBF4FF';
     }
 }

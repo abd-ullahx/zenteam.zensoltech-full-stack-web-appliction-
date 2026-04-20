@@ -6,12 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\Notification;
+use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class AttendanceController extends Controller
 {
+    protected $auditService;
+    
+    public function __construct(AuditService $auditService)
+    {
+        $this->auditService = $auditService;
+    }
     public function history()
     {
         $user = Auth::user();
@@ -101,6 +108,9 @@ class AttendanceController extends Controller
             'reason' => $request->reason,
             'status' => 'pending',
         ]);
+
+        // Log the correction request
+        $this->auditService->logAttendanceCorrection($attendance, $correction);
 
         // Notify HR/Admins about new attendance correction request
         $admins = \App\Models\User::whereIn('role', ['admin', 'hr'])->get();
@@ -246,17 +256,36 @@ class AttendanceController extends Controller
         
         // Get month filter (default to current month)
         $month = $request->input('month', now()->format('Y-m'));
-        $monthDate = \Carbon\Carbon::parse($month);
         
-        // Fetch attendance records for the selected month
+        // Validate month format
+        try {
+            $monthDate = \Carbon\Carbon::createFromFormat('Y-m', $month);
+            if (!$monthDate) {
+                throw new \Exception('Invalid month format');
+            }
+        } catch (\Exception $e) {
+            $monthDate = now();
+            $month = $monthDate->format('Y-m');
+        }
+        
+        // Set date range for the selected month
+        $startOfMonth = $monthDate->copy()->startOfMonth();
+        $endOfMonth = $monthDate->copy()->endOfMonth();
+        
+        // Fetch attendance records for the selected month (using date range for better performance)
         $attendances = Attendance::where('user_id', $user->id)
-            ->whereMonth('created_at', $monthDate->month)
-            ->whereYear('created_at', $monthDate->year)
+            ->whereDate('created_at', '>=', $startOfMonth)
+            ->whereDate('created_at', '<=', $endOfMonth)
             ->orderBy('created_at', 'desc')
             ->get();
         
         // Process attendance records with calculated fields
-        $processedAttendances = $attendances->map(function($attendance) {
+        // Group by date and take the most recent record for each day to prevent duplicates
+        $processedAttendances = $attendances->groupBy(function($attendance) {
+            return $attendance->created_at->format('Y-m-d');
+        })->map(function($dayAttendances) {
+            // Take the most recent attendance record for each day
+            $attendance = $dayAttendances->sortByDesc('created_at')->first();
             $date = $attendance->created_at;
             $dayName = $date->format('l');
             $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
@@ -283,13 +312,18 @@ class AttendanceController extends Controller
                 'status' => $status,
                 'is_weekend' => $isWeekend,
             ];
-        });
+        })->values(); // Reset array keys after grouping
         
         // Calculate summary statistics from processed data
         $totalWorkedHours = $processedAttendances->sum('hours');
         $totalPayrollHours = $processedAttendances->sum('payroll_hours');
         $presentDays = $processedAttendances->where('status', 'present')->count();
         $absentDays = $processedAttendances->where('status', 'absent')->count();
+        
+        // Add flash message if no records found
+        if ($processedAttendances->isEmpty()) {
+            session()->flash('info', 'No attendance records found for ' . $monthDate->format('F Y') . '.');
+        }
         
         // Get last 7 days of attendance for display
         $recentAttendances = Attendance::where('user_id', $user->id)
@@ -318,15 +352,32 @@ class AttendanceController extends Controller
     {
         $user = Auth::user();
         
-        // Get month filter (default to 'all' for overall summary)
-        $month = $request->input('month', 'all');
+        // Get month filter (default to current month)
+        $month = $request->input('month', now()->format('Y-m'));
+        
+        // Validate month format
+        if (!empty($month)) {
+            try {
+                $monthDate = \Carbon\Carbon::createFromFormat('Y-m', $month);
+                if (!$monthDate) {
+                    throw new \Exception('Invalid month format');
+                }
+            } catch (\Exception $e) {
+                // Invalid month format, reset to current month
+                $month = now()->format('Y-m');
+                session()->flash('warning', 'Invalid month format. Showing current month.');
+            }
+        } else {
+            // If empty, default to current month
+            $month = now()->format('Y-m');
+        }
         
         // Get user's manual attendance requests
         $query = AttendanceCorrection::where('user_id', $user->id)
             ->orderBy('created_at', 'desc');
         
-        // Filter by specific month if selected
-        if ($month !== 'all') {
+        // Filter by selected month (default is current month)
+        if (!empty($month)) {
             $monthDate = \Carbon\Carbon::parse($month);
             $query->whereYear('request_date', $monthDate->year)
                   ->whereMonth('request_date', $monthDate->month);
@@ -334,19 +385,13 @@ class AttendanceController extends Controller
         
         $manualAttendanceRequests = $query->get();
         
-        // Generate all months for the last 12 months
-        $allMonths = [];
-        for ($i = 0; $i < 12; $i++) {
-            $date = now()->subMonths($i);
-            $value = $date->format('Y-m');
-            $label = $date->format('F Y');
-            $allMonths[$value] = $label;
+        // Flash message if no requests found for filtered month
+        if ($manualAttendanceRequests->isEmpty()) {
+            $monthLabel = \Carbon\Carbon::parse($month)->format('F Y');
+            session()->flash('info', 'No manual attendance requests found for ' . $monthLabel . '.');
         }
         
-        // Add 'All' option at the beginning
-        $availableMonths = ['all' => 'All Months'] + $allMonths;
-        
-        return view('employee.manual-attendance', compact('manualAttendanceRequests', 'month', 'availableMonths'));
+        return view('employee.manual-attendance', compact('manualAttendanceRequests', 'month'));
     }
 
     /**
