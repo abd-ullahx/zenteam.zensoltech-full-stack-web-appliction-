@@ -121,8 +121,14 @@
                     return false;
                 }
                 
-                // Show loading state on submit button
+                // Prevent double submission
                 const submitBtn = document.querySelector('button[type="submit"]');
+                if (submitBtn.disabled) {
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // Show loading state on submit button
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
             });
