@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('leave_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('leave_type_id')->constrained('leave_types');
+            $table->foreignId('leave_type_id')->constrained('leave_types')->onDelete('restrict');
             $table->date('start_date');
             $table->date('end_date');
             $table->decimal('days_requested', 4, 1);
@@ -29,6 +29,9 @@ return new class extends Migration
             $table->index('start_date');
             $table->index(['user_id', 'status']);
             $table->index(['user_id', 'leave_type_id', 'status']);
+            $table->index(['start_date', 'end_date']);
+            $table->index('approved_by');
+            $table->index('rejected_by');
         });
     }
 

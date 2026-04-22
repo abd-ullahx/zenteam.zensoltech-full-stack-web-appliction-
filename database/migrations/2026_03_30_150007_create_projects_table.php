@@ -21,6 +21,9 @@ return new class extends Migration
 
             $table->index('created_by');
             $table->index('status');
+            $table->index(['status', 'start_date']);
+            $table->index('start_date');
+            $table->index('end_date');
         });
     }
 

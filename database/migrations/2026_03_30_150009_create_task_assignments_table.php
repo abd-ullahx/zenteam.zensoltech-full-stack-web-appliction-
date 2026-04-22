@@ -20,6 +20,7 @@ return new class extends Migration
             $table->index('user_id');
             $table->index('task_id');
             $table->index(['user_id', 'task_id']);
+            $table->index('assigned_by');
         });
     }
 

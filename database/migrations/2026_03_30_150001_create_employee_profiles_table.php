@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('permanent_address', 255)->nullable();
             $table->string('gender', 10)->nullable();
             $table->date('date_of_birth')->nullable();
-            $table->bigInteger('cnic')->nullable();
+            $table->bigInteger('cnic')->nullable()->index();
             $table->string('emergency_contact_name', 100)->nullable();
             $table->string('emergency_contact_phone', 15)->nullable();
             $table->boolean('remote_eligible')->default(false);
@@ -29,6 +29,9 @@ return new class extends Migration
 
             $table->index('manager_id');
             $table->index('department');
+            $table->index('hire_date');
+            $table->index('employee_id');
+            $table->index(['department', 'hire_date']);
         });
     }
 

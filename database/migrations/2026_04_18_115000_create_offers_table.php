@@ -29,6 +29,13 @@ return new class extends Migration
             $table->timestamp('rejected_at')->nullable();
             $table->text('rejection_reason')->nullable();
             $table->timestamps();
+
+            $table->index('job_application_id');
+            $table->index('candidate_id');
+            $table->index('created_by');
+            $table->index('status');
+            $table->index(['status', 'valid_until']);
+            $table->index('join_date');
         });
     }
 

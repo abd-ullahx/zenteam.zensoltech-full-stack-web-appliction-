@@ -29,6 +29,10 @@ return new class extends Migration
             $table->index('user_id');
             $table->index('status');
             $table->index('attendance_id');
+            $table->index(['user_id', 'status']);
+            $table->index(['request_date', 'status']);
+            $table->index('approved_by');
+            $table->index('rejected_by');
         });
     }
 

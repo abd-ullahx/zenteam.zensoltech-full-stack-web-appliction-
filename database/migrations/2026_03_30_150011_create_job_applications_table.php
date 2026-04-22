@@ -24,6 +24,9 @@ return new class extends Migration
             $table->index('candidate_id');
             $table->index('job_position_id');
             $table->index('status');
+            $table->index(['status', 'applied_at']);
+            $table->index(['job_position_id', 'status']);
+            $table->index('applied_at');
         });
     }
 

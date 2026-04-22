@@ -21,7 +21,9 @@ return new class extends Migration
             $table->string('status_after')->nullable();
             $table->text('notes')->nullable();
             $table->timestamps();
-            
+
+            $table->index('task_id');
+            $table->index('user_id');
             $table->index(['task_id', 'created_at']);
         });
     }
