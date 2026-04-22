@@ -104,22 +104,21 @@
 
                                 <!-- Mark as Selected (only after interview is completed) -->
                                 @if($application->status === 'interview_completed')
-                                    <form action="{{ route('hr.applications.update-status', $application->id) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <input type="hidden" name="status" value="selected">
-                                        <button type="submit" class="btn btn-primary w-100">
-                                            <i class="fas fa-trophy me-2"></i>Mark as Selected
-                                        </button>
-                                    </form>
+                                    <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#selectModal">
+                                        <i class="fas fa-trophy me-2"></i>Mark as Selected
+                                    </button>
                                 @endif
 
                                 <!-- Reject Candidate (always available unless rejected) -->
-                                <form action="{{ route('hr.applications.reject', $application->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-danger w-100" {{ $application->status === 'rejected' ? 'disabled' : '' }}>
+                                @if($application->status !== 'rejected')
+                                    <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal">
                                         <i class="fas fa-times me-2"></i>Reject Candidate
                                     </button>
-                                </form>
+                                @else
+                                    <button type="button" class="btn btn-danger w-100" disabled>
+                                        <i class="fas fa-times me-2"></i>Candidate Rejected
+                                    </button>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -227,6 +226,74 @@
         </div>
     </main>
 
+
+    <!-- Mark as Selected Modal -->
+    <div class="modal fade" id="selectModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-body p-4 text-center">
+                    <div class="mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 60px; height: 60px; background: #D1FAE5;">
+                            <i class="fas fa-trophy text-success fs-3"></i>
+                        </div>
+                    </div>
+                    <h5 class="fw-semibold mb-2">Mark Candidate as Selected?</h5>
+                    <p class="text-secondary small mb-4">
+                        Are you sure you want to mark <strong>{{ $candidate->name }}</strong> as selected for the position of 
+                        <strong>{{ $job->title ?? 'Position' }}</strong>? This action will send a selection notification to the candidate 
+                        and update the application status.
+                    </p>
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <form action="{{ route('hr.applications.update-status', $application->id) }}" method="POST" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="status" value="selected">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check me-2"></i>Confirm Selection
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reject Candidate Modal -->
+    <div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <form action="{{ route('hr.applications.reject', $application->id) }}" method="POST">
+                    @csrf
+                    <div class="modal-body p-4">
+                        <div class="text-center mb-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 60px; height: 60px; background: #FEE2E2;">
+                                <i class="fas fa-times text-danger fs-3"></i>
+                            </div>
+                        </div>
+                        <h5 class="fw-semibold mb-2 text-center">Reject Candidate?</h5>
+                        <p class="text-secondary small mb-3 text-center">
+                            Are you sure you want to reject <strong>{{ $candidate->name }}</strong> for the position of 
+                            <strong>{{ $job->title ?? 'Position' }}</strong>? This action cannot be undone.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary">Rejection Feedback (Optional)</label>
+                            <textarea name="rejection_reason" class="form-control" rows="3" placeholder="Provide feedback regarding the decision (optional)..."></textarea>
+                            <div class="form-text text-muted small">
+                                <i class="fas fa-info-circle me-1"></i>
+                                If provided, this feedback may be shared with the applicant.
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-times me-2"></i>Confirm Rejection
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>

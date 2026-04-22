@@ -24,12 +24,20 @@ class InterviewController extends Controller
             ->where('status', 'shortlisted')
             ->get();
 
-        // Get upcoming interviews
-        $upcomingInterviews = Interview::with(['application.candidate', 'application.jobPosition', 'application.candidate.candidateProfile'])
+        // Get all scheduled interviews (both upcoming and past that need action)
+        $allScheduledInterviews = Interview::with(['application.candidate', 'application.jobPosition', 'application.candidate.candidateProfile'])
             ->where('status', 'scheduled')
-            ->where('scheduled_at', '>=', now()->startOfDay())
             ->orderBy('scheduled_at', 'asc')
             ->get();
+
+        // Separate into upcoming and past pending action
+        $upcomingInterviews = $allScheduledInterviews->filter(function ($interview) {
+            return $interview->scheduled_at->gte(now()->startOfDay());
+        });
+
+        $pastPendingInterviews = $allScheduledInterviews->filter(function ($interview) {
+            return $interview->scheduled_at->lt(now()->startOfDay());
+        });
 
         // Get completed interviews
         $completedInterviews = Interview::with(['application.candidate', 'application.jobPosition', 'application.candidate.candidateProfile'])
@@ -39,17 +47,19 @@ class InterviewController extends Controller
 
         // Calculate stats
         $stats = [
-            'total' => $upcomingInterviews->count() + $completedInterviews->count(),
+            'total' => $upcomingInterviews->count() + $completedInterviews->count() + $pastPendingInterviews->count(),
             'upcoming' => $upcomingInterviews->count(),
             'today' => Interview::where('status', 'scheduled')
                 ->whereDate('scheduled_at', today())
                 ->count(),
             'completed' => $completedInterviews->count(),
+            'pending_action' => $pastPendingInterviews->count(),
         ];
 
         return view('hr.interviews', compact(
             'shortlistedCandidates',
             'upcomingInterviews',
+            'pastPendingInterviews',
             'completedInterviews',
             'stats'
         ));

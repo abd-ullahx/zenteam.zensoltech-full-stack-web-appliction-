@@ -126,10 +126,10 @@
                                 <!-- Salary & Join Date -->
                                 <div class="row mb-3">
                                     <div class="col-6">
-                                        <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Annual Salary *</label>
+                                        <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Salary (PKR) *</label>
                                         <div class="input-group">
-                                            <span class="input-group-text" style="border: none; background: #f3f4f6; border-radius: 10px 0 0 10px; color: #6b7280; font-size: 14px;">$</span>
-                                            <input type="number" name="salary" class="form-control @error('salary') is-invalid @enderror" placeholder="120000" required style="border: none; background: #f3f4f6; border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px;">
+                                            <span class="input-group-text" style="border: none; background: #f3f4f6; border-radius: 10px 0 0 10px; color: #6b7280; font-size: 14px;">PKR</span>
+                                            <input type="number" name="salary" class="form-control @error('salary') is-invalid @enderror" placeholder="200000" required style="border: none; background: #f3f4f6; border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px;">
                                         </div>
                                         @error('salary')
                                             <div class="invalid-feedback">{{ $message }}</div>
@@ -204,8 +204,10 @@
                             </div>
                         </div>
                         <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="offer-detail-label">Salary</div>
-                            <div class="offer-detail-value salary">{{ $offer->formatted_salary }}</div>
+                            <div class="detail-row">
+                                <span class="detail-label">Salary (Monthly)</span>
+                                <span class="detail-value highlight">{{ $offer->formatted_salary }}</span>
+                            </div>
                         </div>
                         <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
                             <div class="offer-detail-label">Join Date</div>
@@ -232,19 +234,71 @@
                                 @endif
                                 
                                 @if($offer->status === 'draft')
-                                    <form action="{{ route('hr.offers.send', $offer->id) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn-action send" onclick="return confirm('Send offer to candidate?')">
-                                            <i class="far fa-paper-plane"></i> Send
-                                        </button>
-                                    </form>
+                                    <button type="button" class="btn-action send" data-bs-toggle="modal" data-bs-target="#sendOfferModal{{ $offer->id }}">
+                                        <i class="far fa-paper-plane"></i> Send
+                                    </button>
+                                    
+                                    <!-- Send Offer Confirmation Modal -->
+                                    <div class="modal fade" id="sendOfferModal{{ $offer->id }}" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content border-0 shadow-lg rounded-4">
+                                                <div class="modal-body p-4 text-center">
+                                                    <div class="mb-3">
+                                                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 60px; height: 60px; background: #DBEAFE;">
+                                                            <i class="fas fa-paper-plane text-primary fs-3"></i>
+                                                        </div>
+                                                    </div>
+                                                    <h5 class="fw-semibold mb-2">Send Offer Letter?</h5>
+                                                    <p class="text-secondary small mb-4">
+                                                        Are you sure you want to send this offer letter to <strong>{{ $offer->candidate_name ?? 'the candidate' }}</strong> for the position of <strong>{{ $offer->position ?? 'Position' }}</strong>?
+                                                        <br><br>
+                                                        <span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i> This action cannot be undone.</span>
+                                                    </p>
+                                                    <div class="d-flex gap-2 justify-content-center">
+                                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                                        <form action="{{ route('hr.offers.send', $offer->id) }}" method="POST" class="d-inline">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-primary">
+                                                                <i class="fas fa-paper-plane me-2"></i>Confirm Send
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 @endif
                                 
-                                <form action="{{ route('hr.offers.destroy', $offer->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this offer?')">
+                                <button type="button" class="btn-action" style="background: #fee; color: #c33;" onclick="toggleDeleteModal('{{ $offer->id }}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Delete Modal Overlay - Outside card -->
+                <div class="custom-modal-overlay" id="deleteOverlay{{ $offer->id }}" style="opacity: 0; visibility: hidden; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; transition: opacity 0.15s linear;">
+                    <div class="custom-modal" style="background: white; border-radius: 16px; padding: 24px; max-width: 400px; width: 90%; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); transform: translate(0, -50px); transition: transform 0.3s ease-out, opacity 0.3s ease-out; opacity: 0;">
+                        <div class="text-center">
+                            <div class="mb-3">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 60px; height: 60px; background: #FEE2E2;">
+                                    <i class="fas fa-trash text-danger fs-3"></i>
+                                </div>
+                            </div>
+                            <h5 class="fw-semibold mb-2">Delete Offer Letter?</h5>
+                            <p class="text-secondary small mb-4">
+                                Are you sure you want to delete the offer letter for <strong>{{ $offer->candidate_name ?? 'the candidate' }}</strong> for the position of <strong>{{ $offer->position ?? 'Position' }}</strong>?
+                                <br><br>
+                                <span class="text-danger"><i class="fas fa-exclamation-triangle me-1"></i> This action cannot be undone.</span>
+                            </p>
+                            <div class="d-flex gap-2 justify-content-center">
+                                <button type="button" class="btn btn-light" onclick="toggleDeleteModal('{{ $offer->id }}')">Cancel</button>
+                                <form action="{{ route('hr.offers.destroy', $offer->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn-action" style="background: #fee; color: #c33;">
-                                        <i class="fas fa-trash"></i>
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="fas fa-trash me-2"></i>Confirm Delete
                                     </button>
                                 </form>
                             </div>
@@ -295,6 +349,56 @@
             if (selectedOption.value) {
                 document.getElementById('positionInput').value = selectedOption.getAttribute('data-position') || '';
                 document.getElementById('departmentInput').value = selectedOption.getAttribute('data-department') || '';
+            }
+        });
+
+        // Bootstrap-style modal toggle with slide-down animation
+        function toggleDeleteModal(offerId) {
+            const overlay = document.getElementById('deleteOverlay' + offerId);
+            if (overlay) {
+                const modal = overlay.querySelector('.custom-modal');
+                if (overlay.classList.contains('active')) {
+                    // Close modal - slide up and fade out
+                    if (modal) {
+                        modal.style.opacity = '0';
+                        modal.style.transform = 'translate(0, -50px)';
+                    }
+                    overlay.style.opacity = '0';
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        overlay.style.visibility = 'hidden';
+                        overlay.style.display = 'none';
+                    }, 300);
+                } else {
+                    // Open modal - slide down and fade in
+                    overlay.style.display = 'flex';
+                    setTimeout(() => {
+                        overlay.classList.add('active');
+                        overlay.style.visibility = 'visible';
+                        overlay.style.opacity = '1';
+                        if (modal) {
+                            modal.style.opacity = '1';
+                            modal.style.transform = 'translate(0, 0)';
+                        }
+                    }, 10);
+                }
+            }
+        }
+        
+        // Close modal when clicking outside
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('custom-modal-overlay') && e.target.classList.contains('active')) {
+                const modal = e.target.querySelector('.custom-modal');
+                if (modal) {
+                    modal.style.opacity = '0';
+                    modal.style.transform = 'translate(0, -50px)';
+                }
+                e.target.style.opacity = '0';
+                setTimeout(() => {
+                    e.target.classList.remove('active');
+                    e.target.style.visibility = 'hidden';
+                    e.target.style.display = 'none';
+                }, 300);
             }
         });
     </script>

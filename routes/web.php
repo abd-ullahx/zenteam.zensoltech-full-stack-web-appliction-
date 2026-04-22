@@ -50,6 +50,7 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::post('/apply-jobs/{job}', [App\Http\Controllers\Employee\JobApplicationController::class, 'submitApplication'])->name('apply-jobs.submit');
     Route::get('/view-tracking', [App\Http\Controllers\Employee\JobApplicationController::class, 'viewTracking'])->name('view-tracking');
     Route::post('/accept-offer/{application}', [App\Http\Controllers\Employee\JobApplicationController::class, 'acceptOffer'])->name('accept-offer');
+    Route::post('/reject-offer/{application}', [App\Http\Controllers\Employee\JobApplicationController::class, 'rejectOffer'])->name('reject-offer');
     
     // Profile Routes
     Route::get('/view-details', [App\Http\Controllers\Employee\ProfileController::class, 'viewDetails'])->name('view-details');
@@ -135,11 +136,17 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
     Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
     Route::get('/notifications/unread-count', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::get('/notifications/unread', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread');
 });
 
 // HR Routes
 Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('hr')->name('hr.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\HR\DashboardController::class, 'index'])->name('dashboard');
+    
+    // Profile Routes
+    Route::get('/profile', [App\Http\Controllers\HR\DashboardController::class, 'viewDetails'])->name('profile');
+    Route::get('/view-details', [App\Http\Controllers\HR\DashboardController::class, 'viewDetails'])->name('view-details');
+    Route::put('/profile/update', [App\Http\Controllers\HR\DashboardController::class, 'updateProfile'])->name('profile.update');
     
     // Applications Routes (Candidate Management)
     Route::get('/applications', [App\Http\Controllers\HR\ApplicationsController::class, 'index'])->name('applications');
@@ -193,6 +200,10 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::get('/leaves/requests', [App\Http\Controllers\HR\DashboardController::class, 'leaveRequests'])->name('leaves.requests');
     Route::post('/leaves/{leaveRequest}/approve', [App\Http\Controllers\HR\DashboardController::class, 'approveLeave'])->name('leaves.approve');
     Route::post('/leaves/{leaveRequest}/reject', [App\Http\Controllers\HR\DashboardController::class, 'rejectLeave'])->name('leaves.reject');
+    
+    // Attendance Correction Routes for HR
+    Route::post('/attendance-corrections/{attendanceCorrection}/approve', [App\Http\Controllers\HR\DashboardController::class, 'approveAttendanceCorrection'])->name('attendance-corrections.approve');
+    Route::post('/attendance-corrections/{attendanceCorrection}/reject', [App\Http\Controllers\HR\DashboardController::class, 'rejectAttendanceCorrection'])->name('attendance-corrections.reject');
     
     // Manual Requests Routes
     Route::get('/manual-requests', [App\Http\Controllers\HR\DashboardController::class, 'manualRequests'])->name('manual-requests');

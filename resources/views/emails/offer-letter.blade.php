@@ -285,7 +285,7 @@
                                 </div>
                                 
                                 <div class="detail-row">
-                                    <span class="detail-label">Annual Salary</span>
+                                    <span class="detail-label">Salary (Monthly)</span>
                                     <span class="detail-value highlight">{{ $offer->formatted_salary }}</span>
                                 </div>
                                 

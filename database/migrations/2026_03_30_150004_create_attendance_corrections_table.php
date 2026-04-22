@@ -22,7 +22,8 @@ return new class extends Migration
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->foreignId('approved_by')->nullable()->constrained('users')->onDelete('set null');
             $table->dateTime('approved_at')->nullable();
-            $table->text('rejection_reason')->nullable();
+            $table->foreignId('rejected_by')->nullable()->constrained('users')->onDelete('set null');
+            $table->dateTime('rejected_at')->nullable();
             $table->timestamps();
 
             $table->index('user_id');

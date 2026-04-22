@@ -181,7 +181,7 @@
     </p>
   </div>
 
-  <p class="page-footer">&copy; 2026 Government of Pakistan. All rights reserved.</p>
+  <p class="page-footer">&copy; 2026 ZenTeams. All rights reserved.</p>
 
   <script src="{{ asset('js/main.js') }}"></script>
 </body>

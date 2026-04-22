@@ -59,13 +59,116 @@
                 </div>
             </div>
 
+            <!-- Pending Action Alert -->
+            @if($stats['pending_action'] > 0)
+            <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-2 fs-5"></i>
+                    <div>
+                        <strong>Action Required!</strong> You have <strong>{{ $stats['pending_action'] }} interview(s)</strong> that need outcome marking. 
+                        Please update the interview results below.
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            @endif
+
             <!-- Tabs -->
             <div class="mb-4">
                 <div class="interview-tabs">
-                    <button class="interview-tab-btn active">Upcoming Interviews</button>
-                    <button class="interview-tab-btn">Completed Interviews</button>
+                    <button class="interview-tab-btn active" onclick="showTab('upcoming')">Upcoming Interviews</button>
+                    @if($stats['pending_action'] > 0)
+                    <button class="interview-tab-btn pending-action" onclick="showTab('pending')">
+                        Pending Action 
+                        <span class="badge bg-danger ms-1">{{ $stats['pending_action'] }}</span>
+                    </button>
+                    @endif
+                    <button class="interview-tab-btn" onclick="showTab('completed')">Completed Interviews</button>
                 </div>
             </div>
+
+            <!-- Pending Action Interviews (Past scheduled that need marking) -->
+            @if($stats['pending_action'] > 0)
+            <div class="interviews-list" id="pendingInterviews" style="display: none;">
+                <div class="mb-3">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        These interviews have passed their scheduled time. Please mark the outcome (Pass/Fail/No Show) to complete the process.
+                    </div>
+                </div>
+                @forelse($pastPendingInterviews as $interview)
+                    @php
+                        $application = $interview->application;
+                        $candidate = $application?->candidate;
+                        $position = $application?->jobPosition;
+                        $name = $candidate?->name ?? 'Unknown';
+                        $initials = strtoupper(substr($name, 0, 1) . substr(strrchr($name, ' ') ?: ' ', 1, 1));
+                        $daysPast = $interview->scheduled_at->diffInDays(now());
+                    @endphp
+                    <div class="interview-card pending-action-card">
+                        <div class="interview-card-header bg-warning bg-opacity-10 p-2 mb-2 rounded">
+                            <span class="badge bg-warning text-dark">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ $daysPast }} day(s) past due
+                            </span>
+                            <span class="badge bg-danger ms-2">Action Required</span>
+                        </div>
+                        <div class="row align-items-start">
+                            <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="candidate-avatar" style="background: linear-gradient(135deg, #f59e0b 0%, #f59e0b80 100%);">{{ $initials }}</div>
+                                    <div>
+                                        <div class="candidate-name">{{ $name }}</div>
+                                        <div class="candidate-position">{{ $position?->title ?? 'N/A' }}</div>
+                                        <div class="interview-info-row text-danger">
+                                            <i class="far fa-calendar"></i>
+                                            <span>{{ $interview->scheduled_at?->format('Y-m-d') ?? 'N/A' }}</span>
+                                            <small class="text-muted">(was due)</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
+                                <div class="interview-meta">
+                                    <i class="far fa-clock"></i>
+                                    <span>{{ $interview->scheduled_at->format('h:i A') }} ({{ $interview->duration }} mins)</span>
+                                </div>
+                            </div>
+                            <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
+                                <div class="interview-meta">
+                                    <i class="fas {{ $interview->interview_type === 'phone' ? 'fa-phone' : ($interview->interview_type === 'video' ? 'fa-video' : 'fa-building') }}"></i>
+                                    <span>{{ ucfirst($interview->interview_type) }}</span>
+                                </div>
+                            </div>
+                            <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
+                                <div class="interview-meta">
+                                    <i class="far fa-user"></i>
+                                    <span>{{ $interview->interviewer_name }}</span>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-12">
+                                <div class="d-flex gap-2 justify-content-lg-end flex-wrap">
+                                    <button class="btn btn-sm btn-success" onclick="completeInterview({{ $interview->id }}, 'pass')">
+                                        <i class="fas fa-check me-1"></i> Pass
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="completeInterview({{ $interview->id }}, 'fail')">
+                                        <i class="fas fa-times me-1"></i> Fail
+                                    </button>
+                                    <button class="btn btn-sm btn-warning" onclick="completeInterview({{ $interview->id }}, 'no_show')">
+                                        <i class="fas fa-user-slash me-1"></i> No Show
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center py-5">
+                        <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                        <p class="text-muted">All caught up! No pending interviews.</p>
+                    </div>
+                @endforelse
+            </div>
+            @endif
 
             <!-- Interview Cards -->
             <div class="interviews-list" id="upcomingInterviews">
@@ -389,27 +492,72 @@
 
     <script>
         // Tab switching functionality
-        document.querySelectorAll('.interview-tab-btn').forEach((btn, index) => {
-            btn.addEventListener('click', function() {
-                // Remove active class from all buttons
-                document.querySelectorAll('.interview-tab-btn').forEach(b => b.classList.remove('active'));
-                // Add active class to clicked button
-                this.classList.add('active');
-
-                // Show/hide content based on tab index
-                const upcomingDiv = document.getElementById('upcomingInterviews');
-                const completedDiv = document.getElementById('completedInterviews');
-
-                if (index === 0) {
-                    // Upcoming Interviews tab
-                    upcomingDiv.classList.remove('d-none');
-                    completedDiv.classList.add('d-none');
+        function showTab(tabName) {
+            // Remove active class from all buttons
+            document.querySelectorAll('.interview-tab-btn').forEach(b => b.classList.remove('active'));
+            
+            // Hide all interview lists
+            const upcomingDiv = document.getElementById('upcomingInterviews');
+            const completedDiv = document.getElementById('completedInterviews');
+            const pendingDiv = document.getElementById('pendingInterviews');
+            
+            if (upcomingDiv) upcomingDiv.style.display = 'none';
+            if (completedDiv) completedDiv.style.display = 'none';
+            if (pendingDiv) pendingDiv.style.display = 'none';
+            
+            // Show selected tab
+            if (tabName === 'upcoming') {
+                if (upcomingDiv) upcomingDiv.style.display = 'block';
+                document.querySelector('button[onclick="showTab(\'upcoming\')"]').classList.add('active');
+            } else if (tabName === 'completed') {
+                if (completedDiv) completedDiv.style.display = 'block';
+                document.querySelector('button[onclick="showTab(\'completed\')"]').classList.add('active');
+            } else if (tabName === 'pending') {
+                if (pendingDiv) pendingDiv.style.display = 'block';
+                document.querySelector('button[onclick="showTab(\'pending\')"]').classList.add('active');
+            }
+        }
+        
+        // Complete interview function
+        async function completeInterview(interviewId, outcome) {
+            if (!confirm('Are you sure you want to mark this interview as ' + outcome + '?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/hr/interviews/${interviewId}/complete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify({ outcome: outcome })
+                });
+                
+                if (response.ok) {
+                    // Reload page to refresh the lists
+                    window.location.reload();
                 } else {
-                    // Completed Interviews tab
-                    upcomingDiv.classList.add('d-none');
-                    completedDiv.classList.remove('d-none');
+                    alert('Failed to update interview. Please try again.');
                 }
-            });
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Network error. Please try again.');
+            }
+        }
+        
+        // Legacy tab switching for old buttons
+        document.querySelectorAll('.interview-tab-btn').forEach((btn) => {
+            if (!btn.getAttribute('onclick')) {
+                btn.addEventListener('click', function() {
+                    const text = this.textContent.toLowerCase();
+                    if (text.includes('upcoming')) {
+                        showTab('upcoming');
+                    } else if (text.includes('completed')) {
+                        showTab('completed');
+                    }
+                });
+            }
         });
     </script>
 </body>

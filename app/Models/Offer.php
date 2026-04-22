@@ -24,6 +24,7 @@ class Offer extends Model
         'sent_at',
         'accepted_at',
         'rejected_at',
+        'rejection_reason',
     ];
 
     protected $casts = [
@@ -70,10 +71,10 @@ class Offer extends Model
         return $this->valid_until < now()->startOfDay();
     }
 
-    // Formatted salary accessor
+    // Formatted salary accessor (Monthly in PKR)
     public function getFormattedSalaryAttribute()
     {
-        return '$' . number_format($this->salary, 0);
+        return 'PKR ' . number_format($this->salary, 0) . '/month';
     }
 
     // Scope for active offers

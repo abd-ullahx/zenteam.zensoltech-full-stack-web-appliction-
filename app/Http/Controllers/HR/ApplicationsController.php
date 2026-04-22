@@ -87,9 +87,13 @@ class ApplicationsController extends Controller
     /**
      * Reject a candidate
      */
-    public function reject($id)
+    public function reject(Request $request, $id)
     {
         $application = JobApplication::with(['candidate', 'jobPosition', 'interviews'])->findOrFail($id);
+        
+        // Get optional rejection reason
+        $rejectionReason = $request->input('rejection_reason');
+        
         $application->update(['status' => 'rejected']);
 
         // Update interview outcome to fail if interview exists
@@ -100,17 +104,30 @@ class ApplicationsController extends Controller
 
         // Notify candidate about rejection
         if ($application->candidate) {
+            // Build notification message with optional reason
+            $notificationMessage = "Thank you for your interest in " . $application->jobPosition->title . ". After careful review, we have decided not to move forward with your application at this time.";
+            if (!empty($rejectionReason)) {
+                $notificationMessage .= " Reason: " . $rejectionReason;
+            }
+            
             Notification::createNotification(
                 $application->candidate->id,
                 'Application Status Update',
-                "Thank you for your interest in " . $application->jobPosition->title . ". After careful review, we have decided not to move forward with your application at this time.",
+                $notificationMessage,
                 'warning',
                 ['application_id' => $application->id, 'job_position_id' => $application->job_position_id]
             );
 
             // Send email notification (FR-090)
             try {
-                $message = "Thank you for your interest in the position of " . $application->jobPosition->title . ". After careful consideration of your application and qualifications, we have decided not to move forward with your candidacy at this time. We encourage you to apply for future openings that match your skills and experience.";
+                $message = "Thank you for your interest in the position of " . $application->jobPosition->title . ". After careful consideration of your application and qualifications, we have decided not to move forward with your candidacy at this time.";
+                
+                if (!empty($rejectionReason)) {
+                    $message .= "\n\nReason: " . $rejectionReason;
+                }
+                
+                $message .= "\n\nWe encourage you to apply for future openings that match your skills and experience.";
+                
                 Mail::to($application->candidate->email)
                     ->send(new ApplicationStatusMail($application, 'rejected', $message));
             } catch (\Exception $e) {
