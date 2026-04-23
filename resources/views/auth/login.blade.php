@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Login — Recruitment & Employee Portal</title>
   <link rel="stylesheet" href="{{ asset('css/main.css') }}">
-  <script src="{{ asset('js/main.js') }}"></script>
 </head>
 <body>
 

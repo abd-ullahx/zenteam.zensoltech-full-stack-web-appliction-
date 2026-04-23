@@ -40,7 +40,6 @@ function initHRCharts() {
     try {
         // Track initialized charts to prevent re-initialization
         if (window.hrChartsInitialized) {
-            console.log('HR charts already initialized, skipping...');
             return;
         }
         
@@ -53,6 +52,29 @@ function initHRCharts() {
             }
             
             const recruitmentCtx = recruitmentChart.getContext('2d');
+            const recruitmentData = window.recruitmentData || [0, 0, 0, 0, 0];
+            const maxValue = Math.max(...recruitmentData);
+            
+            // Calculate dynamic Y-axis max and step size
+            let yAxisMax = 10;
+            let stepSize = 1;
+            
+            if (maxValue > 0) {
+                // Round up to nearest nice number
+                if (maxValue <= 10) {
+                    yAxisMax = Math.ceil(maxValue / 2) * 2;
+                    stepSize = 2;
+                } else if (maxValue <= 50) {
+                    yAxisMax = Math.ceil(maxValue / 10) * 10;
+                    stepSize = 10;
+                } else if (maxValue <= 100) {
+                    yAxisMax = Math.ceil(maxValue / 20) * 20;
+                    stepSize = 20;
+                } else {
+                    yAxisMax = Math.ceil(maxValue / 50) * 50;
+                    stepSize = 50;
+                }
+            }
             
             window.recruitmentChartInstance = new Chart(recruitmentCtx, {
                 type: 'bar',
@@ -60,7 +82,7 @@ function initHRCharts() {
                     labels: ['Applied', 'Screened', 'Interview', 'Offer', 'Hired'],
                     datasets: [{
                         label: 'Candidates',
-                        data: window.recruitmentData || [0, 0, 0, 0, 0],
+                        data: recruitmentData,
                         backgroundColor: [
                             'rgba(102, 126, 234, 0.8)',
                             'rgba(118, 75, 162, 0.8)',
@@ -76,12 +98,31 @@ function initHRCharts() {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Candidates: ${context.parsed.y}`;
+                                }
+                            }
+                        }
                     },
                     scales: {
                         y: {
                             beginAtZero: true,
-                            ticks: { stepSize: 1 }
+                            max: yAxisMax,
+                            ticks: { 
+                                stepSize: stepSize,
+                                callback: function(value) {
+                                    if (Math.floor(value) === value) {
+                                        return value;
+                                    }
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Number of Candidates'
+                            }
                         }
                     }
                 }
@@ -174,10 +215,9 @@ function initHRCharts() {
         
         // Mark charts as initialized
         window.hrChartsInitialized = true;
-        console.log('HR charts initialized successfully');
-        
+
     } catch (error) {
-        console.error('Error initializing charts:', error);
+        // Silent fail - charts are not critical
         // Silent fail - charts are optional and will retry on next page load
         // Only show toast for critical errors (Chart.js not loaded at all)
         if (window.uiManager && typeof Chart === 'undefined') {
@@ -821,3 +861,370 @@ class JobPostingsManager {
         }
     }
 }
+
+/* ============================================
+   Candidate/Applications Management
+   ============================================
+ * Manages candidate modal interactions and status updates
+ * for the HR applications page.
+ */
+class CandidateManager {
+    /**
+     * Initialize CandidateManager
+     * @param {Array} applicationsData - Array of candidate application objects
+     */
+    constructor(applicationsData = []) {
+        this.applicationsData = applicationsData;
+        this.currentCandidateIndex = null;
+        this.selectedStatus = null;
+        this.csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+        // Status color mapping for UI display
+        this.statusColors = {
+            'new': '#3b82f6',
+            'under-review': '#f59e0b',
+            'shortlisted': '#22c55e',
+            'interview': '#8b5cf6',
+            'rejected': '#ef4444',
+            'hired': '#10b981'
+        };
+
+        // Status options for dropdown
+        this.statusOptions = ['new', 'under-review', 'shortlisted', 'interview', 'rejected'];
+    }
+
+    /**
+     * Set/Update applications data
+     * @param {Array} data - Candidate applications array
+     */
+    setData(data) {
+        this.applicationsData = data;
+    }
+
+    /**
+     * Open candidate detail modal with full profile
+     * @param {number} index - Index of candidate in applicationsData array
+     */
+    openCandidateModal(index) {
+        this.currentCandidateIndex = index;
+        const candidate = this.applicationsData[index] || {};
+        const modalBody = document.getElementById('candidateModalBody');
+
+        if (!candidate || !candidate.name) {
+            this.showToast('No candidate data available', 'warning');
+            return;
+        }
+
+        // Generate status options HTML
+        const statusOptionsHtml = this.statusOptions.map(status =>
+            `<option value="${status}" ${candidate.status === status ? 'selected' : ''}>
+                ${status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+            </option>`
+        ).join('');
+
+        // Render modal content
+        modalBody.innerHTML = this.generateModalHtml(candidate, statusOptionsHtml);
+
+        // Show modal
+        const modalElement = document.getElementById('candidateModal');
+        if (modalElement && typeof bootstrap !== 'undefined') {
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        }
+    }
+
+    /**
+     * Generate HTML for candidate modal
+     * @param {Object} candidate - Candidate data object
+     * @param {string} statusOptionsHtml - HTML string for status dropdown options
+     * @returns {string} Complete modal HTML
+     */
+    generateModalHtml(candidate, statusOptionsHtml) {
+        const statusColor = this.statusColors[candidate.status] || '#9ca3af';
+
+        return `
+            <div class="candidate-detail">
+                <!-- Header Section -->
+                <div class="p-4 border-bottom">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="candidate-avatar-large" style="background: ${candidate.color}; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 28px; font-weight: 600;">
+                            ${candidate.initials}
+                        </div>
+                        <div class="flex-grow-1">
+                            <h4 class="fw-semibold mb-1">${candidate.name}</h4>
+                            <p class="text-muted mb-2">${candidate.position}</p>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge" style="background: ${statusColor}; text-transform: capitalize;">
+                                    ${candidate.status.replace('-', ' ')}
+                                </span>
+                                <span class="rating-stars text-warning">
+                                    <i class="fas fa-star"></i> ${candidate.rating}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact & Documents -->
+                <div class="p-4 border-bottom">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="fw-semibold mb-3">Contact Information</h6>
+                            <div class="mb-2"><i class="fas fa-envelope text-muted me-2"></i> ${candidate.email}</div>
+                            <div class="mb-2"><i class="fas fa-phone text-muted me-2"></i> ${candidate.phone || 'N/A'}</div>
+                            <div class="mb-2"><i class="fas fa-calendar text-muted me-2"></i> Applied: ${candidate.applied}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="fw-semibold mb-3">Documents</h6>
+                            <button class="btn btn-sm btn-outline-primary me-2" onclick="window.candidateManager.viewDocument('resume', '${candidate.name}')">
+                                <i class="fas fa-file-pdf me-1"></i> Resume
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="window.candidateManager.viewDocument('cover', '${candidate.name}')">
+                                <i class="fas fa-file-alt me-1"></i> Cover Letter
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="p-4 border-bottom">
+                    <h6 class="fw-semibold mb-3">Quick Actions</h6>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="btn btn-success" onclick="window.candidateManager.updateStatus('${candidate.status}', 'shortlisted')">
+                            <i class="fas fa-check me-1"></i> Shortlist
+                        </button>
+                        <button class="btn btn-danger" onclick="window.candidateManager.updateStatus('${candidate.status}', 'rejected')">
+                            <i class="fas fa-times me-1"></i> Reject
+                        </button>
+                        <button class="btn btn-info" onclick="window.candidateManager.scheduleInterview()">
+                            <i class="fas fa-calendar me-1"></i> Schedule Interview
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="window.candidateManager.sendEmail()">
+                            <i class="fas fa-envelope me-1"></i> Send Email
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Status Update -->
+                <div class="p-4">
+                    <h6 class="fw-semibold mb-3">Update Status</h6>
+                    <select class="form-select mb-2" onchange="window.candidateManager.updateStatusFromSelect(this.value)">
+                        <option value="">Select Status...</option>
+                        ${statusOptionsHtml}
+                    </select>
+                    <button class="btn btn-dark w-100" onclick="window.candidateManager.saveStatus()">Update Status</button>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Update candidate status via API call
+     * @param {string} currentStatus - Current status of candidate
+     * @param {string} newStatus - New status to set
+     */
+    async updateStatus(currentStatus, newStatus) {
+        const candidate = this.applicationsData[this.currentCandidateIndex];
+        if (!candidate) {
+            this.showToast('Candidate data not found', 'error');
+            return;
+        }
+
+        const actionText = newStatus === 'shortlisted' ? 'shortlist' :
+                          newStatus === 'rejected' ? 'reject' : 'update';
+
+        if (!confirm(`Are you sure you want to ${actionText} this candidate?`)) return;
+
+        // Show loading state - disable action buttons
+        const buttons = document.querySelectorAll('.btn-success, .btn-danger, .btn-dark');
+        buttons.forEach(btn => btn.disabled = true);
+
+        try {
+            const response = await fetch(`/hr/applications/${candidate.id}/status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    status: newStatus,
+                    reason: prompt('Enter reason (optional):') || null
+                })
+            });
+
+            const data = await response.json();
+
+            // Re-enable buttons
+            buttons.forEach(btn => btn.disabled = false);
+
+            if (data.success) {
+                this.showToast(data.message || `Candidate ${actionText}ed successfully!`, 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                this.showToast(data.message || 'Update failed. Please try again.', 'error');
+            }
+        } catch (error) {
+            buttons.forEach(btn => btn.disabled = false);
+            this.showToast('Network error. Please check your connection and try again.', 'error');
+            console.error('Status update error:', error);
+        }
+    }
+
+    /**
+     * Handle status selection from dropdown
+     * @param {string} status - Selected status value
+     */
+    updateStatusFromSelect(status) {
+        this.selectedStatus = status;
+    }
+
+    /**
+     * Save status update from dropdown via API call
+     */
+    async saveStatus() {
+        const candidate = this.applicationsData[this.currentCandidateIndex];
+        if (!candidate) {
+            this.showToast('Candidate data not found', 'error');
+            return;
+        }
+
+        if (!this.selectedStatus) {
+            this.showToast('Please select a status first', 'warning');
+            return;
+        }
+
+        // Show loading state on save button
+        const saveBtn = document.querySelector('button[onclick="window.candidateManager.saveStatus()"]');
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Updating...';
+        }
+
+        try {
+            const response = await fetch(`/hr/applications/${candidate.id}/status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    status: this.selectedStatus,
+                    reason: null
+                })
+            });
+
+            const data = await response.json();
+
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = 'Update Status';
+            }
+
+            if (data.success) {
+                this.showToast(data.message || 'Status updated successfully!', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                this.showToast(data.message || 'Failed to update status.', 'error');
+            }
+        } catch (error) {
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = 'Update Status';
+            }
+            this.showToast('Network error. Please check your connection and try again.', 'error');
+            console.error('Status update error:', error);
+        }
+    }
+
+    /**
+     * Schedule interview (placeholder for future implementation)
+     */
+    scheduleInterview() {
+        this.showToast('Interview scheduling - Coming soon!', 'info');
+    }
+
+    /**
+     * Send email to candidate (placeholder for future implementation)
+     */
+    sendEmail() {
+        this.showToast('Email composer - Coming soon!', 'info');
+    }
+
+    /**
+     * View candidate document (resume/cover letter)
+     * @param {string} type - Document type ('resume' or 'cover')
+     * @param {string} candidateName - Name of candidate for display
+     */
+    viewDocument(type, candidateName) {
+        const candidate = this.applicationsData[this.currentCandidateIndex];
+        const modalBody = document.getElementById('candidateModalBody');
+
+        if (!modalBody) return;
+
+        const documentTitle = type === 'resume' ? 'Resume/CV' : 'Cover Letter';
+
+        modalBody.innerHTML = `
+            <div class="document-viewer p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-semibold mb-0">
+                        <i class="fas fa-file-pdf text-danger me-2"></i>
+                        ${candidateName} - ${documentTitle}
+                    </h5>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="window.candidateManager.restoreCandidateModal()">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Profile
+                    </button>
+                </div>
+                <div class="document-preview bg-light rounded p-4 text-center" style="min-height: 400px;">
+                    <i class="fas fa-file-pdf text-muted" style="font-size: 4rem;"></i>
+                    <p class="text-muted mt-3">Document preview would load here</p>
+                    ${candidate?.resume_path ? `
+                        <a href="/storage/${candidate.resume_path}" target="_blank" class="btn btn-primary mt-3">
+                            <i class="fas fa-download me-1"></i> Download ${documentTitle}
+                        </a>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Restore main candidate modal from document view
+     */
+    restoreCandidateModal() {
+        if (this.currentCandidateIndex !== null) {
+            this.openCandidateModal(this.currentCandidateIndex);
+        }
+    }
+
+    /**
+     * Display toast notification
+     * @param {string} message - Message to display
+     * @param {string} type - Toast type: 'success', 'error', 'warning', 'info'
+     */
+    showToast(message, type = 'info') {
+        if (window.uiManager && window.uiManager.showToast) {
+            window.uiManager.showToast(message, type);
+            return;
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type === 'success' ? 'success' : type === 'error' ? 'danger' : type === 'warning' ? 'warning' : 'info'} alert-dismissible fade show position-fixed`;
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        toast.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+}
+
+// Initialize CandidateManager when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Only initialize if on applications page
+    if (document.getElementById('candidateModalBody') || document.querySelector('.applications-table')) {
+        window.candidateManager = new CandidateManager();
+    }
+});

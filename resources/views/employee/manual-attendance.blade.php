@@ -93,6 +93,162 @@
                 font-size: 11px !important;
             }
         }
+
+        /* ============================================
+           MODERN FILTER CONTROLS LAYOUT
+           ============================================ */
+        .attendance-controls {
+            display: flex;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .month-selector-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .selector-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+            margin: 0;
+        }
+
+        .month-input {
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #1e293b;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 160px;
+        }
+
+        .month-input:hover {
+            border-color: #cbd5e1;
+        }
+
+        .month-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-filter i {
+            font-size: 12px;
+        }
+
+        .btn-clear {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #f1f5f9;
+            color: #64748b;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-clear:hover {
+            background: #e2e8f0;
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+
+        .btn-clear i {
+            font-size: 12px;
+        }
+
+        /* Tablet Responsive */
+        @media (max-width: 768px) {
+            .attendance-controls {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .month-selector-wrapper {
+                width: 100%;
+            }
+
+            .month-input {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .filter-actions {
+                width: 100%;
+            }
+
+            .btn-filter,
+            .btn-clear {
+                flex: 1;
+                justify-content: center;
+            }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 480px) {
+            .page-header {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+
+            .btn-filter,
+            .btn-clear {
+                padding: 12px 16px;
+                font-size: 15px;
+            }
+        }
     </style>
 </head>
 <body class="bg-dashboard">
@@ -117,23 +273,23 @@
                         @endif
                     </p>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <form id="filterForm" action="{{ route('employee.manual-attendance') }}" method="GET" class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2 gap-sm-3">
-                        <label class="text-secondary mb-0">Select Month:</label>
-                        <input type="month" name="month" id="monthInput" class="month-selector" value="{{ $month ?? now()->format('Y-m') }}">
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="filter-btn">
-                                <i class="fas fa-filter me-1"></i>Filter
+                <div class="attendance-controls">
+                    <form id="filterForm" action="{{ route('employee.manual-attendance') }}" method="GET" class="filter-group">
+                        <div class="month-selector-wrapper">
+                            <label class="selector-label">Select Month</label>
+                            <input type="month" name="month" id="monthInput" class="month-input" value="{{ $month ?? now()->format('Y-m') }}">
+                        </div>
+                        <div class="filter-actions">
+                            <button type="submit" class="btn-filter">
+                                <i class="fas fa-filter"></i>
+                                <span>Filter</span>
                             </button>
-                            <button type="button" class="clear-btn" onclick="resetFilter()">
-                                <i class="fas fa-times me-1"></i>Clear
+                            <button type="button" class="btn-clear" onclick="resetFilter()">
+                                <i class="fas fa-times"></i>
+                                <span>Clear</span>
                             </button>
                         </div>
                     </form>
-                    <a href="{{ route('employee.apply-manual-attendance') }}" class="btn btn-primary d-flex align-items-center gap-2">
-                        <i class="fas fa-plus"></i>
-                        <span class="d-none d-sm-inline">Apply New</span>
-                    </a>
                 </div>
             </div>
 

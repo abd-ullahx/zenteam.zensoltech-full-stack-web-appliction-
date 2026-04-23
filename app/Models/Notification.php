@@ -166,14 +166,32 @@ class Notification extends Model
     {
         return self::createNotification(
             $userId,
-            "Message from {$sender->name}",
-            "{$sender->name} mentioned you in {$project->name}: " . \Illuminate\Support\Str::limit($message, 80),
-            'message',
+            'New Message in Project',
+            "{$sender->name} sent a message in project \"{$project->name}\"",
+            'info',
             [
                 'project_id' => $project->id,
-                'sender_id' => $sender->id,
+                'project_name' => $project->name,
                 'sender_name' => $sender->name,
                 'message' => $message,
+                'type' => 'project_message'
+            ]
+        );
+    }
+
+    public static function notifyProjectAttachment($userId, $project, $sender, $filename)
+    {
+        return self::createNotification(
+            $userId,
+            'New Attachment in Project',
+            "{$sender->name} shared \"{$filename}\" in project \"{$project->name}\"",
+            'info',
+            [
+                'project_id' => $project->id,
+                'project_name' => $project->name,
+                'sender_name' => $sender->name,
+                'filename' => $filename,
+                'type' => 'project_attachment'
             ]
         );
     }

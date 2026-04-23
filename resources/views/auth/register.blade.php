@@ -6,7 +6,6 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Register — Recruitment & Employee Portal</title>
   <link rel="stylesheet" href="{{ asset('css/main.css') }}">
-  <script src="{{ asset('js/main.js') }}"></script>
 </head>
 <body>
 

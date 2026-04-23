@@ -8,6 +8,7 @@ use App\Models\EmployeeProfile;
 use App\Models\CandidateProfile;
 use App\Models\Notification;
 use App\Models\Document;
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -340,23 +341,21 @@ class ProfileController extends Controller
     public function activityLog()
     {
         $user = Auth::user();
-        
-        // This would typically come from an audit log table
-        // For now, we'll just show a placeholder
-        $activities = collect([
-            [
-                'action' => 'Login',
-                'description' => 'Logged in to the system',
-                'ip_address' => request()->ip(),
-                'created_at' => now()->subMinutes(30),
-            ],
-            [
-                'action' => 'Task Updated',
-                'description' => 'Updated task status to "In Progress"',
-                'ip_address' => request()->ip(),
-                'created_at' => now()->subHours(2),
-            ],
-        ]);
+
+        // Get real activities from audit log table
+        $activities = AuditLog::where('user_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->take(50)
+            ->get()
+            ->map(function ($log) {
+                return [
+                    'action' => ucfirst($log->action),
+                    'description' => $log->description,
+                    'ip_address' => $log->ip_address,
+                    'created_at' => $log->created_at,
+                    'entity_type' => $log->entity_type,
+                ];
+            });
 
         return view('employee.profile.activity_log', compact('activities'));
     }
@@ -526,7 +525,7 @@ class ProfileController extends Controller
             ]);
         }
 
-        return redirect()->route('employee.view-details')
+        return redirect()->route('employee.dashboard')
             ->with('success', 'Profile updated successfully!');
         } catch (\Exception $e) {
             // Return JSON for AJAX requests

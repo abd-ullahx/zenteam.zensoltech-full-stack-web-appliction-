@@ -24,5 +24,9 @@ class DatabaseSeeder extends Seeder
         
         // Seed leave types
         $this->call(LeaveTypeSeeder::class);
+        
+        // Seed projects and team members
+        $this->call(ProjectSeeder::class);
+        $this->call(ProjectTeamMemberSeeder::class);
     }
 }

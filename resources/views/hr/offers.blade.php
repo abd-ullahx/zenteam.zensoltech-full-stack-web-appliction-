@@ -25,7 +25,7 @@
                     <p class="text-secondary mb-0">Create and track offer letters</p>
                 </div>
                 <div>
-                    <button class="top-action-btn primary" data-bs-toggle="modal" data-bs-target="#createOfferModal">
+                    <button class="top-action-btn primary" onclick="toggleCreateModal()">
                         <i class="fas fa-plus"></i> Create Offer
                     </button>
                 </div>
@@ -69,115 +69,115 @@
                 </div>
             </div>
 
-            <!-- Create Offer Modal -->
-            <div class="modal fade" id="createOfferModal" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
-                    <div class="modal-content" style="border: none; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); overflow: hidden;">
-                        <!-- Modal Header -->
-                        <div class="modal-header text-white" style="background: linear-gradient(135deg, #1a1a2e 0%, #3730a3 100%); border: none; padding: 20px 24px;">
+            <!-- Create Offer Modal (Custom) -->
+            <div class="custom-modal-overlay" id="createOverlay" style="opacity: 0; visibility: hidden; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; transition: opacity 0.15s linear;">
+                <div class="custom-modal" style="background: white; border-radius: 16px; max-width: 500px; width: 90%; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); transform: translate(0, -50px); transition: transform 0.3s ease-out, opacity 0.3s ease-out; opacity: 0; overflow: hidden;">
+                    <!-- Modal Header -->
+                    <div class="text-white" style="background: linear-gradient(135deg, #1a1a2e 0%, #3730a3 100%); border: none; padding: 20px 24px;">
+                        <div class="d-flex justify-content-between align-items-start">
                             <div>
-                                <h5 class="modal-title fw-bold mb-0" style="font-size: 18px;">Create Offer Letter</h5>
+                                <h5 class="fw-bold mb-0" style="font-size: 18px;">Create Offer Letter</h5>
                                 <small style="opacity: 0.8; font-size: 13px;">Generate an offer letter for a candidate</small>
                             </div>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" style="opacity: 0.8;"></button>
+                            <button type="button" onclick="toggleCreateModal()" style="background: none; border: none; color: white; opacity: 0.8; font-size: 24px; cursor: pointer;">&times;</button>
                         </div>
-                        
-                        <!-- Modal Body -->
-                        <div class="modal-body" style="background: #f8f9fa; padding: 24px;">
-                            <form id="createOfferForm" action="{{ route('hr.offers.store') }}" method="POST" enctype="multipart/form-data">
-                                @csrf
-                                <!-- Select Candidate -->
-                                <div class="mb-3">
-                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Select Candidate *</label>
-                                    <select name="job_application_id" class="form-select @error('job_application_id') is-invalid @enderror" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #6b7280;" id="candidateSelect">
-                                        <option selected disabled value="">Choose candidate</option>
-                                        @foreach($candidates as $candidate)
-                                            <option value="{{ $candidate['id'] }}" 
-                                                    data-name="{{ $candidate['name'] }}"
-                                                    data-position="{{ $candidate['position'] }}"
-                                                    data-department="{{ $candidate['department'] }}">
-                                                {{ $candidate['name'] }} - {{ $candidate['position'] }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @error('job_application_id')
+                    </div>
+                    
+                    <!-- Modal Body -->
+                    <div style="background: #f8f9fa; padding: 24px;">
+                        <form id="createOfferForm" action="{{ route('hr.offers.store') }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <!-- Select Candidate -->
+                            <div class="mb-3">
+                                <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Select Candidate *</label>
+                                <select name="job_application_id" class="form-select @error('job_application_id') is-invalid @enderror" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #6b7280;" id="candidateSelect">
+                                    <option selected disabled value="">Choose candidate</option>
+                                    @foreach($candidates as $candidate)
+                                        <option value="{{ $candidate['id'] }}" 
+                                                data-name="{{ $candidate['name'] }}"
+                                                data-position="{{ $candidate['position'] }}"
+                                                data-department="{{ $candidate['department'] }}">
+                                            {{ $candidate['name'] }} - {{ $candidate['position'] }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('job_application_id')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <!-- Position & Department -->
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Position *</label>
+                                    <input type="text" name="position" id="positionInput" class="form-control @error('position') is-invalid @enderror" placeholder="Software Engineer" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
+                                    @error('position')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
-
-                                <!-- Position & Department -->
-                                <div class="row mb-3">
-                                    <div class="col-6">
-                                        <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Position *</label>
-                                        <input type="text" name="position" id="positionInput" class="form-control @error('position') is-invalid @enderror" placeholder="Software Engineer" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
-                                        @error('position')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Department *</label>
-                                        <input type="text" name="department" id="departmentInput" class="form-control @error('department') is-invalid @enderror" placeholder="Engineering" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
-                                        @error('department')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
-                                    </div>
-                                </div>
-
-                                <!-- Salary & Join Date -->
-                                <div class="row mb-3">
-                                    <div class="col-6">
-                                        <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Salary (PKR) *</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text" style="border: none; background: #f3f4f6; border-radius: 10px 0 0 10px; color: #6b7280; font-size: 14px;">PKR</span>
-                                            <input type="number" name="salary" class="form-control @error('salary') is-invalid @enderror" placeholder="200000" required style="border: none; background: #f3f4f6; border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px;">
-                                        </div>
-                                        @error('salary')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Join Date *</label>
-                                        <input type="date" name="join_date" class="form-control @error('join_date') is-invalid @enderror" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
-                                        @error('join_date')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
-                                    </div>
-                                </div>
-
-                                <!-- Valid Until -->
-                                <div class="mb-3">
-                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Valid Until *</label>
-                                    <input type="date" name="valid_until" class="form-control @error('valid_until') is-invalid @enderror" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
-                                    @error('valid_until')
+                                <div class="col-6">
+                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Department *</label>
+                                    <input type="text" name="department" id="departmentInput" class="form-control @error('department') is-invalid @enderror" placeholder="Engineering" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
+                                    @error('department')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
+                            </div>
 
-                                <!-- Upload Offer Letter -->
-                                <div class="mb-3">
-                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Upload Offer Letter</label>
-                                    <input type="file" name="offer_letter" class="form-control @error('offer_letter') is-invalid @enderror" accept=".pdf,.doc,.docx" style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
-                                    <small class="text-muted" style="font-size: 11px; margin-top: 4px; display: block;">Accepted formats: PDF, DOC, DOCX (Max: 5MB)</small>
-                                    @error('offer_letter')
+                            <!-- Salary & Join Date -->
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Salary (PKR) *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text" style="border: none; background: #f3f4f6; border-radius: 10px 0 0 10px; color: #6b7280; font-size: 14px;">PKR</span>
+                                        <input type="number" name="salary" class="form-control @error('salary') is-invalid @enderror" placeholder="200000" required style="border: none; background: #f3f4f6; border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px;">
+                                    </div>
+                                    @error('salary')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
-
-                                <!-- Additional Notes -->
-                                <div class="mb-3">
-                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Additional Notes</label>
-                                    <textarea name="additional_notes" class="form-control" rows="2" placeholder="Any special terms or conditions..." style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px; resize: none;"></textarea>
+                                <div class="col-6">
+                                    <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Join Date *</label>
+                                    <input type="date" name="join_date" class="form-control @error('join_date') is-invalid @enderror" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
+                                    @error('join_date')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
                                 </div>
-                            </form>
-                        </div>
-                        
-                        <!-- Modal Footer -->
-                        <div class="modal-footer" style="background: #f8f9fa; border: none; padding: 20px 24px; gap: 12px;">
-                            <button type="button" class="btn" data-bs-dismiss="modal" style="background: #e5e7eb; border: none; border-radius: 10px; padding: 10px 20px; font-size: 14px; font-weight: 500; color: #374151;">Cancel</button>
-                            <button type="submit" form="createOfferForm" class="btn" style="background: #1a1a2e; border: none; border-radius: 10px; padding: 10px 24px; font-size: 14px; font-weight: 500; color: white;">
-                                <i class="fas fa-save" style="margin-right: 8px;"></i>Save as Draft
-                            </button>
-                        </div>
+                            </div>
+
+                            <!-- Valid Until -->
+                            <div class="mb-3">
+                                <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Valid Until *</label>
+                                <input type="date" name="valid_until" class="form-control @error('valid_until') is-invalid @enderror" required style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
+                                @error('valid_until')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <!-- Upload Offer Letter -->
+                            <div class="mb-3">
+                                <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Upload Offer Letter</label>
+                                <input type="file" name="offer_letter" class="form-control @error('offer_letter') is-invalid @enderror" accept=".pdf,.doc,.docx" style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px;">
+                                <small class="text-muted" style="font-size: 11px; margin-top: 4px; display: block;">Accepted formats: PDF, DOC, DOCX (Max: 5MB)</small>
+                                @error('offer_letter')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <!-- Additional Notes -->
+                            <div class="mb-3">
+                                <label class="form-label" style="font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">Additional Notes</label>
+                                <textarea name="additional_notes" class="form-control" rows="2" placeholder="Any special terms or conditions..." style="border: none; background: #f3f4f6; border-radius: 10px; padding: 12px 16px; font-size: 14px; resize: none;"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Modal Footer -->
+                    <div style="background: #f8f9fa; border: none; padding: 20px 24px; gap: 12px; display: flex; justify-content: flex-end;">
+                        <button type="button" onclick="toggleCreateModal()" style="background: #e5e7eb; border: none; border-radius: 10px; padding: 10px 20px; font-size: 14px; font-weight: 500; color: #374151;">Cancel</button>
+                        <button type="submit" form="createOfferForm" style="background: #1a1a2e; border: none; border-radius: 10px; padding: 10px 24px; font-size: 14px; font-weight: 500; color: white;">
+                            <i class="fas fa-save" style="margin-right: 8px;"></i>Save as Draft
+                        </button>
                     </div>
                 </div>
             </div>
@@ -234,39 +234,9 @@
                                 @endif
                                 
                                 @if($offer->status === 'draft')
-                                    <button type="button" class="btn-action send" data-bs-toggle="modal" data-bs-target="#sendOfferModal{{ $offer->id }}">
+                                    <button type="button" class="btn-action send" onclick="toggleSendModal({{ $offer->id }})">
                                         <i class="far fa-paper-plane"></i> Send
                                     </button>
-                                    
-                                    <!-- Send Offer Confirmation Modal -->
-                                    <div class="modal fade" id="sendOfferModal{{ $offer->id }}" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-                                        <div class="modal-dialog modal-dialog-centered">
-                                            <div class="modal-content border-0 shadow-lg rounded-4">
-                                                <div class="modal-body p-4 text-center">
-                                                    <div class="mb-3">
-                                                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 60px; height: 60px; background: #DBEAFE;">
-                                                            <i class="fas fa-paper-plane text-primary fs-3"></i>
-                                                        </div>
-                                                    </div>
-                                                    <h5 class="fw-semibold mb-2">Send Offer Letter?</h5>
-                                                    <p class="text-secondary small mb-4">
-                                                        Are you sure you want to send this offer letter to <strong>{{ $offer->candidate_name ?? 'the candidate' }}</strong> for the position of <strong>{{ $offer->position ?? 'Position' }}</strong>?
-                                                        <br><br>
-                                                        <span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i> This action cannot be undone.</span>
-                                                    </p>
-                                                    <div class="d-flex gap-2 justify-content-center">
-                                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                                                        <form action="{{ route('hr.offers.send', $offer->id) }}" method="POST" class="d-inline">
-                                                            @csrf
-                                                            <button type="submit" class="btn btn-primary">
-                                                                <i class="fas fa-paper-plane me-2"></i>Confirm Send
-                                                            </button>
-                                                        </form>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
                                 @endif
                                 
                                 <button type="button" class="btn-action" style="background: #fee; color: #c33;" onclick="toggleDeleteModal('{{ $offer->id }}')">
@@ -305,6 +275,34 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Send Modal Overlay - Outside card -->
+                <div class="custom-modal-overlay" id="sendOverlay{{ $offer->id }}" style="opacity: 0; visibility: hidden; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; transition: opacity 0.15s linear;">
+                    <div class="custom-modal" style="background: white; border-radius: 16px; padding: 24px; max-width: 400px; width: 90%; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); transform: translate(0, -50px); transition: transform 0.3s ease-out, opacity 0.3s ease-out; opacity: 0;">
+                        <div class="text-center">
+                            <div class="mb-3">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 60px; height: 60px; background: #DBEAFE;">
+                                    <i class="fas fa-paper-plane text-primary fs-3"></i>
+                                </div>
+                            </div>
+                            <h5 class="fw-semibold mb-2">Send Offer Letter?</h5>
+                            <p class="text-secondary small mb-4">
+                                Are you sure you want to send this offer letter to <strong>{{ $offer->candidate_name ?? 'the candidate' }}</strong> for the position of <strong>{{ $offer->position ?? 'Position' }}</strong>?
+                                <br><br>
+                                <span class="text-warning"><i class="fas fa-exclamation-triangle me-1"></i> This action cannot be undone.</span>
+                            </p>
+                            <div class="d-flex gap-2 justify-content-center">
+                                <button type="button" class="btn btn-light" onclick="toggleSendModal({{ $offer->id }})">Cancel</button>
+                                <form action="{{ route('hr.offers.send', $offer->id) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-paper-plane me-2"></i>Confirm Send
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 @empty
                 <div class="text-center py-5">
                     <div class="text-muted">
@@ -317,7 +315,14 @@
         </div>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        body.modal-open .main-content {
+            pointer-events: none;
+        }
+        body.modal-open .custom-modal-overlay {
+            pointer-events: auto;
+        }
+    </style>
 
     <script>
         // Tab switching functionality
@@ -351,6 +356,76 @@
                 document.getElementById('departmentInput').value = selectedOption.getAttribute('data-department') || '';
             }
         });
+
+        // Toggle create modal with slide-down animation
+        function toggleCreateModal() {
+            const overlay = document.getElementById('createOverlay');
+            if (overlay) {
+                const modal = overlay.querySelector('.custom-modal');
+                if (overlay.classList.contains('active')) {
+                    // Close modal - slide up and fade out
+                    if (modal) {
+                        modal.style.opacity = '0';
+                        modal.style.transform = 'translate(0, -50px)';
+                    }
+                    overlay.style.opacity = '0';
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        overlay.style.visibility = 'hidden';
+                        overlay.style.display = 'none';
+                        document.body.classList.remove('modal-open');
+                    }, 300);
+                } else {
+                    // Open modal - slide down and fade in
+                    document.body.classList.add('modal-open');
+                    overlay.style.display = 'flex';
+                    setTimeout(() => {
+                        overlay.classList.add('active');
+                        overlay.style.visibility = 'visible';
+                        overlay.style.opacity = '1';
+                        if (modal) {
+                            modal.style.opacity = '1';
+                            modal.style.transform = 'translate(0, 0)';
+                        }
+                    }, 10);
+                }
+            }
+        }
+
+        // Toggle send modal with slide-down animation
+        function toggleSendModal(offerId) {
+            const overlay = document.getElementById('sendOverlay' + offerId);
+            if (overlay) {
+                const modal = overlay.querySelector('.custom-modal');
+                if (overlay.classList.contains('active')) {
+                    // Close modal - slide up and fade out
+                    if (modal) {
+                        modal.style.opacity = '0';
+                        modal.style.transform = 'translate(0, -50px)';
+                    }
+                    overlay.style.opacity = '0';
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        overlay.style.visibility = 'hidden';
+                        overlay.style.display = 'none';
+                        document.body.classList.remove('modal-open');
+                    }, 300);
+                } else {
+                    // Open modal - slide down and fade in
+                    document.body.classList.add('modal-open');
+                    overlay.style.display = 'flex';
+                    setTimeout(() => {
+                        overlay.classList.add('active');
+                        overlay.style.visibility = 'visible';
+                        overlay.style.opacity = '1';
+                        if (modal) {
+                            modal.style.opacity = '1';
+                            modal.style.transform = 'translate(0, 0)';
+                        }
+                    }, 10);
+                }
+            }
+        }
 
         // Bootstrap-style modal toggle with slide-down animation
         function toggleDeleteModal(offerId) {

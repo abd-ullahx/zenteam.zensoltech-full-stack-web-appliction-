@@ -417,7 +417,7 @@ window.sendEmail = function() {
 };
 
 window.updateStatusFromSelect = function(value) {
-    console.log('Status updated to:', value);
+    // Status selection handled by the calling component
 };
 
 window.saveStatus = function() {

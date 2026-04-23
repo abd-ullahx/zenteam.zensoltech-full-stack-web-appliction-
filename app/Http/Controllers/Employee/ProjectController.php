@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\ProjectUpdate;
+use App\Models\ProjectAttachment;
 use App\Events\ProjectUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProjectController extends Controller
 {
@@ -78,22 +81,56 @@ class ProjectController extends Controller
             $query->where('user_id', $user->id);
         })->findOrFail($projectId);
 
-        $updates = ProjectUpdate::where('project_id', $projectId)
+        // Load both text messages and attachments
+        $messages = ProjectUpdate::where('project_id', $projectId)
             ->with('user')
             ->orderBy('created_at', 'asc')
             ->get()
             ->map(function($update) {
                 return [
                     'id' => $update->id,
+                    'type' => 'message',
                     'user_id' => $update->user_id,
                     'message' => $update->message,
                     'user_name' => $update->user->name,
                     'user_initials' => $this->getInitials($update->user->name),
                     'user_color' => $this->getUserColor($update->user->id),
                     'time' => $update->created_at->format('M d, Y \a\t g:i A'),
+                    'timestamp' => $update->created_at->timestamp * 1000,
                     'is_me' => $update->user_id === Auth::id()
                 ];
             });
+
+        // Load attachments
+        $attachments = ProjectAttachment::where('project_id', $projectId)
+            ->with('user')
+            ->orderBy('created_at', 'asc')
+            ->get()
+            ->map(function($attachment) {
+                return [
+                    'id' => $attachment->id,
+                    'type' => 'attachment',
+                    'user_id' => $attachment->user_id,
+                    'message' => "Shared a file: {$attachment->original_filename}",
+                    'attachment' => [
+                        'id' => $attachment->id,
+                        'original_filename' => $attachment->original_filename,
+                        'file_size' => $attachment->file_size,
+                        'mime_type' => $attachment->mime_type
+                    ],
+                    'user_name' => $attachment->user->name,
+                    'user_initials' => $this->getInitials($attachment->user->name),
+                    'user_color' => $this->getUserColor($attachment->user->id),
+                    'time' => $attachment->created_at->format('M d, Y \a\t g:i A'),
+                    'timestamp' => $attachment->created_at->timestamp * 1000,
+                    'is_me' => $attachment->user_id === Auth::id()
+                ];
+            });
+
+        // Merge and sort by timestamp
+        $updates = $messages->concat($attachments)
+            ->sortBy('timestamp')
+            ->values();
 
         return response()->json($updates);
     }
@@ -130,6 +167,7 @@ class ProjectController extends Controller
                 'user_initials' => $this->getInitials($user->name),
                 'user_color' => $this->getUserColor($user->id),
                 'time' => $update->created_at->format('M j, Y \a\t g:i A'),
+                'timestamp' => $update->created_at->timestamp * 1000, // Convert to milliseconds for JavaScript
             ];
             
             // Broadcast the event to all connected clients with message data
@@ -150,6 +188,7 @@ class ProjectController extends Controller
                     'user_initials' => $this->getInitials($user->name),
                     'user_color' => $this->getUserColor($user->id),
                     'time' => $update->created_at->format('M d, Y \a\t g:i A'),
+                    'timestamp' => $update->created_at->timestamp * 1000, // Convert to milliseconds for JavaScript
                     'is_me' => true
                 ]
             ]);
@@ -172,6 +211,249 @@ class ProjectController extends Controller
             }
         }
         return substr($initials, 0, 2);
+    }
+
+    /**
+     * Upload attachments for project
+     */
+    public function uploadAttachments(Request $request, $projectId)
+    {
+        try {
+            $user = Auth::user();
+            
+            // Check if user is part of this project
+            $project = Project::whereHas('teamMembers', function($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->findOrFail($projectId);
+
+            $request->validate([
+                'files' => 'required|array|max:5',
+                'files.*' => 'file|max:10240|mimes:jpeg,jpg,png,gif,pdf,doc,docx,xls,xlsx,txt,zip,rar'
+            ]);
+
+            $attachments = [];
+            
+            foreach ($request->file('files') as $file) {
+                if ($file->isValid()) {
+                    // Generate unique filename
+                    $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+                    $originalFilename = $file->getClientOriginalName();
+                    
+                    // Store file in private storage
+                    $path = $file->storeAs('project-attachments/' . $projectId, $filename, 'private');
+                    
+                    // Create attachment record
+                    $attachment = ProjectAttachment::create([
+                        'project_id' => $projectId,
+                        'user_id' => $user->id,
+                        'uploaded_by' => $user->id,
+                        'filename' => $filename,
+                        'original_filename' => $originalFilename,
+                        'file_path' => $path,
+                        'file_size' => $file->getSize(),
+                        'mime_type' => $file->getMimeType(),
+                        'description' => null
+                    ]);
+                    
+                    $attachments[] = [
+                        'id' => $attachment->id,
+                        'original_filename' => $attachment->original_filename,
+                        'file_size' => $attachment->file_size,
+                        'mime_type' => $attachment->mime_type
+                    ];
+                    
+                    // Create notification for attachment upload
+                    $project->load('teamMembers');
+                    $project->teamMembers->where('id', '!=', $user->id)->each(function($member) use ($project, $user, $originalFilename) {
+                        \App\Models\Notification::notifyProjectAttachment($member->id, $project, $user, $originalFilename);
+                    });
+                }
+            }
+
+            return response()->json([
+                'success' => true,
+                'attachments' => $attachments
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('uploadAttachments failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['error' => 'Failed to upload attachments'], 500);
+        }
+    }
+
+    /**
+     * Download attachment
+     */
+    public function downloadAttachment($projectId, $attachmentId)
+    {
+        try {
+            $user = Auth::user();
+            
+            // Check if user is part of this project
+            $project = Project::whereHas('teamMembers', function($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->findOrFail($projectId);
+
+            $attachment = ProjectAttachment::where('project_id', $projectId)
+                ->where('id', $attachmentId)
+                ->firstOrFail();
+
+            // Check if file exists
+            if (!Storage::disk('private')->exists($attachment->file_path)) {
+                abort(404, 'File not found');
+            }
+
+            // Download file
+            return Storage::disk('private')->download($attachment->file_path, $attachment->original_filename);
+        } catch (\Exception $e) {
+            \Log::error('downloadAttachment failed: ' . $e->getMessage());
+            abort(404, 'File not found');
+        }
+    }
+
+    /**
+     * Update message
+     */
+    public function updateMessage(Request $request, $projectId, $updateId)
+    {
+        try {
+            $user = Auth::user();
+            
+            // Check if user is part of this project
+            $project = Project::whereHas('teamMembers', function($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->findOrFail($projectId);
+
+            $update = ProjectUpdate::where('project_id', $projectId)
+                ->where('id', $updateId)
+                ->where('user_id', $user->id) // Only allow editing own messages
+                ->firstOrFail();
+
+            $validated = $request->validate([
+                'message' => 'required|string|max:1000'
+            ]);
+
+            $update->update([
+                'message' => $request->message
+            ]);
+
+            // Broadcast the update
+            $messageData = [
+                'id' => $update->id,
+                'user_id' => $user->id,
+                'message' => $update->message,
+                'user_name' => $user->name,
+                'user_initials' => $this->getInitials($user->name),
+                'user_color' => $this->getUserColor($user->id),
+                'time' => $update->created_at->format('M j, Y \a\t g:i A'),
+                'timestamp' => $update->created_at->timestamp * 1000,
+                'is_me' => true,
+                'edited' => true
+            ];
+            
+            broadcast(new ProjectUpdated($project, $user, $messageData))->toOthers();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Message updated successfully',
+                'updated_message' => [
+                    'id' => $update->id,
+                    'message' => $update->message,
+                    'edited' => true
+                ]
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('updateMessage failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['error' => 'Failed to update message'], 500);
+        }
+    }
+
+    /**
+     * Delete message
+     */
+    public function deleteMessage($projectId, $updateId)
+    {
+        try {
+            $user = Auth::user();
+            
+            // Check if user is part of this project
+            $project = Project::whereHas('teamMembers', function($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->findOrFail($projectId);
+
+            $update = ProjectUpdate::where('project_id', $projectId)
+                ->where('id', $updateId)
+                ->where('user_id', $user->id) // Only allow deleting own messages
+                ->firstOrFail();
+
+            $update->delete();
+
+            // Broadcast the deletion
+            $messageData = [
+                'id' => $updateId,
+                'user_id' => $user->id,
+                'deleted' => true
+            ];
+            
+            \Log::info('Broadcasting deletion event', [
+                'project_id' => $projectId,
+                'message_id' => $updateId,
+                'user_id' => $user->id,
+                'message_data' => $messageData
+            ]);
+            
+            broadcast(new ProjectUpdated($project, $user, $messageData))->toOthers();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Message deleted successfully'
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('deleteMessage failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['error' => 'Failed to delete message'], 500);
+        }
+    }
+
+    /**
+     * Delete attachment
+     */
+    public function deleteAttachment($projectId, $attachmentId)
+    {
+        try {
+            $user = Auth::user();
+            
+            // Check if user is part of this project
+            $project = Project::whereHas('teamMembers', function($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })->findOrFail($projectId);
+
+            $attachment = ProjectAttachment::where('project_id', $projectId)
+                ->where('id', $attachmentId)
+                ->where('user_id', $user->id) // Only allow deleting own attachments
+                ->first();
+
+            // If attachment doesn't exist, it might have been already deleted
+            if (!$attachment) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Attachment already deleted'
+                ]);
+            }
+
+            // Delete file from storage
+            if (Storage::disk('private')->exists($attachment->file_path)) {
+                Storage::disk('private')->delete($attachment->file_path);
+            }
+
+            $attachment->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Attachment deleted successfully'
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('deleteAttachment failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['error' => 'Failed to delete attachment'], 500);
+        }
     }
 
     /**

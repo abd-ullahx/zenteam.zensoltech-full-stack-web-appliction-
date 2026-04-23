@@ -97,10 +97,13 @@
         </form>
 
         <div class="text-center mt-4">
-            <p class="timer mb-2">Code expires in <span id="countdown">10:00</span></p>
+            <p class="timer mb-2">Code expires in <span id="countdown">1:00</span></p>
             <button type="button" id="resendBtn" class="btn btn-link text-decoration-none" disabled>
                 <i class="fas fa-redo me-1"></i>Resend Code
             </button>
+            <div id="resendCooldown" class="text-muted small mt-2" style="display: none;">
+                Please wait <span id="cooldownTimer">5:00</span> before requesting another code
+            </div>
         </div>
 
         <div class="text-center mt-3">
@@ -167,22 +170,116 @@
         });
 
         // Countdown timer
-        let timeLeft = 600;
+        let timeLeft = 60;
         const countdownEl = document.getElementById('countdown');
         const resendBtn = document.getElementById('resendBtn');
+        const resendCooldown = document.getElementById('resendCooldown');
+        const cooldownTimer = document.getElementById('cooldownTimer');
+        const userEmail = document.getElementById('userEmail').textContent;
 
-        const timer = setInterval(() => {
+        // OTP expiry timer
+        const otpTimer = setInterval(() => {
             timeLeft--;
             const minutes = Math.floor(timeLeft / 60);
             const seconds = timeLeft % 60;
             countdownEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 
             if (timeLeft <= 0) {
-                clearInterval(timer);
+                clearInterval(otpTimer);
                 countdownEl.textContent = 'Expired';
                 resendBtn.disabled = false;
             }
         }, 1000);
+
+        // Resend functionality
+        let cooldownTimeLeft = 0;
+        let cooldownTimerInterval = null;
+
+        function startCooldown(seconds) {
+            cooldownTimeLeft = seconds;
+            resendBtn.disabled = true;
+            resendCooldown.style.display = 'block';
+            
+            if (cooldownTimerInterval) {
+                clearInterval(cooldownTimerInterval);
+            }
+            
+            cooldownTimerInterval = setInterval(() => {
+                cooldownTimeLeft--;
+                const minutes = Math.floor(cooldownTimeLeft / 60);
+                const seconds = cooldownTimeLeft % 60;
+                cooldownTimer.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (cooldownTimeLeft <= 0) {
+                    clearInterval(cooldownTimerInterval);
+                    resendCooldown.style.display = 'none';
+                    resendBtn.disabled = timeLeft > 0; // Keep disabled if OTP hasn't expired
+                }
+            }, 1000);
+        }
+
+        resendBtn.addEventListener('click', async function() {
+            try {
+                resendBtn.disabled = true;
+                resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Sending...';
+                
+                const response = await fetch('{{ route("otp.resend") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify({
+                        email: userEmail
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Reset OTP expiry timer
+                    timeLeft = 60;
+                    countdownEl.textContent = '1:00';
+                    
+                    // Start 5-minute cooldown
+                    startCooldown(300);
+                    
+                    // Show success message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-success mb-3';
+                    alertDiv.textContent = data.message;
+                    document.querySelector('.otp-container').insertBefore(alertDiv, document.querySelector('form'));
+                    
+                    // Remove alert after 3 seconds
+                    setTimeout(() => alertDiv.remove(), 3000);
+                    
+                    // Reset OTP input
+                    document.querySelector('input[name="otp"]').value = '';
+                    document.querySelector('input[name="otp"]').focus();
+                } else {
+                    // Show error message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-danger mb-3';
+                    alertDiv.textContent = data.message;
+                    document.querySelector('.otp-container').insertBefore(alertDiv, document.querySelector('form'));
+                    
+                    // Handle cooldown from server
+                    if (data.cooldown_remaining) {
+                        startCooldown(data.cooldown_remaining);
+                    } else {
+                        resendBtn.disabled = false;
+                    }
+                    
+                    // Remove alert after 3 seconds
+                    setTimeout(() => alertDiv.remove(), 3000);
+                }
+            } catch (error) {
+                console.error('Resend error:', error);
+                resendBtn.disabled = false;
+            } finally {
+                resendBtn.innerHTML = '<i class="fas fa-redo me-1"></i>Resend Code';
+            }
+        });
     </script>
 </body>
 </html>

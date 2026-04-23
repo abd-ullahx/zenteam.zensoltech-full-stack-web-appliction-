@@ -265,11 +265,15 @@
             </div>
 
             <!-- Notifications List -->
-            <div id="notificationsList">
-                <!-- Notifications will be loaded here -->
-                <div class="empty-state">
-                    <i class="fas fa-bell-slash"></i>
-                    <h5>No notifications yet</h5>
+            <div class="card border-0 shadow-sm rounded-4 bg-white">
+                <div class="card-body p-4">
+                    <div id="notificationsList">
+                        <!-- Notifications will be loaded here -->
+                        <div class="empty-state">
+                            <i class="fas fa-bell-slash"></i>
+                            <h5>No notifications yet</h5>
+                        </div>
+                    </div>
                 </div>
             </div>
 
