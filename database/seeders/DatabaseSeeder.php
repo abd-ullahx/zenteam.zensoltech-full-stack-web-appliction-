@@ -15,18 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-        
         // Seed leave types
         $this->call(LeaveTypeSeeder::class);
-        
-        // Seed projects and team members
-        $this->call(ProjectSeeder::class);
-        $this->call(ProjectTeamMemberSeeder::class);
     }
 }
