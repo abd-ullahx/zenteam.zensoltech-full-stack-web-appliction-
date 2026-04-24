@@ -136,7 +136,7 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::delete('/manual-attendance/{attendanceCorrection}', [App\Http\Controllers\Employee\AttendanceController::class, 'destroyManualAttendance'])->name('manual-attendance.destroy');
     
     // Notifications Routes
-    Route::get('/notifications', [App\Http\Controllers\Employee\NotificationController::class, 'index'])->name('notifications');
+    Route::get('/notifications', [App\Http\Controllers\Employee\NotificationController::class, 'show'])->name('notifications');
     Route::get('/notifications/all', [App\Http\Controllers\Employee\NotificationController::class, 'getAll'])->name('notifications.all');
     Route::get('/notifications/list', [App\Http\Controllers\Employee\NotificationController::class, 'getNotifications'])->name('notifications.list');
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');

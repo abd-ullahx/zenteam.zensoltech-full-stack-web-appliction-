@@ -378,7 +378,8 @@
                     return;
                 }
                 
-                container.innerHTML = notifications.map(notification => `
+                container.innerHTML = notifications.map(notification => {
+                    return `
                     <div class="notification-item ${notification.is_read ? '' : 'unread'}" data-id="${notification.id}">
                         <div class="notification-icon ${notification.type}">
                             <i class="fas ${getIconForType(notification.type)}"></i>
@@ -401,32 +402,29 @@
                             ` : ''}
                         </div>
                     </div>
-                `).join('');
+                `;
+                }).join('');
             }
             
             // Get icon for notification type
             function getIconForType(type) {
-                const icons = {
-                    'info': 'fa-info-circle',
-                    'success': 'fa-check-circle',
-                    'warning': 'fa-exclamation-triangle',
-                    'danger': 'fa-times-circle'
-                };
-                return icons[type] || 'fa-bell';
+                if (type === 'project_attachment' || type === 'project_message') return 'fa-comment';
+                if (type === 'task') return 'fa-tasks';
+                if (type === 'leave') return 'fa-calendar-alt';
+                if (type === 'attendance' || type === 'manual_attendance') return 'fa-clock';
+                if (type === 'application' || type === 'interview') return 'fa-briefcase';
+                if (type === 'daily_update') return 'fa-clipboard-list';
+                if (type === 'success') return 'fa-check-circle';
+                if (type === 'warning') return 'fa-exclamation-triangle';
+                if (type === 'candidate') return 'fa-user-plus';
+                if (type === 'info') return 'fa-info-circle';
+                if (type === 'danger') return 'fa-times-circle';
+                return 'fa-bell';
             }
             
-            // Format time
+            // Format time - since the backend already returns diffForHumans format, just return it
             function formatTime(dateString) {
-                const date = new Date(dateString);
-                const now = new Date();
-                const diff = Math.floor((now - date) / 1000);
-                
-                if (diff < 60) return 'Just now';
-                if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-                if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-                if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-                
-                return date.toLocaleDateString();
+                return dateString || 'Invalid Date';
             }
             
             // Render pagination

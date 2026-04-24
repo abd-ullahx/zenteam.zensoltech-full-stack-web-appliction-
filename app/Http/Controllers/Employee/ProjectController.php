@@ -87,6 +87,9 @@ class ProjectController extends Controller
             ->orderBy('created_at', 'asc')
             ->get()
             ->map(function($update) {
+                // Check if message was edited (updated_at differs from created_at by more than 1 second)
+                $isEdited = $update->updated_at->diffInSeconds($update->created_at) > 1;
+                
                 return [
                     'id' => $update->id,
                     'type' => 'message',
@@ -97,7 +100,8 @@ class ProjectController extends Controller
                     'user_color' => $this->getUserColor($update->user->id),
                     'time' => $update->created_at->format('M d, Y \a\t g:i A'),
                     'timestamp' => $update->created_at->timestamp * 1000,
-                    'is_me' => $update->user_id === Auth::id()
+                    'is_me' => $update->user_id === Auth::id(),
+                    'edited' => $isEdited
                 ];
             });
 
@@ -106,7 +110,7 @@ class ProjectController extends Controller
             ->with('user')
             ->orderBy('created_at', 'asc')
             ->get()
-            ->map(function($attachment) {
+            ->map(function($attachment) use ($projectId) {
                 return [
                     'id' => $attachment->id,
                     'type' => 'attachment',
@@ -116,7 +120,8 @@ class ProjectController extends Controller
                         'id' => $attachment->id,
                         'original_filename' => $attachment->original_filename,
                         'file_size' => $attachment->file_size,
-                        'mime_type' => $attachment->mime_type
+                        'mime_type' => $attachment->mime_type,
+                        'project_id' => $projectId
                     ],
                     'user_name' => $attachment->user->name,
                     'user_initials' => $this->getInitials($attachment->user->name),
