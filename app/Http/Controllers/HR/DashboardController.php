@@ -313,37 +313,8 @@ class DashboardController extends Controller
         return substr($initials, 0, 2);
     }
 
-    /**
-     * Employee Management
-     */
-    public function employees()
-    {
-        return view('hr.employees');
-    }
-
-    public function createEmployee()
-    {
-        return view('hr.employees-create');
-    }
-
-    public function editEmployee($employee)
-    {
-        return view('hr.employees-edit', compact('employee'));
-    }
-
-    /**
-     * Attendance Management
-     */
-    public function attendance()
-    {
-        return view('hr.attendance');
-    }
-
-    public function attendanceReport()
-    {
-        return view('hr.attendance-report');
-    }
-
+    
+    
     /**
      * Leave Management
      */
@@ -411,10 +382,18 @@ class DashboardController extends Controller
         ]);
         
         // Log the approval
-        AuditLog::logLeaveApproval($leaveRequest, Auth::id());
+        try {
+            AuditLog::logLeaveApproval($leaveRequest, Auth::id());
+        } catch (\Exception $e) {
+            \Log::error('Failed to log leave approval: ' . $e->getMessage());
+        }
         
         // Notify employee
-        Notification::notifyLeaveApproved($leaveRequest->user_id, $leaveRequest);
+        try {
+            Notification::notifyLeaveApproved($leaveRequest->user_id, $leaveRequest);
+        } catch (\Exception $e) {
+            \Log::error('Failed to send notification: ' . $e->getMessage());
+        }
         
         return redirect()->back()->with('success', 'Leave request approved successfully.');
     }
@@ -425,14 +404,21 @@ class DashboardController extends Controller
             'status' => 'rejected',
             'rejected_by' => Auth::id(),
             'rejected_at' => now(),
-            'rejection_reason' => $request->rejection_reason ?? null,
         ]);
         
         // Log the rejection
-        AuditLog::logLeaveRejection($leaveRequest, Auth::id());
+        try {
+            AuditLog::logLeaveRejection($leaveRequest, Auth::id());
+        } catch (\Exception $e) {
+            \Log::error('Failed to log leave rejection: ' . $e->getMessage());
+        }
         
         // Notify employee
-        Notification::notifyLeaveRejected($leaveRequest->user_id, $leaveRequest);
+        try {
+            Notification::notifyLeaveRejected($leaveRequest->user_id, $leaveRequest);
+        } catch (\Exception $e) {
+            \Log::error('Failed to send notification: ' . $e->getMessage());
+        }
         
         return redirect()->back()->with('success', 'Leave request rejected.');
     }
@@ -472,14 +458,18 @@ class DashboardController extends Controller
         }
         
         // Notify employee
-        $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
-        Notification::createNotification(
-            $attendanceCorrection->user_id,
-            'Attendance Correction Approved',
-            'Your attendance correction request for ' . $dateStr . ' has been approved.',
-            'attendance',
-            ['attendance_correction_id' => $attendanceCorrection->id]
-        );
+        try {
+            $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
+            Notification::createNotification(
+                $attendanceCorrection->user_id,
+                'Attendance Correction Approved',
+                'Your attendance correction request for ' . $dateStr . ' has been approved.',
+                'attendance',
+                ['attendance_correction_id' => $attendanceCorrection->id]
+            );
+        } catch (\Exception $e) {
+            \Log::error('Failed to send notification: ' . $e->getMessage());
+        }
         
         return redirect()->back()->with('success', 'Attendance correction approved successfully.');
     }
@@ -493,18 +483,21 @@ class DashboardController extends Controller
             'status' => 'rejected',
             'rejected_by' => Auth::id(),
             'rejected_at' => now(),
-            'rejection_reason' => $request->rejection_reason ?? null,
         ]);
         
         // Notify employee
-        $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
-        Notification::createNotification(
-            $attendanceCorrection->user_id,
-            'Attendance Correction Rejected',
-            'Your attendance correction request for ' . $dateStr . ' has been rejected.',
-            'attendance',
-            ['attendance_correction_id' => $attendanceCorrection->id]
-        );
+        try {
+            $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
+            Notification::createNotification(
+                $attendanceCorrection->user_id,
+                'Attendance Correction Rejected',
+                'Your attendance correction request for ' . $dateStr . ' has been rejected.',
+                'attendance',
+                ['attendance_correction_id' => $attendanceCorrection->id]
+            );
+        } catch (\Exception $e) {
+            \Log::error('Failed to send notification: ' . $e->getMessage());
+        }
         
         return redirect()->back()->with('success', 'Attendance correction rejected.');
     }

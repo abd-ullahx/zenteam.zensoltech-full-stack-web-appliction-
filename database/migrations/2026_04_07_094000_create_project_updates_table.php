@@ -16,7 +16,9 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index('project_id');
+            $table->index('user_id');
             $table->index('created_at');
+            $table->index(['project_id', 'created_at']);
         });
     }
 

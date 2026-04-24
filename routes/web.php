@@ -11,133 +11,26 @@ Route::middleware('throttle:5,1')->group(function () {
     Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
 });
 
-<<<<<<< HEAD
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/logout', function() {
     return redirect()->route('login');
-=======
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
-
-
-
-
-
-//admin routes
-Route::prefix('admin')->middleware(['auth', 'role:admin'])->group(function(){
-    Route::get('/dashboard', function () {
-        return view('admin.dashboard');
-    })->name('admin.dashboard');
-
-    //user route
-  
-    Route::get('/user', [UserController::class, 'index'])->name('user.index');
-    Route::post('/user', [UserController::class, 'store'])->name('user.store');
-    Route::get('/user/{id}/edit', [UserController::class, 'edit'])->name('user.edit');
-    Route::put('/user/{id}', [UserController::class, 'update'])->name('user.update');
-    Route::delete('/user/{id}', [UserController::class, 'destroy'])->name('user.destroy');
-
-
-
-
-    
-      //role route
-    Route::get('/role',function(){
-        return view('admin.role');
-    })->name('admin.role');
-
-
-    //condidates
-        Route::get('/condidates',function(){
-        return view('admin.condidates');
-    })->name('admin.condidates');
-
-    //approval
-        Route::get('/approval',function(){
-        return view('admin.approval');
-    })->name('admin.approval');
-
-       //workflow
-        Route::get('/workflow',function(){
-        return view('admin.workflow');
-    })->name('admin.workflow');
-
-    
-       //attendance
-        Route::get('/attendance',function(){
-        return view('admin.attendance');
-    })->name('admin.attendance');
-
-           //leavea
-        Route::get('/leavea',function(){
-        return view('admin.leavea');
-    })->name('admin.leavea');
-
-
-    
-           //reports
-        Route::get('/reports',function(){
-        return view('admin.reports');
-    })->name('admin.reports');
-
-      //auditlog
-        Route::get('/auditlog',function(){
-        return view('admin.auditlog');
-    })->name('admin.auditlog');
-
-
-     //setting
-        Route::get('/setting',function(){
-        return view('admin.setting');
-    })->name('admin.setting');
->>>>>>> 97d144961253cd9eb65d0868cd14afa7f98fe441
 });
 
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
 
-<<<<<<< HEAD
 Route::get('/verify/{token}', [VerificationController::class, 'verify'])->name('verification.verify');
 Route::post('/verify/resend', [VerificationController::class, 'resend'])->name('verification.resend');
-=======
-    // project routes
-    Route::get('/project', function () {
-        return view('project_manager.project');
-    })->name('project_manager.project');
-    Route::get('/project', [ProjectController::class, 'index'])
-    ->name('project_manager.project');
-    Route::get('/project/create', [ProjectController::class, 'create'])
-    ->name('project_manager.project.create');
-    Route::post('/project/store', [ProjectController::class, 'store'])
-        ->name('project_manager.project.store');
-    Route::get('/project/show/{id}', [ProjectController::class, 'show'])
-        ->name('project_manager.project.show');
-    Route::get('/project/edit/{id}', [ProjectController::class, 'edit'])
-        ->name('project_manager.project.edit');
-    Route::put('/project/update/{id}', [ProjectController::class, 'update'])
-        ->name('project_manager.project.update');
-    Route::delete('/project/delete/{id}', [ProjectController::class, 'destroy'])
-        ->name('project_manager.project.delete');
->>>>>>> 97d144961253cd9eb65d0868cd14afa7f98fe441
 
 // OTP Routes
 Route::post('/otp/send', [App\Http\Controllers\Auth\OtpController::class, 'send'])->name('otp.send');
+Route::post('/otp/resend', [App\Http\Controllers\Auth\OtpController::class, 'resend'])->name('otp.resend');
 Route::post('/otp/verify', [App\Http\Controllers\Auth\OtpController::class, 'verify'])->name('otp.verify');
 Route::get('/otp/verify', function () {
     return view('auth.otp-verify');
 })->name('otp.verify.page');
 Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
-
-// Clear Cache Route (temporary fix)
-Route::get('/clear-cache', function () {
-    \Illuminate\Support\Facades\Artisan::call('cache:clear');
-    \Illuminate\Support\Facades\Artisan::call('config:clear');
-    \Illuminate\Support\Facades\Artisan::call('view:clear');
-    \Illuminate\Support\Facades\Artisan::call('route:clear');
-    return redirect('/register')->with('message', 'Cache cleared successfully!');
-});
 
 // Employee Routes
 Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('employee')->name('employee.')->group(function () {
@@ -162,6 +55,11 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::get('/projects', [App\Http\Controllers\Employee\ProjectController::class, 'index'])->name('projects');
     Route::get('/projects/{project}/updates', [App\Http\Controllers\Employee\ProjectController::class, 'getUpdates'])->name('projects.updates');
     Route::post('/projects/{project}/updates', [App\Http\Controllers\Employee\ProjectController::class, 'storeUpdate'])->name('projects.updates.store');
+    Route::put('/projects/{project}/updates/{update}', [App\Http\Controllers\Employee\ProjectController::class, 'updateMessage'])->name('projects.updates.update');
+    Route::delete('/projects/{project}/updates/{update}', [App\Http\Controllers\Employee\ProjectController::class, 'deleteMessage'])->name('projects.updates.delete');
+    Route::post('/projects/{project}/attachments', [App\Http\Controllers\Employee\ProjectController::class, 'uploadAttachments'])->name('projects.attachments.store');
+    Route::get('/projects/{project}/attachments/{attachment}/download', [App\Http\Controllers\Employee\ProjectController::class, 'downloadAttachment'])->name('projects.attachments.download');
+    Route::delete('/projects/{project}/attachments/{attachment}', [App\Http\Controllers\Employee\ProjectController::class, 'deleteAttachment'])->name('projects.attachments.delete');
     Route::get('/my-tasks', [App\Http\Controllers\Employee\TaskController::class, 'myTasks'])->name('my-tasks');
     Route::post('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('apply-leave.store');
     Route::get('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'index'])->name('daily-updates');
@@ -187,7 +85,7 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::prefix('tasks')->name('tasks.')->group(function () {
         Route::get('/', [App\Http\Controllers\Employee\TaskController::class, 'index'])->name('index');
         Route::get('/{task}', [App\Http\Controllers\Employee\TaskController::class, 'show'])->name('show');
-        Route::put('/{ta sk}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
+        Route::put('/{task}/status', [App\Http\Controllers\Employee\TaskController::class, 'updateStatus'])->name('status.update');
         Route::post('/{task}/comment', [App\Http\Controllers\Employee\TaskController::class, 'addComment'])->name('comment');
         Route::get('/performance', [App\Http\Controllers\Employee\TaskController::class, 'performance'])->name('performance');
         Route::get('/export', [App\Http\Controllers\Employee\TaskController::class, 'exportTasks'])->name('export');
@@ -228,13 +126,14 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::post('/apply-manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'storeApplyManualAttendance'])->name('apply-manual-attendance.store');
     Route::delete('/manual-attendance/{attendanceCorrection}', [App\Http\Controllers\Employee\AttendanceController::class, 'destroyManualAttendance'])->name('manual-attendance.destroy');
     
-    // Notification routes
-    Route::get('/notifications', [App\Http\Controllers\Employee\NotificationController::class, 'index'])->name('notifications.index');
+    // Notifications Routes
+    Route::get('/notifications', [App\Http\Controllers\Employee\NotificationController::class, 'show'])->name('notifications');
     Route::get('/notifications/all', [App\Http\Controllers\Employee\NotificationController::class, 'getAll'])->name('notifications.all');
-    Route::get('/notifications/view', [App\Http\Controllers\Employee\NotificationController::class, 'show'])->name('notifications.view');
+    Route::get('/notifications/list', [App\Http\Controllers\Employee\NotificationController::class, 'getNotifications'])->name('notifications.list');
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
-    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
+    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
     Route::get('/notifications/unread-count', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::get('/notifications/unread', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread');
 });
 
 // HR Routes
@@ -284,15 +183,8 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::delete('/offers/{id}', [App\Http\Controllers\HR\OfferController::class, 'destroy'])->name('offers.destroy');
     Route::get('/offers/filter/{status}', [App\Http\Controllers\HR\OfferController::class, 'filter'])->name('offers.filter');
     
-    // Employee Management Routes
-    Route::get('/employees', [App\Http\Controllers\HR\DashboardController::class, 'employees'])->name('employees');
-    Route::get('/employees/create', [App\Http\Controllers\HR\DashboardController::class, 'createEmployee'])->name('employees.create');
-    Route::get('/employees/{employee}/edit', [App\Http\Controllers\HR\DashboardController::class, 'editEmployee'])->name('employees.edit');
-    
-    // Attendance Routes
-    Route::get('/attendance', [App\Http\Controllers\HR\DashboardController::class, 'attendance'])->name('attendance');
-    Route::get('/attendance/report', [App\Http\Controllers\HR\DashboardController::class, 'attendanceReport'])->name('attendance.report');
-    
+        
+        
     // Leave Management Routes
     Route::get('/leaves', [App\Http\Controllers\HR\DashboardController::class, 'leaves'])->name('leaves');
     Route::get('/leaves/requests', [App\Http\Controllers\HR\DashboardController::class, 'leaveRequests'])->name('leaves.requests');
@@ -314,7 +206,7 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::get('/notifications/all', [App\Http\Controllers\HR\NotificationController::class, 'getAll'])->name('notifications.all');
     Route::get('/notifications/list', [App\Http\Controllers\HR\NotificationController::class, 'getNotifications'])->name('notifications.list');
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\HR\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
-    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\HR\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
+    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\HR\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
     Route::get('/notifications/unread-count', [App\Http\Controllers\HR\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     
     // Audit Logs Routes

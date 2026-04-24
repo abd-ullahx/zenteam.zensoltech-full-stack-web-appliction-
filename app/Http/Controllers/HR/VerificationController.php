@@ -5,8 +5,8 @@ namespace App\Http\Controllers\HR;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentVerification;
 use App\Models\JobApplication;
+use App\Models\Notification;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class VerificationController extends Controller
 {
@@ -97,13 +97,32 @@ class VerificationController extends Controller
         ]);
 
         $verification = DocumentVerification::findOrFail($id);
-        
+
         $verification->update([
             'status' => 'pending',
             'remarks' => $request->remarks,
         ]);
 
-        // TODO: Send notification to candidate
+        // Notify candidate about document re-upload request
+        try {
+            $application = JobApplication::find($verification->job_application_id);
+            if ($application && $application->candidate) {
+                Notification::createNotification(
+                    $application->candidate->id,
+                    'Document Re-upload Required',
+                    "HR has requested a re-upload for your {$this->getDocumentName($verification->document_type)}. Reason: {$request->remarks}. Please submit the corrected document.",
+                    'application',
+                    [
+                        'job_application_id' => $application->id,
+                        'document_verification_id' => $verification->id,
+                        'document_type' => $verification->document_type,
+                        'remarks' => $request->remarks,
+                    ]
+                );
+            }
+        } catch (\Exception $e) {
+            \Log::error('Failed to send document re-upload notification: ' . $e->getMessage());
+        }
 
         return redirect()->back()->with('info', 'Re-upload requested from candidate.');
     }

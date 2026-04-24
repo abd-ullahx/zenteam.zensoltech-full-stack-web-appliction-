@@ -370,13 +370,7 @@
                             </div>
                             <div class="col-lg-1 col-md-6 mb-3 mb-lg-0">
                                 <div class="status-badges justify-content-lg-end">
-                                    @if($interview->outcome === 'pending')
-                                        <span class="status-badge bg-warning">Pending</span>
-                                    @elseif($interview->outcome === 'pass')
-                                        <span class="status-badge bg-success">Pass</span>
-                                    @else
-                                        <span class="status-badge bg-danger">Fail</span>
-                                    @endif
+                                    <span class="status-badge scheduled">{{ $interview->status }}</span>
                                 </div>
                             </div>
                             <div class="col-lg-2 col-md-12">
@@ -430,7 +424,7 @@
                         <div class="row mb-3">
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Interview Date <span class="text-danger">*</span></label>
-                                <input type="date" name="scheduled_at" class="form-control" required min="{{ date('Y-m-d', strtotime('+1 day')) }}" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
+                                <input type="date" name="scheduled_at" class="form-control" required min="{{ date('Y-m-d') }}" style="border: 2px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; font-size: 14px;">
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-semibold" style="font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Interview Time <span class="text-danger">*</span></label>
@@ -496,24 +490,24 @@
             // Remove active class from all buttons
             document.querySelectorAll('.interview-tab-btn').forEach(b => b.classList.remove('active'));
             
-            // Hide all interview lists
+            // Hide all interview lists by adding d-none class
             const upcomingDiv = document.getElementById('upcomingInterviews');
             const completedDiv = document.getElementById('completedInterviews');
             const pendingDiv = document.getElementById('pendingInterviews');
             
-            if (upcomingDiv) upcomingDiv.style.display = 'none';
-            if (completedDiv) completedDiv.style.display = 'none';
-            if (pendingDiv) pendingDiv.style.display = 'none';
+            if (upcomingDiv) upcomingDiv.classList.add('d-none');
+            if (completedDiv) completedDiv.classList.add('d-none');
+            if (pendingDiv) pendingDiv.classList.add('d-none');
             
-            // Show selected tab
+            // Show selected tab by removing d-none class
             if (tabName === 'upcoming') {
-                if (upcomingDiv) upcomingDiv.style.display = 'block';
+                if (upcomingDiv) upcomingDiv.classList.remove('d-none');
                 document.querySelector('button[onclick="showTab(\'upcoming\')"]').classList.add('active');
             } else if (tabName === 'completed') {
-                if (completedDiv) completedDiv.style.display = 'block';
+                if (completedDiv) completedDiv.classList.remove('d-none');
                 document.querySelector('button[onclick="showTab(\'completed\')"]').classList.add('active');
             } else if (tabName === 'pending') {
-                if (pendingDiv) pendingDiv.style.display = 'block';
+                if (pendingDiv) pendingDiv.classList.remove('d-none');
                 document.querySelector('button[onclick="showTab(\'pending\')"]').classList.add('active');
             }
         }
@@ -538,11 +532,11 @@
                     // Reload page to refresh the lists
                     window.location.reload();
                 } else {
-                    alert('Failed to update interview. Please try again.');
+                    showToast('Failed to update interview. Please try again.', 'error');
                 }
             } catch (error) {
                 console.error('Error:', error);
-                alert('Network error. Please try again.');
+                showToast('Network error. Please try again.', 'error');
             }
         }
         

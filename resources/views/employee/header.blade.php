@@ -138,33 +138,33 @@
             <!-- Notification Bell -->
             <div class="dropdown">
                 <button class="btn btn-link text-white text-decoration-none p-0 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="notificationDropdown">
-                    <div class="d-flex align-items-center justify-content-center notification-icon">
+                    <div class="notification-bell-icon">
                         <i class="fas fa-bell"></i>
-                        <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge">0</span>
+                        <span id="notificationBadge" class="notification-badge">0</span>
                     </div>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2 notification-dropdown" id="notificationList">
-                    <li class="dropdown-header d-flex justify-content-between align-items-center py-2">
-                        <span class="fw-semibold">Notifications</span>
-                        <button class="btn btn-link btn-sm text-decoration-none mark-all-read-btn" id="markAllRead">Mark all as read</button>
-                    </li>
-                    <li><hr class="dropdown-divider my-1"></li>
-                    <li id="notificationItems" style="min-height: 240px;">
-                        <div class="text-center py-4 px-3">
-                            <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
-                                <i class="fas fa-bell-slash" style="font-size: 24px; color: #9ca3af;"></i>
+                <div class="dropdown-menu dropdown-menu-end notification-panel" id="notificationList">
+                    <div class="notification-panel-header">
+                        <h6 class="notification-title">Notifications</h6>
+                        <button class="mark-all-read-btn" id="markAllRead" title="Mark all as read">
+                            <i class="fas fa-check-double"></i> Mark all as read
+                        </button>
+                    </div>
+                    <div class="notification-list" id="notificationItems">
+                        <div class="notification-empty">
+                            <div class="empty-icon">
+                                <i class="fas fa-bell-slash"></i>
                             </div>
-                            <h6 style="font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 6px;">No notifications yet</h6>
-                            <p style="font-size: 12px; color: #9ca3af; margin-bottom: 0; line-height: 1.5;">You're all caught up!<br>New notifications will appear here.</p>
+                            <p class="empty-title">No notifications yet</p>
+                            <p class="empty-text">You're all caught up! New notifications will appear here.</p>
                         </div>
-                    </li>
-                    <li><hr class="dropdown-divider my-1"></li>
-                    <li>
-                        <a class="dropdown-item text-center py-2 text-primary fw-medium d-inline-flex align-items-center justify-content-center gap-2" href="{{ route('employee.notifications.view') }}">
-                            <i class="fas fa-external-link-alt"></i>View All Notifications
+                    </div>
+                    <div class="notification-footer">
+                        <a href="{{ route('employee.notifications') }}" class="view-all-link">
+                            View All <i class="fas fa-arrow-right"></i>
                         </a>
-                    </li>
-                </ul>
+                    </div>
+                </div>
             </div>
 
             <div class="dropdown">

@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('candidate_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained('users')->onDelete('cascade');
-            $table->string('cnic', 20)->nullable();
+            $table->string('cnic', 20)->nullable()->index();
             $table->date('date_of_birth')->nullable();
             $table->enum('gender', ['male', 'female', 'other'])->nullable();
             $table->string('nationality', 50)->nullable();
@@ -20,6 +20,8 @@ return new class extends Migration
             $table->string('emergency_contact_name', 100)->nullable();
             $table->string('emergency_contact_phone', 20)->nullable();
             $table->timestamps();
+
+            $table->index('user_id');
         });
     }
 

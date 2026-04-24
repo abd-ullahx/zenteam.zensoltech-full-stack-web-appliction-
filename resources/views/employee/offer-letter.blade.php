@@ -316,8 +316,8 @@
                     document.body.removeChild(a);
                 })
                 .catch(error => {
-                    alert('Error downloading offer letter. Please try again.');
                     console.error('Download error:', error);
+                    showToast('Error downloading offer letter. Please try again.', 'error');
                 })
                 .finally(() => {
                     btn.innerHTML = originalText;

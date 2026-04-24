@@ -16,6 +16,9 @@ return new class extends Migration
             $table->boolean('requires_approval')->default(true);
             $table->boolean('is_active')->default(true);
             $table->timestamps();
+
+            $table->index('code');
+            $table->index('is_active');
         });
 
         // Insert default leave types

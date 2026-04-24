@@ -46,6 +46,11 @@ class JobApplication extends Model
         return $this->hasMany(DocumentVerification::class);
     }
 
+    public function offer()
+    {
+        return $this->hasOne(Offer::class, 'job_application_id');
+    }
+
     // Accessors
     public function getStatusBadgeAttribute()
     {

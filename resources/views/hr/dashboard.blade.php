@@ -390,7 +390,6 @@
                             <h5 class="chart-title mb-0">
                                 <i class="fas fa-check-double me-2 text-success"></i>Pending Approvals
                             </h5>
-                            <a href="{{ route('hr.leaves') }}" class="text-primary small text-decoration-none">View All</a>
                         </div>
                         <p class="text-muted small mb-3">Leave requests and manual attendance awaiting your approval</p>
                         
@@ -431,6 +430,11 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     
     <script>
+        // Initialize UI Manager for Toast Notifications (only if not already initialized)
+        if (typeof UIManager !== 'undefined' && !window.uiManager) {
+            window.uiManager = new UIManager();
+        }
+        
         // Pass PHP chart data to JavaScript
         window.recruitmentData = [
             {{ $chartData['recruitment_pipeline']['Applied'] ?? 0 }},

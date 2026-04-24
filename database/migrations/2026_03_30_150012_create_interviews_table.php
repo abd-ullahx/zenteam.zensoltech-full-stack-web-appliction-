@@ -23,6 +23,9 @@ return new class extends Migration
 
             $table->index('job_application_id');
             $table->index('scheduled_at');
+            $table->index(['status', 'scheduled_at']);
+            $table->index(['outcome', 'status']);
+            $table->index('interview_type');
         });
     }
 

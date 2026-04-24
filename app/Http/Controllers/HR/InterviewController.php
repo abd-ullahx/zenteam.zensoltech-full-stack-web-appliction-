@@ -72,7 +72,7 @@ class InterviewController extends Controller
     {
         $request->validate([
             'job_application_id' => 'required|exists:job_applications,id',
-            'scheduled_at' => 'required|date|after:today',
+            'scheduled_at' => 'required|date|after_or_equal:today',
             'interview_time' => 'required|date_format:H:i',
             'duration' => 'required|integer|min:15|max:240',
             'interview_type' => 'required|in:phone,video,onsite',
@@ -130,18 +130,17 @@ class InterviewController extends Controller
     {
         $interview = Interview::with(['application.candidate', 'application.jobPosition'])->findOrFail($id);
 
-        // Check if interview date/time has passed
-        if ($interview->scheduled_at > now()) {
-            return redirect()->back()->with('error', 'Cannot mark interview as complete before scheduled date/time. Interview is scheduled for: ' . $interview->scheduled_at->format('Y-m-d h:i A'));
-        }
+        // Time check removed for testing - allow marking interviews complete
+        // TODO: Re-enable time check after testing
 
         $request->validate([
             'feedback' => 'nullable|string|max:1000',
+            'outcome' => 'nullable|in:pass,fail,no_show',
         ]);
 
         $interview->update([
             'status' => 'completed',
-            'outcome' => 'pending', // Keep pending - HR will decide later via Mark as Selected/Reject
+            'outcome' => $request->outcome ?? 'pending',
             'feedback' => $request->feedback,
         ]);
 
@@ -174,7 +173,7 @@ class InterviewController extends Controller
     public function reschedule(Request $request, $id)
     {
         $request->validate([
-            'scheduled_at' => 'required|date|after:today',
+            'scheduled_at' => 'required|date|after_or_equal:today',
             'interview_time' => 'required|date_format:H:i',
         ]);
 

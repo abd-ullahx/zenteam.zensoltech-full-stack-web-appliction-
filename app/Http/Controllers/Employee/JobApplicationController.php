@@ -288,7 +288,7 @@ class JobApplicationController extends Controller
                 'id' => 4,
                 'title' => 'Offer Issuance',
                 'description' => $this->getOfferDescription($status),
-                'date' => in_array($status, ['selected', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired']) ? now()->format('M d, Y') : null,
+                'date' => in_array($status, ['selected', 'interview_completed', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired']) ? now()->format('M d, Y') : null,
                 'status' => $this->getOfferStatus($status),
                 'icon' => 'fa-file-signature'
             ],
@@ -299,14 +299,14 @@ class JobApplicationController extends Controller
 
     private function isReviewed($status)
     {
-        return in_array($status, ['under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired', 'rejected']);
+        return in_array($status, ['under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_completed', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired', 'rejected']);
     }
 
     private function getReviewDescription($status)
     {
         return match($status) {
             'pending' => 'Application pending review',
-            'under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired' => 'Application reviewed by HR',
+            'under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_completed', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired' => 'Application reviewed by HR',
             'rejected' => 'Application rejected by HR',
             default => 'Application pending review'
         };
@@ -325,7 +325,7 @@ class JobApplicationController extends Controller
         if ($status === 'interview_scheduled' && $interview) {
             return 'Interview scheduled for ' . $interview->scheduled_at?->format('M d, Y');
         }
-        if (in_array($status, ['selected', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired'])) {
+        if (in_array($status, ['selected', 'interview_completed', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired'])) {
             return 'Interview completed - Candidate selected';
         }
         if ($status === 'interview_failed') {
@@ -336,7 +336,7 @@ class JobApplicationController extends Controller
 
     private function getInterviewStatus($status, $interview)
     {
-        if (in_array($status, ['selected', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired'])) {
+        if (in_array($status, ['selected', 'interview_completed', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired'])) {
             return 'completed';
         }
         if ($status === 'shortlisted') {
@@ -354,7 +354,7 @@ class JobApplicationController extends Controller
             'offer_sent' => 'Offer letter sent - Pending candidate response',
             'offer_accepted' => 'Offer accepted by candidate',
             'hired' => 'Candidate hired successfully',
-            'selected', 'interview_passed' => 'Interview passed - Offer pending',
+            'selected', 'interview_completed', 'interview_passed' => 'Interview passed - Offer pending',
             'interview_failed' => 'Not selected for offer',
             'rejected' => 'Application rejected',
             default => 'Pending interview completion'
@@ -365,7 +365,7 @@ class JobApplicationController extends Controller
     {
         return match($status) {
             'offer_sent', 'offer_accepted', 'hired' => 'completed',
-            'selected', 'interview_passed' => 'in_progress',
+            'selected', 'interview_completed', 'interview_passed' => 'in_progress',
             'interview_failed', 'rejected' => 'rejected',
             default => 'pending'
         };
@@ -475,7 +475,7 @@ class JobApplicationController extends Controller
             // Store flag in session to trigger PDF download on next page
             session(['download_offer_letter' => true]);
             
-            return redirect()->route('employee.offer-letter')
+            return redirect()->route('employee.dashboard')
                 ->with('success', 'Offer accepted successfully! You are now an employee. Your offer letter is being downloaded.');
                 
         } catch (\Exception $e) {
@@ -598,7 +598,7 @@ class JobApplicationController extends Controller
         // Check if user has an offer sent by HR
         $application = JobApplication::where('candidate_id', $user->id)
             ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
-            ->with(['jobPosition'])
+            ->with(['jobPosition', 'offer'])
             ->orderBy('applied_at', 'desc')
             ->first();
 
@@ -657,7 +657,7 @@ class JobApplicationController extends Controller
         // Check if user has an offer sent by HR
         $application = JobApplication::where('candidate_id', $user->id)
             ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
-            ->with(['jobPosition'])
+            ->with(['jobPosition', 'offer'])
             ->orderBy('applied_at', 'desc')
             ->first();
 

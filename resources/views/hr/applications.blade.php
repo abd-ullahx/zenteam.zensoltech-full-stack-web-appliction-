@@ -166,6 +166,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/hr.js') }}"></script>
     <script>
         // Search functionality - submit on Enter key only
         document.querySelector('.search-input').addEventListener('keypress', function(e) {
@@ -202,341 +203,30 @@
         });
     @endphp
     <script>
-        // Candidate data from PHP
-        const applicationsData = @json($applicationsData);
-        
         /**
-         * Open candidate detail modal with full profile
+         * Initialize CandidateManager with PHP data
+         * CandidateManager class is defined in hr.js
+         */
+        const applicationsData = @json($applicationsData);
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.candidateManager) {
+                window.candidateManager.setData(applicationsData);
+            }
+        });
+
+        /**
+         * Wrapper function for opening candidate modal
+         * Delegates to CandidateManager in hr.js
          */
         function openCandidateModal(index) {
-            const candidate = applicationsData[index] || {};
-            const modalBody = document.getElementById('candidateModalBody');
-            
-            if (!candidate || !candidate.name) {
-                showToast('No candidate data available', 'warning');
-                return;
+            if (window.candidateManager) {
+                window.candidateManager.openCandidateModal(index);
+            } else {
+                console.error('CandidateManager not loaded');
+                showToast('Error: Candidate manager not initialized. Please refresh the page.', 'error');
             }
-            
-            // Generate status options based on current status
-            const statusOptions = ['new', 'under-review', 'shortlisted', 'interview', 'rejected'];
-            const statusColors = {
-                'new': '#3b82f6',
-                'under-review': '#f59e0b', 
-                'shortlisted': '#22c55e',
-                'interview': '#8b5cf6',
-                'rejected': '#ef4444'
-            };
-            
-            modalBody.innerHTML = `
-                <div class="candidate-detail">
-                    <!-- Header Section -->
-                    <div class="p-4 border-bottom">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="candidate-avatar-large" style="background: ${candidate.color}; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 28px; font-weight: 600;">
-                                ${candidate.initials}
-                            </div>
-                            <div class="flex-grow-1">
-                                <h4 class="fw-semibold mb-1">${candidate.name}</h4>
-                                <p class="text-muted mb-2">${candidate.position}</p>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="badge" style="background: ${statusColors[candidate.status] || '#9ca3af'}; text-transform: capitalize;">
-                                        ${candidate.status.replace('-', ' ')}
-                                    </span>
-                                    <span class="rating-stars text-warning">
-                                        <i class="fas fa-star"></i> ${candidate.rating}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Contact Info -->
-                    <div class="p-4 border-bottom">
-                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Contact Information</h6>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-center gap-2 text-muted">
-                                    <i class="fas fa-envelope"></i>
-                                    <span>${candidate.email}</span>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-center gap-2 text-muted">
-                                    <i class="fas fa-map-marker-alt"></i>
-                                    <span>${candidate.location}</span>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-center gap-2 text-muted">
-                                    <i class="fas fa-phone"></i>
-                                    <span>${candidate.phone}</span>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="d-flex align-items-center gap-2 text-muted">
-                                    <i class="fas fa-calendar"></i>
-                                    <span>Applied: ${candidate.date}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Documents Section -->
-                    <div class="p-4 border-bottom">
-                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Submitted Documents</h6>
-                        <div class="list-group list-group-flush">
-                            <!-- Resume -->
-                            <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="document-icon bg-danger bg-opacity-10 text-danger rounded p-2">
-                                        <i class="fas fa-file-pdf fa-lg"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="mb-1 fw-medium">Resume/CV</h6>
-                                        <small class="text-muted">PDF, 2.4 MB</small>
-                                    </div>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <button class="btn btn-sm btn-outline-primary" onclick="viewDocument('resume', '${candidate.name}')">
-                                        <i class="fas fa-eye me-1"></i>View
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-secondary" onclick="downloadDocument('resume')">
-                                        <i class="fas fa-download me-1"></i>Download
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            <!-- Cover Letter -->
-                            <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="document-icon bg-primary bg-opacity-10 text-primary rounded p-2">
-                                        <i class="fas fa-file-alt fa-lg"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="mb-1 fw-medium">Cover Letter</h6>
-                                        <small class="text-muted">Text document</small>
-                                    </div>
-                                </div>
-                                <button class="btn btn-sm btn-outline-primary" onclick="viewCoverLetter('${candidate.name}')">
-                                    <i class="fas fa-eye me-1"></i>Read
-                                </button>
-                            </div>
-                            
-                            <!-- Portfolio (if available) -->
-                            <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="document-icon bg-success bg-opacity-10 text-success rounded p-2">
-                                        <i class="fas fa-briefcase fa-lg"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="mb-1 fw-medium">Portfolio</h6>
-                                        <small class="text-muted">External link</small>
-                                    </div>
-                                </div>
-                                <a href="#" target="_blank" class="btn btn-sm btn-outline-primary" onclick="showToast('Portfolio link opened', 'info'); return false;">
-                                    <i class="fas fa-external-link-alt me-1"></i>Open
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Quick Actions -->
-                    <div class="p-4 border-bottom">
-                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Quick Actions</h6>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <button class="btn btn-success w-100" onclick="updateStatus('${candidate.status}', 'shortlisted')">
-                                    <i class="fas fa-check me-2"></i>Shortlist
-                                </button>
-                            </div>
-                            <div class="col-6">
-                                <button class="btn btn-danger w-100" onclick="updateStatus('${candidate.status}', 'rejected')">
-                                    <i class="fas fa-times me-2"></i>Reject
-                                </button>
-                            </div>
-                            <div class="col-6">
-                                <button class="btn btn-outline-primary w-100" onclick="scheduleInterview()">
-                                    <i class="fas fa-calendar-alt me-2"></i>Schedule Interview
-                                </button>
-                            </div>
-                            <div class="col-6">
-                                <button class="btn btn-outline-secondary w-100" onclick="sendEmail()">
-                                    <i class="fas fa-envelope me-2"></i>Send Email
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Change Status -->
-                    <div class="p-4">
-                        <h6 class="text-uppercase text-muted small fw-semibold mb-3">Change Status</h6>
-                        <select class="form-select" onchange="updateStatusFromSelect(this.value)">
-                            ${statusOptions.map(status => 
-                                `<option value="${status}" ${status === candidate.status ? 'selected' : ''}>
-                                    ${status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                                </option>`
-                            ).join('')}
-                        </select>
-                        <button class="btn btn-dark w-100 mt-2" onclick="saveStatus()">Update Status</button>
-                    </div>
-                </div>
-            `;
-            
-            // Show modal
-            const modal = new bootstrap.Modal(document.getElementById('candidateModal'));
-            modal.show();
-        }
-        
-        /**
-         * Update candidate status
-         */
-        function updateStatus(currentStatus, newStatus) {
-            if (confirm(`Are you sure you want to ${newStatus === 'shortlisted' ? 'shortlist' : 'reject'} this candidate?`)) {
-                // Show success message
-                showToast(`Candidate has been ${newStatus === 'shortlisted' ? 'shortlisted' : 'rejected'} successfully!`, 'success');
-                
-                // Close modal after delay
-                setTimeout(() => {
-                    bootstrap.Modal.getInstance(document.getElementById('candidateModal')).hide();
-                }, 1500);
-            }
-        }
-        
-        /**
-         * Schedule interview
-         */
-        function scheduleInterview() {
-            showToast('Interview scheduling coming soon!', 'info');
-        }
-        
-        /**
-         * Send email
-         */
-        function sendEmail() {
-            showToast('Email composer coming soon!', 'info');
-        }
-        
-        /**
-         * Update status from dropdown
-         */
-        let selectedStatus = null;
-        function updateStatusFromSelect(status) {
-            selectedStatus = status;
-        }
-        
-        /**
-         * Save status update
-         */
-        function saveStatus() {
-            if (!selectedStatus) {
-                showToast('Please select a status first', 'warning');
-                return;
-            }
-            showToast('Status updated successfully!', 'success');
-            bootstrap.Modal.getInstance(document.getElementById('candidateModal')).hide();
-        }
-        
-        /**
-         * Show toast notification
-         */
-        function showToast(message, type = 'info') {
-            const toast = document.createElement('div');
-            toast.className = `alert alert-${type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'info'} alert-dismissible fade show position-fixed`;
-            toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-            toast.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
-            document.body.appendChild(toast);
-            
-            setTimeout(() => {
-                toast.remove();
-            }, 3000);
-        }
-        
-        /**
-         * View document (PDF, DOC, etc.)
-         */
-        function viewDocument(type, candidateName) {
-            // Create a document viewer modal
-            const modalBody = document.getElementById('candidateModalBody');
-            const candidate = applicationsData.find(app => app.name === candidateName) || {};
-            const documentUrl = candidate.resume_path ? `/storage/${candidate.resume_path}` : '#';
-            
-            modalBody.innerHTML = `
-                <div class="document-viewer p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h5 class="fw-semibold mb-0">
-                            <i class="fas fa-file-pdf text-danger me-2"></i>
-                            ${candidateName} - Resume/CV
-                        </h5>
-                        <button class="btn btn-outline-secondary btn-sm" onclick="restoreCandidateModal()">
-                            <i class="fas fa-arrow-left me-1"></i>Back to Profile
-                        </button>
-                    </div>
-                    <div class="document-preview bg-light rounded p-4 text-center" style="min-height: 400px;">
-                        <i class="fas fa-file-pdf text-muted" style="font-size: 4rem;"></i>
-                        <p class="text-muted mt-3">PDF preview would load here</p>
-                        <p class="text-secondary small">In production, this would display the actual PDF document using a PDF viewer or embed.</p>
-                        ${candidate.resume_path ? `<a href="${documentUrl}" target="_blank" class="btn btn-primary mt-2">
-                            <i class="fas fa-download me-2"></i>View / Download
-                        </a>` : '<span class="text-muted">No resume uploaded</span>'}
-                    </div>
-                </div>
-            `;
-        }
-        
-        /**
-         * Download document
-         */
-        function downloadDocument(type) {
-            showToast('Downloading document...', 'info');
-            // In production, this would trigger actual file download
-        }
-        
-        /**
-         * View cover letter in modal
-         */
-        function viewCoverLetter(candidateName) {
-            const modalBody = document.getElementById('candidateModalBody');
-            
-            modalBody.innerHTML = `
-                <div class="cover-letter-viewer p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h5 class="fw-semibold mb-0">
-                            <i class="fas fa-file-alt text-primary me-2"></i>
-                            Cover Letter - ${candidateName}
-                        </h5>
-                        <button class="btn btn-outline-secondary btn-sm" onclick="restoreCandidateModal()">
-                            <i class="fas fa-arrow-left me-1"></i>Back to Profile
-                        </button>
-                    </div>
-                    <div class="cover-letter-content bg-white border rounded p-4" style="max-height: 500px; overflow-y: auto;">
-                        <div class="letter-header mb-4">
-                            <p class="text-muted mb-1">From: ${candidateName}</p>
-                            <p class="text-muted mb-0">Date: ${new Date().toLocaleDateString()}</p>
-                        </div>
-                        <div class="letter-body">
-                            <p>Dear Hiring Manager,</p>
-                            <p>I am writing to express my strong interest in the position at your company. With my background in software development and passion for creating innovative solutions, I believe I would be a valuable addition to your team.</p>
-                            <p>Throughout my career, I have demonstrated expertise in full-stack development, working with technologies such as Laravel, React, and cloud platforms. I have successfully delivered multiple projects that improved efficiency and user experience.</p>
-                            <p>I am particularly drawn to your company's mission and culture. The opportunity to contribute to meaningful projects while growing professionally excites me. I am confident that my technical skills and collaborative mindset would enable me to make immediate contributions.</p>
-                            <p>Thank you for considering my application. I look forward to the opportunity to discuss how my experience aligns with your needs.</p>
-                            <p>Sincerely,<br>${candidateName}</p>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-        
-        /**
-         * Restore the main candidate modal content
-         */
-        function restoreCandidateModal() {
-            // Re-open the modal with the same candidate
-            // This is a simple approach - in production, you'd store the candidate index
-            bootstrap.Modal.getInstance(document.getElementById('candidateModal')).hide();
-            showToast('Back to candidate list - click any action icon to reopen profile', 'info');
         }
     </script>
 </body>

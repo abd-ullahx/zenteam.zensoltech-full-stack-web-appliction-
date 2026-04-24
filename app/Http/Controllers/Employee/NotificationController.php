@@ -219,6 +219,40 @@ class NotificationController extends Controller
     }
     
     /**
+     * Get notifications list for API endpoint
+     */
+    public function getNotifications(Request $request)
+    {
+        $user = Auth::user();
+        $limit = $request->get('limit', 50);
+        
+        $hasIsRead = Schema::hasColumn('notifications', 'is_read');
+        
+        $notifications = Notification::where('user_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->take($limit)
+            ->get()
+            ->map(function ($notification) use ($hasIsRead) {
+                $data = json_decode($notification->data, true) ?: [];
+                
+                return [
+                    'id' => $notification->id,
+                    'title' => $notification->title,
+                    'created_at' => $notification->created_at->format('Y-m-d H:i:s'),
+                    'sender_name' => $data['sender_name'] ?? 'System',
+                    'message' => $notification->message,
+                    'type' => $notification->type,
+                    'project_id' => $data['project_id'] ?? null,
+                    'project_name' => $data['project_name'] ?? null,
+                    'is_read' => $hasIsRead ? $notification->is_read : ($notification->read_at !== null),
+                    'read_at' => $notification->read_at ? $notification->read_at->format('Y-m-d H:i:s') : null,
+                ];
+            });
+        
+        return response()->json($notifications);
+    }
+    
+    /**
      * Check if notification requires user action
      */
     private function requiresAction($notification)

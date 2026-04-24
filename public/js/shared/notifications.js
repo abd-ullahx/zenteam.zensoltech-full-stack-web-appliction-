@@ -5,14 +5,13 @@
 
 // Prevent re-declaration if already loaded
 if (typeof window.NotificationManager !== 'undefined') {
-    console.log('NotificationManager already loaded, skipping...');
+    // Already loaded, skip
 } else {
 
 class NotificationManager {
     constructor(options) {
         // Prevent multiple instances on same page
         if (window.notificationManagerInstance) {
-            console.log('NotificationManager instance already exists');
             return window.notificationManagerInstance;
         }
         
@@ -23,14 +22,28 @@ class NotificationManager {
         this.routes = options.routes || {};
         this.apiEndpoints = options.apiEndpoints || {};
         this.webSocketSubscribed = false; // Track subscription status
+        this.initialized = false; // Track init status
+        
+        // Load shown notification IDs from localStorage
+        const storedShownIds = localStorage.getItem('shownNotificationIds');
+        this.shownNotificationIds = storedShownIds ? new Set(JSON.parse(storedShownIds)) : new Set();
         
         window.notificationManagerInstance = this;
         this.init();
     }
     
     init() {
+        // Prevent duplicate initialization
+        if (this.initialized) {
+            return;
+        }
+        this.initialized = true;
+        
         if (this.markAllBtn) {
-            this.markAllBtn.addEventListener('click', () => this.markAllAsRead());
+            // Remove any existing listeners to prevent duplicates
+            this.markAllBtn.removeEventListener('click', this.markAllHandler);
+            this.markAllHandler = () => this.markAllAsRead();
+            this.markAllBtn.addEventListener('click', this.markAllHandler);
         }
         
         this.fetchNotifications();
@@ -59,7 +72,6 @@ class NotificationManager {
     initWebSocket() {
         // Prevent double subscription
         if (this.webSocketSubscribed) {
-            console.log('WebSocket already subscribed, skipping...');
             return;
         }
         
@@ -107,10 +119,9 @@ class NotificationManager {
                 enabledTransports: ['ws', 'wss']
             });
             
-            console.log('Laravel Echo initialized successfully');
             this.subscribeToNotifications();
         } catch (error) {
-            console.error('Failed to initialize Echo:', error);
+            // Silent fail - fallback to polling will handle notifications
         }
     }
     
@@ -119,36 +130,28 @@ class NotificationManager {
      */
     subscribeToNotifications() {
         if (this.webSocketSubscribed) {
-            console.log('Already subscribed to WebSocket notifications');
             return;
         }
         
         const currentUserId = this.getCurrentUserId();
         if (!currentUserId) {
-            console.warn('Cannot subscribe to notifications: User ID not found');
             return;
         }
         
         this.webSocketSubscribed = true;
-        console.log('Subscribing to real-time notifications for user:', currentUserId);
         
         // Subscribe to private user channel
         window.Echo.private(`App.Models.User.${currentUserId}`)
             .notification((notification) => {
-                console.log('Real-time notification received:', notification);
                 this.handleRealTimeNotification(notification);
             })
             .listen('.notification.read', (e) => {
-                console.log('Notification marked as read:', e);
                 this.fetchNotifications();
             })
             .listen('.notification.read-all', (e) => {
-                console.log('All notifications marked as read:', e);
                 this.updateBadge(0);
                 this.render([]);
             });
-        
-        console.log('WebSocket notification subscription active');
     }
     
     /**
@@ -173,12 +176,14 @@ class NotificationManager {
      * Handle real-time notification from WebSocket
      */
     handleRealTimeNotification(notification) {
-        console.log('🔔 Handling real-time notification:', notification);
-        
         // Validate notification data
         if (!notification || !notification.id) {
-            console.warn('⚠️ Invalid notification received:', notification);
             return;
+        }
+        
+        // Simple check: if any modal is open, don't show notifications
+        if (this.isAnyModalOpen()) {
+            return; // User sees messages directly in modal
         }
         
         // Update badge count
@@ -193,20 +198,75 @@ class NotificationManager {
             this.showBrowserNotification(notification);
         }
         
-        // Show toast notification with type-based styling
-        console.log('🍞 Attempting to show toast. uiManager available:', !!window.uiManager);
-        if (window.uiManager && window.uiManager.showToast) {
-            const toastType = this.getToastType(notification.type);
-            window.uiManager.showToast(notification.message || 'New notification received', toastType, {
-                title: notification.title || 'New Notification',
-                duration: 6000
-            });
-            console.log('✅ Toast shown via uiManager');
-        } else {
-            // Fallback: create simple toast if uiManager not available
-            console.log('⚠️ uiManager not available, using fallback toast');
-            this.showFallbackToast(notification);
+        // Show toast notification with type-based styling (only if not already shown)
+        if (!this.shownNotificationIds.has(notification.id)) {
+            this.shownNotificationIds.add(notification.id);
+            // Save to localStorage
+            localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
+            
+            if (window.uiManager && window.uiManager.showToast) {
+                const toastType = this.getToastType(notification.type);
+                window.uiManager.showToast(notification.message || 'New notification received', toastType, {
+                    title: notification.title || 'New Notification',
+                    duration: 6000
+                });
+            } else {
+                // Fallback: create simple toast if uiManager not available
+                this.showFallbackToast(notification);
+            }
         }
+    }
+    
+    /**
+     * Simple check if any modal is open
+     */
+    isAnyModalOpen() {
+        // Check for any open modal (Bootstrap modals have .show class)
+        const openModals = document.querySelectorAll('.modal.show');
+        return openModals.length > 0;
+    }
+    
+    /**
+     * Extract project ID from notification data
+     */
+    getProjectIdFromNotification(notification) {
+        // Check various possible locations for project ID
+        if (notification.data?.project_id) {
+            return notification.data.project_id;
+        }
+        if (notification.project_id) {
+            return notification.project_id;
+        }
+        if (notification.data?.type === 'project' && notification.data?.id) {
+            return notification.data.id;
+        }
+        
+        // Check for project-related notifications with different field names
+        if (notification.type === 'project' && notification.data?.project_id) {
+            return notification.data.project_id;
+        }
+        if (notification.type === 'project_update' && notification.data?.project_id) {
+            return notification.data.project_id;
+        }
+        if (notification.type === 'chat' && notification.data?.project_id) {
+            return notification.data.project_id;
+        }
+        
+        // Try to extract from message/title if it contains project info
+        const projectMatch = (notification.title || notification.message || '')?.match(/project[:\s]+(\d+)/i);
+        if (projectMatch) {
+            return parseInt(projectMatch[1]);
+        }
+        
+        // Check if notification context window has project info
+        if (window.notificationContext && window.notificationContext.type === 'project' && window.notificationContext.id) {
+            return window.notificationContext.id;
+        }
+        
+        // Log for debugging
+        console.log('Could not extract project ID from notification:', notification);
+        
+        return null;
     }
     
     /**
@@ -312,7 +372,7 @@ class NotificationManager {
         if (!this.itemsElement) return;
         
         // Check if empty state exists and remove it
-        const emptyState = this.itemsElement.querySelector('.text-center');
+        const emptyState = this.itemsElement.querySelector('.notification-empty');
         if (emptyState) {
             emptyState.remove();
         }
@@ -380,6 +440,11 @@ class NotificationManager {
     
     async fetchNotifications() {
         try {
+            // Simple check: if any modal is open, don't update notifications
+            if (this.isAnyModalOpen()) {
+                return; // User sees messages directly in modal
+            }
+            
             const dropdown = document.getElementById('notificationDropdown');
             const isOpen = dropdown?.getAttribute('aria-expanded') === 'true';
             
@@ -405,15 +470,23 @@ class NotificationManager {
             // Show toast for new notifications if count increased and we have notifications
             if (newCount > currentCount && data.notifications?.length > 0) {
                 const latestNotif = data.notifications[0]; // Most recent
-                if (window.uiManager && window.uiManager.showToast) {
-                    const toastType = this.getToastType(latestNotif.type);
-                    window.uiManager.showToast(latestNotif.message || 'You have a new notification', toastType, {
-                        title: latestNotif.title || 'New Notification',
-                        duration: 5000
-                    });
-                } else {
-                    // Fallback toast
-                    this.showFallbackToast(latestNotif);
+                
+                // Only show toast if this notification hasn't been shown yet
+                if (!this.shownNotificationIds.has(latestNotif.id)) {
+                    this.shownNotificationIds.add(latestNotif.id);
+                    // Save to localStorage
+                    localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
+                    
+                    if (window.uiManager && window.uiManager.showToast) {
+                        const toastType = this.getToastType(latestNotif.type);
+                        window.uiManager.showToast(latestNotif.message || 'You have a new notification', toastType, {
+                            title: latestNotif.title || 'New Notification',
+                            duration: 5000
+                        });
+                    } else {
+                        // Fallback toast
+                        this.showFallbackToast(latestNotif);
+                    }
                 }
             }
             
@@ -430,12 +503,12 @@ class NotificationManager {
         
         if (notifications.length === 0) {
             this.itemsElement.innerHTML = `
-                <div class="text-center py-4 px-3">
-                    <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
-                        <i class="fas fa-bell-slash" style="font-size: 24px; color: #9ca3af;"></i>
+                <div class="notification-empty">
+                    <div class="empty-icon">
+                        <i class="fas fa-bell-slash"></i>
                     </div>
-                    <h6 style="font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 6px;">No notifications yet</h6>
-                    <p style="font-size: 12px; color: #9ca3af; margin-bottom: 0; line-height: 1.5;">You're all caught up!<br>New notifications will appear here.</p>
+                    <p class="empty-title">No notifications yet</p>
+                    <p class="empty-text">You're all caught up! New notifications will appear here.</p>
                 </div>
             `;
             return;
@@ -504,6 +577,10 @@ class NotificationManager {
             const data = await response.json();
             if (data.success) {
                 this.updateBadge(data.unread_count);
+                // Remove from shown set to allow future toasts if notification becomes unread again
+                this.shownNotificationIds.delete(notificationId);
+                // Update localStorage
+                localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
             } else {
                 throw new Error(data.message || 'Failed to mark as read');
             }
@@ -548,6 +625,11 @@ class NotificationManager {
                     const indicator = item.querySelector('.unread-indicator');
                     if (indicator) indicator.remove();
                 });
+                
+                // Clear all shown notification IDs since all are now read
+                this.shownNotificationIds.clear();
+                // Update localStorage
+                localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
                 
                 if (window.uiManager) {
                     window.uiManager.showToast('All notifications marked as read', 'success');

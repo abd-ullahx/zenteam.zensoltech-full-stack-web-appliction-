@@ -143,6 +143,18 @@ class NotificationController extends Controller
                 'message' => $affected . ' notifications marked as read',
                 'unread_count' => 0,
             ]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            \Log::error('Database error in markAllAsRead: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+                'sql' => $e->getSql(),
+                'bindings' => $e->getBindings(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => 'Database error: ' . $e->getMessage(),
+            ], 500);
         } catch (\Exception $e) {
             \Log::error('Mark all as read failed: ' . $e->getMessage(), [
                 'user_id' => $user->id,

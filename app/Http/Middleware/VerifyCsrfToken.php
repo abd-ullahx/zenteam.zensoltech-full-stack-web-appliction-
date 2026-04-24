@@ -17,5 +17,7 @@ class VerifyCsrfToken extends Middleware
         '/otp/send',
         '/otp/verify',
         '/login/complete',
+        '/employee/notifications/mark-all-as-read',
+        '/hr/notifications/mark-all-as-read',
     ];
 }

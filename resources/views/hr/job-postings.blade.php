@@ -184,7 +184,7 @@
                                         </div>
                                         <div class="modal-footer" style="border: none; padding: 0 24px 24px 24px; gap: 10px;">
                                             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px 20px;">Cancel</button>
-                                            <button type="button" class="btn" style="background: #ef4444; color: white; border-radius: 8px; padding: 10px 20px;" onclick="jobPostingsManager.deleteJob({{ $job->id }})" data-bs-dismiss="modal">Yes, Delete</button>
+                                            <button type="button" class="btn" style="background: #ef4444; color: white; border-radius: 8px; padding: 10px 20px;" onclick="jobPostingsManager.performDeleteJob({{ $job->id }})" data-bs-dismiss="modal">Yes, Delete</button>
                                         </div>
                                     </div>
                                 </div>
@@ -418,6 +418,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/shared/ui-utils.js') }}"></script>
     <script>
         // Search functionality - submit on Enter key
         document.getElementById('jobSearchInput').addEventListener('keypress', function(e) {

@@ -12,8 +12,11 @@ return new class extends Migration
             $table->id('department_id');
             $table->string('department_name', 100);
             $table->text('description')->nullable();
-            $table->string('department_code', 10)->nullable();
+            $table->string('department_code', 10)->nullable()->unique();
             $table->timestamps();
+
+            $table->index('department_name');
+            $table->index('department_code');
         });
     }
 

@@ -117,12 +117,18 @@
                 
                 if (endDate < startDate) {
                     e.preventDefault();
-                    alert('End date must be after or equal to start date.');
+                    showToast('End date must be after or equal to start date.', 'error');
+                    return false;
+                }
+                
+                // Prevent double submission
+                const submitBtn = document.querySelector('button[type="submit"]');
+                if (submitBtn.disabled) {
+                    e.preventDefault();
                     return false;
                 }
                 
                 // Show loading state on submit button
-                const submitBtn = document.querySelector('button[type="submit"]');
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
             });

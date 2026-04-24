@@ -23,6 +23,9 @@ return new class extends Migration
             $table->index('read_at');
             $table->index('is_read');
             $table->index('created_at');
+            $table->index(['user_id', 'is_read']);
+            $table->index(['user_id', 'created_at']);
+            $table->index('type');
         });
     }
 

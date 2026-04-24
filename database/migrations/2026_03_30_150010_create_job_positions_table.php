@@ -24,6 +24,8 @@ return new class extends Migration
             $table->index('status');
             $table->index('department');
             $table->index('employment_type');
+            $table->index('posted_by');
+            $table->index(['status', 'department']);
         });
     }
 
