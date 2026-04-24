@@ -635,9 +635,6 @@ class JobPostingsManager {
     }
 
     async toggleJobStatus(jobId) {
-        if (!confirm('Are you sure you want to change the status of this job posting?')) {
-            return;
-        }
 
         try {
             const response = await fetch(`/hr/job-postings/${jobId}/toggle-status`, {
@@ -664,10 +661,15 @@ class JobPostingsManager {
     }
 
     async deleteJob(jobId) {
-        if (!confirm('Are you sure you want to delete this job posting? This action cannot be undone.')) {
-            return;
+        // Use existing modal directly
+        const modal = document.getElementById(`deleteJobModal${jobId}`);
+        if (modal) {
+            const bsModal = new bootstrap.Modal(modal);
+            bsModal.show();
         }
+    }
 
+    async performDeleteJob(jobId) {
         try {
             const response = await fetch(`/hr/job-postings/${jobId}`, {
                 method: 'DELETE',
@@ -1033,7 +1035,26 @@ class CandidateManager {
         const actionText = newStatus === 'shortlisted' ? 'shortlist' :
                           newStatus === 'rejected' ? 'reject' : 'update';
 
-        if (!confirm(`Are you sure you want to ${actionText} this candidate?`)) return;
+        // Use UI Utils confirmation modal only
+        window.uiUtils.confirm(
+            'Update Candidate Status',
+            `Are you sure you want to ${actionText} this candidate?`,
+            () => {
+                this.performStatusUpdate(currentStatus, newStatus);
+            },
+            {
+                confirmText: actionText.charAt(0).toUpperCase() + actionText.slice(1),
+                confirmClass: newStatus === 'rejected' ? 'btn-danger' : 'btn-success'
+            }
+        );
+    }
+
+    async performStatusUpdate(currentStatus, newStatus) {
+        const candidate = this.applicationsData[this.currentCandidateIndex];
+        if (!candidate) {
+            this.showToast('Candidate data not found', 'error');
+            return;
+        }
 
         // Show loading state - disable action buttons
         const buttons = document.querySelectorAll('.btn-success, .btn-danger, .btn-dark');

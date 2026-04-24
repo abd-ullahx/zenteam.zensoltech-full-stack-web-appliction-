@@ -532,11 +532,11 @@
                     // Reload page to refresh the lists
                     window.location.reload();
                 } else {
-                    alert('Failed to update interview. Please try again.');
+                    showToast('Failed to update interview. Please try again.', 'error');
                 }
             } catch (error) {
                 console.error('Error:', error);
-                alert('Network error. Please try again.');
+                showToast('Network error. Please try again.', 'error');
             }
         }
         

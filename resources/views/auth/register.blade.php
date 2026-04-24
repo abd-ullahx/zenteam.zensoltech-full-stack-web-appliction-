@@ -4,15 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Register — Recruitment & Employee Portal</title>
+  <title>Register — ZenTeams</title>
   <link rel="stylesheet" href="{{ asset('css/main.css') }}">
 </head>
 <body>
 
   <div class="brand-header">
-    <div class="brand-logo">RE</div>
-    <h1 class="brand-title">Recruitment &amp; Employee<br>Portal</h1>
-    <p class="brand-subtitle">Government Management System</p>
+    <div class="brand-logo" style="width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; margin: 0 auto 14px;">
+      <img src="{{ asset('images/zenteams.png') }}" alt="ZenTeams Logo" style="width: 60px; height: 60px;">
+    </div>
+    <h1 class="brand-title">ZenTeams</h1>
+    <p class="powered-by" style="color: #6366f1; font-weight: 600; font-size: 14px; margin-top: 8px;">Powered by ZENSOL</p>
   </div>
 
   <div class="card">

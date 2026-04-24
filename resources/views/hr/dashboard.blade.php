@@ -390,7 +390,6 @@
                             <h5 class="chart-title mb-0">
                                 <i class="fas fa-check-double me-2 text-success"></i>Pending Approvals
                             </h5>
-                            <a href="{{ route('hr.leaves') }}" class="text-primary small text-decoration-none">View All</a>
                         </div>
                         <p class="text-muted small mb-3">Leave requests and manual attendance awaiting your approval</p>
                         

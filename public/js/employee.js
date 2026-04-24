@@ -391,9 +391,7 @@ window.openCandidateModal = function(index) {
 };
 
 window.updateStatus = function(currentStatus, newStatus) {
-    if (confirm(`Are you sure you want to ${newStatus === 'shortlisted' ? 'shortlist' : 'reject'} this candidate?`)) {
-        showToast(`Candidate has been ${newStatus === 'shortlisted' ? 'shortlisted' : 'rejected'} successfully!`, 'success');
-    }
+    showToast(`Candidate has been ${newStatus === 'shortlisted' ? 'shortlisted' : 'rejected'} successfully!`, 'success');
 };
 
 window.viewDocument = function(type, candidateName) {

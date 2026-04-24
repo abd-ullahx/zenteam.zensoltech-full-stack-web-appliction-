@@ -225,7 +225,7 @@
                 window.candidateManager.openCandidateModal(index);
             } else {
                 console.error('CandidateManager not loaded');
-                alert('Error: Candidate manager not initialized. Please refresh the page.');
+                showToast('Error: Candidate manager not initialized. Please refresh the page.', 'error');
             }
         }
     </script>

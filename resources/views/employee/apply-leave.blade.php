@@ -117,7 +117,7 @@
                 
                 if (endDate < startDate) {
                     e.preventDefault();
-                    alert('End date must be after or equal to start date.');
+                    showToast('End date must be after or equal to start date.', 'error');
                     return false;
                 }
                 

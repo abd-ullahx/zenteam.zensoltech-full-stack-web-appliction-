@@ -78,6 +78,14 @@ class UIManager {
             if (progressBar) progressBar.style.width = '0%';
         }, 100);
         
+        // Add manual close button handler
+        const closeButton = toast.querySelector('.btn-close');
+        if (closeButton) {
+            closeButton.addEventListener('click', () => {
+                bsToast.hide();
+            });
+        }
+        
         // Remove from DOM after hiding
         toast.addEventListener('hidden.bs.toast', () => {
             toast.remove();
@@ -241,6 +249,9 @@ class UIManager {
 
 // Create global instance
 window.uiManager = new UIManager();
+
+// Create alias for easier access
+window.uiUtils = window.uiManager;
 
 // Export for module usage if needed
 if (typeof module !== 'undefined' && module.exports) {
