@@ -9,62 +9,70 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    // Show all users
+    // ✅ Show all users
     public function index()
     {
         $users = User::latest()->get();
         return view('admin.user', compact('users'));
     }
 
-    // Store user
+    // ✅ Store user
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|unique:users,email',
+            'phone'    => 'required|string|max:20|unique:users,phone',
             'password' => 'required|min:6',
-            'role' => 'required|string'
+            'role'     => 'required|in:admin,hr,manager,employee,candidate',
+            'status'   => 'required|in:active,inactive,pending_verification',
         ]);
 
         User::create([
-            'name' => $request->name,
-            'email' => $request->email,
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'phone'    => $request->phone,
             'password' => Hash::make($request->password),
-            'role' => $request->role
+            'role'     => $request->role,
+            'status'   => $request->status,
         ]);
 
         return redirect()->route('user.index')
-                         ->with('success', 'User created successfully');
+            ->with('success', 'User created successfully');
     }
 
-    // Show edit form (optional if using modal)
+    // ✅ Edit user (for modal or form)
     public function edit($id)
     {
         $user = User::findOrFail($id);
+        $users = User::latest()->get(); // important if using same view
 
-        // FIX: correct view path
-        return view('admin.user', compact('user'));
+        return view('admin.user', compact('user', 'users'));
     }
 
-    // Update user
+    // ✅ Update user
     public function update(Request $request, $id)
     {
         $user = User::findOrFail($id);
 
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $id,
-            'role' => 'required|string',
-            'password' => 'nullable|min:6' // FIX: optional password
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|unique:users,email,' . $id,
+            'phone'    => 'required|string|max:20|unique:users,phone,' . $id,
+            'role'     => 'required|in:admin,hr,manager,employee,candidate',
+            'status'   => 'required|in:active,inactive,pending_verification',
+            'password' => 'nullable|min:6',
         ]);
 
         $user->update([
-            'name' => $request->name,
-            'email' => $request->email,
-            'role' => $request->role,
+            'name'   => $request->name,
+            'email'  => $request->email,
+            'phone'  => $request->phone,
+            'role'   => $request->role,
+            'status' => $request->status,
         ]);
 
-        // FIX: better password check
+        // ✅ Update password only if entered
         if ($request->filled('password')) {
             $user->update([
                 'password' => Hash::make($request->password)
@@ -72,16 +80,16 @@ class UserController extends Controller
         }
 
         return redirect()->route('user.index')
-                         ->with('success', 'User updated successfully');
+            ->with('success', 'User updated successfully');
     }
 
-    // Delete user
+    // ✅ Delete user
     public function destroy($id)
     {
         $user = User::findOrFail($id);
         $user->delete();
 
         return redirect()->route('user.index')
-                         ->with('success', 'User deleted successfully');
+            ->with('success', 'User deleted successfully');
     }
 }

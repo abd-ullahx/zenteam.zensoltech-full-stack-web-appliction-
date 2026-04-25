@@ -73,13 +73,13 @@
                 </a>
             </li>
 
-            <li>
+            <!-- <li>
                 <a href="/admin/role"
                    class="flex items-center gap-3 px-5 py-3 
                    {{ request()->is('admin/role*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10' }}">
                     <i class="fas fa-user-shield"></i> Role & Permissions
                 </a>
-            </li>
+            </li> -->
 
             <li>
                 <a href="/admin/condidates"
