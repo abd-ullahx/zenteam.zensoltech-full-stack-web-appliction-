@@ -301,80 +301,50 @@
             <div class="row g-3 mb-4">
                 <div class="col-6 col-lg-3">
                     <div class="leave-stats-card">
-                        <div class="leave-stats-value total">4</div>
+                        <div class="leave-stats-value total">{{ $stats['total'] }}</div>
                         <div class="leave-stats-label">Total Requests</div>
                     </div>
                 </div>
                 <div class="col-6 col-lg-3">
                     <div class="leave-stats-card">
-                        <div class="leave-stats-value pending">2</div>
+                        <div class="leave-stats-value pending">{{ $stats['pending'] }}</div>
                         <div class="leave-stats-label">Pending</div>
                     </div>
                 </div>
                 <div class="col-6 col-lg-3">
                     <div class="leave-stats-card">
-                        <div class="leave-stats-value approved">1</div>
+                        <div class="leave-stats-value approved">{{ $stats['approved'] }}</div>
                         <div class="leave-stats-label">Approved</div>
                     </div>
                 </div>
                 <div class="col-6 col-lg-3">
                     <div class="leave-stats-card">
-                        <div class="leave-stats-value rejected">1</div>
+                        <div class="leave-stats-value rejected">{{ $stats['rejected'] }}</div>
                         <div class="leave-stats-label">Rejected</div>
                     </div>
                 </div>
             </div>
 
             <!-- Tabs -->
-            <div class="leave-tabs">
-                <button class="leave-tab-btn active">Pending Requests (2)</button>
-                <button class="leave-tab-btn">Approved</button>
-                <button class="leave-tab-btn">Rejected</button>
-                <button class="leave-tab-btn">Calendar View</button>
+            <div class="leave-tabs" id="leaveTabs">
+                <button class="leave-tab-btn active" data-filter="all">All Requests ({{ $stats['total'] }})</button>
+                <button class="leave-tab-btn" data-filter="pending">Pending ({{ $stats['pending'] }})</button>
+                <button class="leave-tab-btn" data-filter="approved">Approved ({{ $stats['approved'] }})</button>
+                <button class="leave-tab-btn" data-filter="rejected">Rejected ({{ $stats['rejected'] }})</button>
             </div>
 
-            <!-- Leave Requests -->
-            <div class="leave-requests-list">
-                @php
-                    $leaveRequests = [
-                        [
-                            'name' => 'John Smith',
-                            'initials' => 'JS',
-                            'color' => '#8b5cf6',
-                            'empId' => 'EMP010',
-                            'department' => 'Engineering',
-                            'leaveType' => 'Sick Leave',
-                            'from' => '2026-02-25',
-                            'to' => '2026-02-27',
-                            'duration' => '3 days',
-                            'reason' => 'Medical appointment and recovery',
-                            'appliedOn' => '2026-02-20',
-                            'status' => 'pending'
-                        ],
-                        [
-                            'name' => 'Sarah Lee',
-                            'initials' => 'SL',
-                            'color' => '#6366f1',
-                            'empId' => 'EMP011',
-                            'department' => 'Marketing',
-                            'leaveType' => 'Casual Leave',
-                            'from' => '2026-03-01',
-                            'to' => '2026-03-02',
-                            'duration' => '2 days',
-                            'reason' => 'Personal work',
-                            'appliedOn' => '2026-02-21',
-                            'status' => 'pending'
-                        ]
-                    ];
-                @endphp
+            <!-- Flash Messages -->
+            @include('hr.partials.flash-messages')
 
-                @foreach($leaveRequests as $request)
-                <div class="leave-request-card">
+            <!-- Leave Requests -->
+            <div class="leave-requests-list" id="leaveRequestsList">
+                @forelse($leaveRequests as $request)
+                <div class="leave-request-card" data-status="{{ $request['status'] }}">
                     <div class="row">
                         <div class="col-lg-10">
                             <div class="leave-request-header">
                                 <div class="leave-request-employee">
-                                    <div class="leave-avatar" style="background: {{ $request['color'] }};">
+                                    <div class="leave-avatar" style="background: {{ $request['color'] }}">
                                         {{ $request['initials'] }}
                                     </div>
                                     <div class="leave-employee-info">
@@ -385,6 +355,13 @@
                                 <div class="leave-badges d-none d-lg-flex">
                                     <span class="leave-badge id">{{ $request['empId'] }}</span>
                                     <span class="leave-badge dept">{{ $request['department'] }}</span>
+                                    @if($request['status'] === 'approved')
+                                        <span class="badge bg-success">Approved</span>
+                                    @elseif($request['status'] === 'rejected')
+                                        <span class="badge bg-danger">Rejected</span>
+                                    @elseif($request['status'] === 'pending')
+                                        <span class="badge bg-warning">Pending</span>
+                                    @endif
                                 </div>
                             </div>
                             
@@ -413,30 +390,123 @@
                             </div>
                         </div>
                         
-                        <div class="col-lg-2 mt-3 mt-lg-0 d-flex align-items-start justify-content-end">
+                        <div class="col-lg-2 mt-3 mt-lg-0 d-flex flex-column align-items-end">
                             <div class="leave-badges d-flex d-lg-none mb-3">
                                 <span class="leave-badge id">{{ $request['empId'] }}</span>
                                 <span class="leave-badge dept">{{ $request['department'] }}</span>
                             </div>
                             <div class="leave-actions">
-                                <button class="leave-action-btn approve">
-                                    <i class="fas fa-check-circle"></i> Approve
-                                </button>
-                                <button class="leave-action-btn reject">
-                                    <i class="fas fa-times-circle"></i> Reject
-                                </button>
-                                <button class="leave-action-btn details">
-                                    <i class="fas fa-eye"></i> Details
-                                </button>
+                                @if($request['status'] === 'pending')
+                                    <button type="button" class="leave-action-btn approve" data-bs-toggle="modal" data-bs-target="#approveModal{{ $request['id'] }}">
+                                        <i class="fas fa-check-circle"></i> Approve
+                                    </button>
+                                    <button type="button" class="leave-action-btn reject" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $request['id'] }}">
+                                        <i class="fas fa-times-circle"></i> Reject
+                                    </button>
+                                @else
+                                    <span class="badge {{ $request['status'] === 'approved' ? 'bg-success' : 'bg-danger' }} px-3 py-2">
+                                        {{ ucfirst($request['status']) }}
+                                    </span>
+                                @endif
                             </div>
                         </div>
                     </div>
                 </div>
-                @endforeach
+
+                <!-- Approve Modal for each request -->
+                @if($request['status'] === 'pending')
+                <div class="modal fade" id="approveModal{{ $request['id'] }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg rounded-4">
+                            <div class="modal-header border-0">
+                                <h5 class="modal-title fw-semibold text-success">Approve Leave Request</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-4 text-center">
+                                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                                <p class="mb-0">Are you sure you want to approve this leave request from <strong>{{ $request['name'] }}</strong>?</p>
+                                <p class="text-secondary small mt-2">{{ $request['leaveType'] }}: {{ $request['from'] }} to {{ $request['to'] }}</p>
+                            </div>
+                            <div class="modal-footer border-0 pt-0">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                <form action="{{ route('hr.leaves.approve', $request['id']) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-check-circle me-2"></i>Confirm Approval
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
+                <!-- Reject Modal for each request -->
+                @if($request['status'] === 'pending')
+                <div class="modal fade" id="rejectModal{{ $request['id'] }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg rounded-4">
+                            <div class="modal-header border-0">
+                                <h5 class="modal-title fw-semibold text-danger">Reject Leave Request</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-4 text-center">
+                                <i class="fas fa-times-circle fa-3x text-danger mb-3"></i>
+                                <p class="mb-0">Are you sure you want to reject this leave request from <strong>{{ $request['name'] }}</strong>?</p>
+                                <p class="text-secondary small mt-2">{{ $request['leaveType'] }}: {{ $request['from'] }} to {{ $request['to'] }}</p>
+                            </div>
+                            <div class="modal-footer border-0 pt-0">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                <form action="{{ route('hr.leaves.reject', $request['id']) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="fas fa-times-circle me-2"></i>Confirm Rejection
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+                @empty
+                <div class="text-center py-5">
+                    <i class="fas fa-calendar-check fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Leave Requests</h5>
+                    <p class="text-secondary mb-0">There are no leave requests to display.</p>
+                </div>
+                @endforelse
             </div>
         </div>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Tab filtering functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabButtons = document.querySelectorAll('.leave-tab-btn');
+            const leaveCards = document.querySelectorAll('.leave-request-card');
+            
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remove active class from all tabs
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    // Add active class to clicked tab
+                    this.classList.add('active');
+                    
+                    const filter = this.getAttribute('data-filter');
+                    
+                    // Show/hide leave cards based on filter
+                    leaveCards.forEach(card => {
+                        const status = card.getAttribute('data-status');
+                        if (filter === 'all' || status === filter) {
+                            card.style.display = 'block';
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    });
+                });
+            });
+        });
+    </script>
 </body>
 </html>

@@ -93,6 +93,162 @@
                 font-size: 11px !important;
             }
         }
+
+        /* ============================================
+           MODERN FILTER CONTROLS LAYOUT
+           ============================================ */
+        .attendance-controls {
+            display: flex;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .month-selector-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .selector-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+            margin: 0;
+        }
+
+        .month-input {
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #1e293b;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 160px;
+        }
+
+        .month-input:hover {
+            border-color: #cbd5e1;
+        }
+
+        .month-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-filter i {
+            font-size: 12px;
+        }
+
+        .btn-clear {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #f1f5f9;
+            color: #64748b;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-clear:hover {
+            background: #e2e8f0;
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+
+        .btn-clear i {
+            font-size: 12px;
+        }
+
+        /* Tablet Responsive */
+        @media (max-width: 768px) {
+            .attendance-controls {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .month-selector-wrapper {
+                width: 100%;
+            }
+
+            .month-input {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .filter-actions {
+                width: 100%;
+            }
+
+            .btn-filter,
+            .btn-clear {
+                flex: 1;
+                justify-content: center;
+            }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 480px) {
+            .page-header {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+
+            .btn-filter,
+            .btn-clear {
+                padding: 12px 16px;
+                font-size: 15px;
+            }
+        }
     </style>
 </head>
 <body class="bg-dashboard">
@@ -104,21 +260,36 @@
             <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div>
                     <h1 class="page-title mb-1">My Manual Attendance</h1>
-                    <p class="page-subtitle">View and manage your manual attendance requests</p>
+                    @php
+                        $isAllMonths = empty($month);
+                        $filterLabel = $isAllMonths ? 'All Months' : \Carbon\Carbon::parse($month)->format('F Y');
+                        $isCurrentMonth = !$isAllMonths && \Carbon\Carbon::parse($month)->format('Y-m') === now()->format('Y-m');
+                    @endphp
+                    <p class="page-subtitle">
+                        <i class="far fa-calendar-alt me-1"></i>
+                        Showing: <strong>{{ $filterLabel }}</strong>
+                        @if($isCurrentMonth)
+                            <span class="badge bg-primary ms-1">Current Month</span>
+                        @endif
+                    </p>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <form action="{{ route('employee.manual-attendance') }}" method="GET" class="d-flex align-items-center gap-2">
-                        <label class="text-muted mb-0"><i class="far fa-calendar-alt me-1"></i>Filter:</label>
-                        <select name="month" class="form-select-modern" onchange="this.form.submit()">
-                            @foreach($availableMonths as $value => $label)
-                                <option value="{{ $value }}" {{ $month == $value ? 'selected' : '' }}>{{ $label }}</option>
-                            @endforeach
-                        </select>
+                <div class="attendance-controls">
+                    <form id="filterForm" action="{{ route('employee.manual-attendance') }}" method="GET" class="filter-group">
+                        <div class="month-selector-wrapper">
+                            <label class="selector-label">Select Month</label>
+                            <input type="month" name="month" id="monthInput" class="month-input" value="{{ $month ?? now()->format('Y-m') }}">
+                        </div>
+                        <div class="filter-actions">
+                            <button type="submit" class="btn-filter">
+                                <i class="fas fa-filter"></i>
+                                <span>Filter</span>
+                            </button>
+                            <button type="button" class="btn-clear" onclick="resetFilter()">
+                                <i class="fas fa-times"></i>
+                                <span>Clear</span>
+                            </button>
+                        </div>
                     </form>
-                    <a href="{{ route('employee.apply-manual-attendance') }}" class="btn btn-primary d-flex align-items-center gap-2">
-                        <i class="fas fa-plus"></i>
-                        <span class="d-none d-sm-inline">Apply New</span>
-                    </a>
                 </div>
             </div>
 
@@ -302,6 +473,45 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Set notification context - marks attendance notifications as read automatically when viewing attendance page
+        if (typeof window.notificationContext !== 'undefined') {
+            window.notificationContext = { type: 'attendance', id: null, active: true };
+        }
+        
+        /**
+         * Reset filter to show current month
+         */
+        function resetFilter() {
+            // Show loading state
+            const clearBtn = document.querySelector('.clear-btn');
+            const originalText = clearBtn.innerHTML;
+            clearBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Loading...';
+            clearBtn.disabled = true;
+            
+            // Get current month
+            const now = new Date();
+            const currentMonth = now.toISOString().slice(0, 7); // YYYY-MM format
+            
+            // Update URL with current month
+            const url = new URL(window.location.href);
+            url.searchParams.set('month', currentMonth);
+            
+            // Navigate to URL with current month
+            window.location.href = url.toString();
+        }
+        
+        /**
+         * Validate month input before form submission
+         */
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            const monthInput = document.getElementById('monthInput');
+            const filterBtn = document.querySelector('.filter-btn');
+            
+            // Show loading state
+            filterBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Filtering...';
+            filterBtn.disabled = true;
+        });
+        
         // Handle delete button clicks
         document.querySelectorAll('.action-btn.delete').forEach(btn => {
             btn.addEventListener('click', function() {

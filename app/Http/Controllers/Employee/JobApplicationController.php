@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\CandidateProfile;
+use App\Models\EmployeeProfile;
 use App\Models\Interview;
 use App\Models\JobApplication;
 use App\Models\JobPosition;
@@ -287,7 +288,7 @@ class JobApplicationController extends Controller
                 'id' => 4,
                 'title' => 'Offer Issuance',
                 'description' => $this->getOfferDescription($status),
-                'date' => in_array($status, ['selected', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired']) ? now()->format('M d, Y') : null,
+                'date' => in_array($status, ['selected', 'interview_completed', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired']) ? now()->format('M d, Y') : null,
                 'status' => $this->getOfferStatus($status),
                 'icon' => 'fa-file-signature'
             ],
@@ -298,14 +299,14 @@ class JobApplicationController extends Controller
 
     private function isReviewed($status)
     {
-        return in_array($status, ['under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired', 'rejected']);
+        return in_array($status, ['under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_completed', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired', 'rejected']);
     }
 
     private function getReviewDescription($status)
     {
         return match($status) {
             'pending' => 'Application pending review',
-            'under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired' => 'Application reviewed by HR',
+            'under_review', 'reviewed', 'shortlisted', 'interview_scheduled', 'interview_completed', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired' => 'Application reviewed by HR',
             'rejected' => 'Application rejected by HR',
             default => 'Application pending review'
         };
@@ -324,7 +325,7 @@ class JobApplicationController extends Controller
         if ($status === 'interview_scheduled' && $interview) {
             return 'Interview scheduled for ' . $interview->scheduled_at?->format('M d, Y');
         }
-        if (in_array($status, ['selected', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired'])) {
+        if (in_array($status, ['selected', 'interview_completed', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired'])) {
             return 'Interview completed - Candidate selected';
         }
         if ($status === 'interview_failed') {
@@ -335,7 +336,7 @@ class JobApplicationController extends Controller
 
     private function getInterviewStatus($status, $interview)
     {
-        if (in_array($status, ['selected', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired'])) {
+        if (in_array($status, ['selected', 'interview_completed', 'interview_passed', 'interview_failed', 'offer_sent', 'offer_accepted', 'hired'])) {
             return 'completed';
         }
         if ($status === 'shortlisted') {
@@ -353,7 +354,7 @@ class JobApplicationController extends Controller
             'offer_sent' => 'Offer letter sent - Pending candidate response',
             'offer_accepted' => 'Offer accepted by candidate',
             'hired' => 'Candidate hired successfully',
-            'selected', 'interview_passed' => 'Interview passed - Offer pending',
+            'selected', 'interview_completed', 'interview_passed' => 'Interview passed - Offer pending',
             'interview_failed' => 'Not selected for offer',
             'rejected' => 'Application rejected',
             default => 'Pending interview completion'
@@ -364,7 +365,7 @@ class JobApplicationController extends Controller
     {
         return match($status) {
             'offer_sent', 'offer_accepted', 'hired' => 'completed',
-            'selected', 'interview_passed' => 'in_progress',
+            'selected', 'interview_completed', 'interview_passed' => 'in_progress',
             'interview_failed', 'rejected' => 'rejected',
             default => 'pending'
         };
@@ -377,10 +378,11 @@ class JobApplicationController extends Controller
     {
         $user = Auth::user();
         
-        // Find the application
+        // Find the offer through job application
         $application = JobApplication::where('id', $applicationId)
             ->where('candidate_id', $user->id)
             ->where('status', 'offer_sent')
+            ->with('jobPosition')
             ->first();
         
         if (!$application) {
@@ -388,40 +390,49 @@ class JobApplicationController extends Controller
                 ->with('error', 'Offer not found or already processed.');
         }
 
-        // Check if offer has expired (5 days validity)
-        if ($application->offer_sent_at) {
-            $expiryDate = $application->offer_sent_at->addDays(5);
-            if (now()->greaterThan($expiryDate)) {
-                // Auto-reject the candidate
-                $application->update(['status' => 'rejected']);
-                
-                // Send notification to candidate
-                \App\Models\Notification::createNotification(
-                    $user->id,
-                    'Offer Expired',
-                    'Your job offer has expired as you did not respond within 5 days. Your application has been rejected.',
-                    'offer',
-                    ['job_application_id' => $application->id]
-                );
-                
-                return redirect()->route('employee.view-tracking')
-                    ->with('error', 'This offer has expired. You had 5 days to respond. Your application has been rejected.');
-            }
+        // Get the offer
+        $offer = \App\Models\Offer::where('job_application_id', $application->id)
+            ->where('status', 'sent')
+            ->first();
+        
+        if (!$offer) {
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'Offer not found or already processed.');
+        }
+
+        // Check if offer has expired
+        if ($offer->is_expired) {
+            $offer->update(['status' => 'expired']);
+            $application->update(['status' => 'rejected']);
+            
+            \App\Models\Notification::createNotification(
+                $user->id,
+                'Offer Expired',
+                'Your job offer has expired. Your application has been rejected.',
+                'offer',
+                ['job_application_id' => $application->id]
+            );
+            
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'This offer has expired. Your application has been rejected.');
         }
         
         try {
             DB::beginTransaction();
             
-            // 1. Update application status
-            $application->update([
-                'status' => 'offer_accepted',
-                'offer_accepted_at' => now()
+            // 1. Update offer status
+            $offer->update([
+                'status' => 'accepted',
+                'accepted_at' => now()
             ]);
             
-            // 2. Update user role from candidate to employee
+            // 2. Update application status
+            $application->update(['status' => 'offer_accepted']);
+            
+            // 3. Update user role from candidate to employee
             $user->update(['role' => 'employee']);
             
-            // 3. Create employee profile from candidate profile
+            // 4. Create employee profile from candidate profile
             $candidateProfile = CandidateProfile::where('user_id', $user->id)->first();
             
             if ($candidateProfile) {
@@ -429,29 +440,151 @@ class JobApplicationController extends Controller
                     'user_id' => $user->id,
                     'gender' => $candidateProfile->gender,
                     'department' => $application->jobPosition->department ?? 'General',
-                    'designation' => $application->jobPosition->title,
-                    'joining_date' => now(),
-                    'employment_type' => $application->jobPosition->job_type ?? 'full_time',
-                    'status' => 'active',
-                    'address' => $candidateProfile->permanent_address,
-                    'emergency_contact' => $candidateProfile->emergency_contact_phone,
-                    'phone' => $user->phone,
+                    'position' => $application->jobPosition->title,
+                    'hire_date' => now(),
+                    'address' => $candidateProfile->permanent_address ?? $candidateProfile->current_address,
+                    'emergency_contact_name' => $candidateProfile->emergency_contact_name,
+                    'emergency_contact_phone' => $candidateProfile->emergency_contact_phone,
+                    'date_of_birth' => $candidateProfile->date_of_birth,
+                    'cnic' => $candidateProfile->cnic,
+                    'nationality' => $candidateProfile->nationality,
                 ]);
             }
             
             DB::commit();
             
+            // 5. Notify HR about offer acceptance
+            $hrUsers = User::where('role', 'hr')->get();
+            foreach ($hrUsers as $hr) {
+                \App\Models\Notification::createNotification(
+                    $hr->id,
+                    'Offer Accepted',
+                    "{$user->name} has accepted the offer for {$application->jobPosition->title}. The candidate has been converted to an employee.",
+                    'offer',
+                    [
+                        'job_application_id' => $application->id,
+                        'offer_id' => $offer->id,
+                        'candidate_id' => $user->id,
+                        'candidate_name' => $user->name,
+                        'position' => $application->jobPosition->title,
+                        'action' => 'accepted'
+                    ]
+                );
+            }
+            
             // Store flag in session to trigger PDF download on next page
             session(['download_offer_letter' => true]);
             
-            return redirect()->route('employee.offer-letter')
+            return redirect()->route('employee.dashboard')
                 ->with('success', 'Offer accepted successfully! You are now an employee. Your offer letter is being downloaded.');
                 
         } catch (\Exception $e) {
             DB::rollBack();
+            \Log::error('Offer acceptance failed: ' . $e->getMessage());
             
             return redirect()->route('employee.view-tracking')
                 ->with('error', 'Failed to accept offer. Please try again.');
+        }
+    }
+
+    /**
+     * Reject offer letter - candidate remains candidate
+     */
+    public function rejectOffer(Request $request, $applicationId)
+    {
+        $user = Auth::user();
+        
+        // Find the application
+        $application = JobApplication::where('id', $applicationId)
+            ->where('candidate_id', $user->id)
+            ->where('status', 'offer_sent')
+            ->with('jobPosition')
+            ->first();
+        
+        if (!$application) {
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'Offer not found or already processed.');
+        }
+
+        // Get the offer
+        $offer = \App\Models\Offer::where('job_application_id', $application->id)
+            ->where('status', 'sent')
+            ->first();
+        
+        if (!$offer) {
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'Offer not found or already processed.');
+        }
+
+        // Check if offer has expired
+        if ($offer->is_expired) {
+            $offer->update(['status' => 'expired']);
+            $application->update(['status' => 'rejected']);
+            
+            \App\Models\Notification::createNotification(
+                $user->id,
+                'Offer Expired',
+                'Your job offer has expired. Your application has been rejected.',
+                'offer',
+                ['job_application_id' => $application->id]
+            );
+            
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'This offer has expired. Your application has been rejected.');
+        }
+        
+        $validated = $request->validate([
+            'rejection_reason' => 'nullable|string|max:1000',
+        ]);
+        
+        try {
+            DB::beginTransaction();
+            
+            // Update offer status with rejection reason
+            $offer->update([
+                'status' => 'rejected',
+                'rejected_at' => now(),
+                'rejection_reason' => $validated['rejection_reason'] ?? null,
+            ]);
+            
+            // Update application status
+            $application->update(['status' => 'rejected']);
+            
+            DB::commit();
+            
+            // Notify HR about offer rejection
+            $hrUsers = User::where('role', 'hr')->get();
+            foreach ($hrUsers as $hr) {
+                $reasonText = !empty($validated['rejection_reason']) 
+                    ? " Reason: {$validated['rejection_reason']}" 
+                    : '';
+                    
+                \App\Models\Notification::createNotification(
+                    $hr->id,
+                    'Offer Rejected',
+                    "{$user->name} has declined the offer for {$application->jobPosition->title}.{$reasonText}",
+                    'offer',
+                    [
+                        'job_application_id' => $application->id,
+                        'offer_id' => $offer->id,
+                        'candidate_id' => $user->id,
+                        'candidate_name' => $user->name,
+                        'position' => $application->jobPosition->title,
+                        'action' => 'rejected',
+                        'reason' => $validated['rejection_reason'] ?? null
+                    ]
+                );
+            }
+            
+            return redirect()->route('employee.view-tracking')
+                ->with('info', 'You have declined the job offer. You remain a candidate and can apply for other positions.');
+                
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('Offer rejection failed: ' . $e->getMessage());
+            
+            return redirect()->route('employee.view-tracking')
+                ->with('error', 'Failed to process offer rejection. Please try again.');
         }
     }
 
@@ -465,7 +598,7 @@ class JobApplicationController extends Controller
         // Check if user has an offer sent by HR
         $application = JobApplication::where('candidate_id', $user->id)
             ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
-            ->with(['jobPosition'])
+            ->with(['jobPosition', 'offer'])
             ->orderBy('applied_at', 'desc')
             ->first();
 
@@ -524,7 +657,7 @@ class JobApplicationController extends Controller
         // Check if user has an offer sent by HR
         $application = JobApplication::where('candidate_id', $user->id)
             ->whereIn('status', ['offer_sent', 'offer_accepted', 'hired'])
-            ->with(['jobPosition'])
+            ->with(['jobPosition', 'offer'])
             ->orderBy('applied_at', 'desc')
             ->first();
 

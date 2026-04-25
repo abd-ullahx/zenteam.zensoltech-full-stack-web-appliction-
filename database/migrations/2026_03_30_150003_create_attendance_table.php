@@ -27,6 +27,9 @@ return new class extends Migration
             $table->index('date');
             $table->index('attendance_type');
             $table->index(['user_id', 'date']);
+            $table->index(['date', 'attendance_type']);
+            $table->index(['user_id', 'month']);
+            $table->index('verified_by');
         });
     }
 

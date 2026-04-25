@@ -24,6 +24,7 @@ class Offer extends Model
         'sent_at',
         'accepted_at',
         'rejected_at',
+        'rejection_reason',
     ];
 
     protected $casts = [

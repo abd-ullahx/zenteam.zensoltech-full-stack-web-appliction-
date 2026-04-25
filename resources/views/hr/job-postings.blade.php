@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/hr-dashboard.css') }}">
 </head>
-<body class="bg-dashboard">
+<body class="bg-dashboard" id="jobPostingsPage">
     @include('hr.header')
 
     <main class="main-content p-3 p-lg-4">
@@ -25,7 +25,7 @@
                     <p class="text-secondary mb-0">Manage open positions and recruitment</p>
                 </div>
                 <div>
-                    <button class="top-action-btn">
+                    <button class="btn-primary-job" data-bs-toggle="modal" data-bs-target="#createJobModal">
                         <i class="fas fa-plus"></i> Create Job
                     </button>
                 </div>
@@ -34,263 +34,415 @@
             <!-- Stats Cards -->
             <div class="row g-3 mb-4">
                 <div class="col-6 col-md-3">
-                    <div class="job-stats-card">
-                        <div class="job-stats-value total">5</div>
-                        <div class="job-stats-label">Total Jobs</div>
+                    <div class="stat-card-job">
+                        <div class="stat-number text-dark">{{ $stats['total'] ?? 0 }}</div>
+                        <div class="stat-label-small">Total Jobs</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="job-stats-card">
-                        <div class="job-stats-value open">3</div>
-                        <div class="job-stats-label">Open</div>
+                    <div class="stat-card-job">
+                        <div class="stat-number text-success">{{ $stats['open'] ?? 0 }}</div>
+                        <div class="stat-label-small">Open</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="job-stats-card">
-                        <div class="job-stats-value closed">1</div>
-                        <div class="job-stats-label">Closed</div>
+                    <div class="stat-card-job">
+                        <div class="stat-number text-danger">{{ $stats['closed'] ?? 0 }}</div>
+                        <div class="stat-label-small">Closed</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="job-stats-card">
-                        <div class="job-stats-value draft">1</div>
-                        <div class="job-stats-label">Drafts</div>
+                    <div class="stat-card-job">
+                        <div class="stat-number text-warning">{{ $stats['on_hold'] ?? 0 }}</div>
+                        <div class="stat-label-small">On Hold</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Tabs -->
-            <div class="mb-4">
-                <div class="job-tabs">
-                    <button class="job-tab-btn active">All Jobs</button>
-                    <button class="job-tab-btn">Open</button>
-                    <button class="job-tab-btn">Closed</button>
-                    <button class="job-tab-btn">Drafts</button>
-                </div>
-            </div>
-
-            <!-- Job Cards -->
-            <div class="jobs-list">
-                <!-- Job 1: Senior Software Engineer - Open -->
-                <div class="job-card">
-                    <div class="row align-items-center">
-                        <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-title">Senior Software Engineer</div>
-                            <div class="job-department">Engineering Department</div>
-                            <span class="status-badge open">open</span>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Location</div>
-                            <div class="job-detail-value">New York, NY</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Salary Range</div>
-                            <div class="job-detail-value">$120k - $160k</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Posted</div>
-                            <div class="job-detail-value">Feb 15, 2026</div>
-                        </div>
-                        <div class="col-lg-1 col-md-6 mb-3 mb-lg-0">
-                            <div class="applicants-count">
-                                <i class="fas fa-users"></i>
-                                <span>12</span>
-                            </div>
-                        </div>
-                        <div class="col-lg-2 col-md-12">
-                            <div class="action-buttons">
-                                <button class="btn-action">
-                                    <i class="far fa-eye"></i> View
-                                </button>
-                                <button class="btn-action primary">
-                                    <i class="fas fa-pen"></i> Edit
-                                </button>
-                                <button class="btn-action danger">
-                                    <i class="fas fa-times"></i> Close
-                                </button>
-                            </div>
-                        </div>
+            <!-- Job Postings Table Container -->
+            <div class="job-postings-container">
+                <!-- Search and Filter Bar -->
+                <div class="job-search-bar">
+                    <div class="job-search-input-wrapper">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="jobSearchInput" class="job-search-input" placeholder="Search by title, location..." value="{{ $filters['search'] ?? '' }}">
                     </div>
+                    <select id="statusFilter" class="job-filter-select">
+                        <option value="all" {{ ($filters['status'] ?? 'all') === 'all' ? 'selected' : '' }}>All Status</option>
+                        @foreach($statuses as $key => $label)
+                            <option value="{{ $key }}" {{ ($filters['status'] ?? '') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <select id="departmentFilter" class="job-filter-select">
+                        <option value="all" {{ ($filters['department'] ?? 'all') === 'all' ? 'selected' : '' }}>All Departments</option>
+                        @foreach($departments as $dept)
+                            <option value="{{ $dept }}" {{ ($filters['department'] ?? '') === $dept ? 'selected' : '' }}>{{ $dept }}</option>
+                        @endforeach
+                    </select>
+                    <select id="employmentTypeFilter" class="job-filter-select">
+                        <option value="all" {{ ($filters['employment_type'] ?? 'all') === 'all' ? 'selected' : '' }}>All Types</option>
+                        @foreach($employmentTypes as $key => $label)
+                            <option value="{{ $key }}" {{ ($filters['employment_type'] ?? '') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="btn-primary-job" onclick="applyFilters()" style="padding: 10px 20px; border-radius: 8px; border: none; font-size: 14px;">
+                        <i class="fas fa-search me-2"></i>Search
+                    </button>
                 </div>
 
-                <!-- Job 2: Product Manager - Open -->
-                <div class="job-card">
-                    <div class="row align-items-center">
-                        <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-title">Product Manager</div>
-                            <div class="job-department">Product Department</div>
-                            <span class="status-badge open">open</span>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Location</div>
-                            <div class="job-detail-value">San Francisco, CA</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Salary Range</div>
-                            <div class="job-detail-value">$130k - $170k</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Posted</div>
-                            <div class="job-detail-value">Feb 18, 2026</div>
-                        </div>
-                        <div class="col-lg-1 col-md-6 mb-3 mb-lg-0">
-                            <div class="applicants-count">
-                                <i class="fas fa-users"></i>
-                                <span>8</span>
-                            </div>
-                        </div>
-                        <div class="col-lg-2 col-md-12">
-                            <div class="action-buttons">
-                                <button class="btn-action">
-                                    <i class="far fa-eye"></i> View
-                                </button>
-                                <button class="btn-action primary">
-                                    <i class="fas fa-pen"></i> Edit
-                                </button>
-                                <button class="btn-action danger">
-                                    <i class="fas fa-times"></i> Close
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <!-- Job Postings Table -->
+                <table class="job-postings-table">
+                    <thead>
+                        <tr>
+                            <th>Job Title</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Applications</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($jobPostings as $job)
+                            <tr>
+                                <td>
+                                    <div class="job-title-cell">
+                                        <span class="job-title-main">{{ $job->title }}</span>
+                                        <div class="job-title-meta">
+                                            <span><i class="fas fa-building"></i> {{ $job->department }}</span>
+                                            <span><i class="fas fa-map-marker-alt"></i> {{ $job->location }}</span>
+                                            @if($job->salary_range)
+                                                <span><i class="fas fa-dollar-sign"></i> {{ $job->salary_range }}</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="employment-badge employment-{{ $job->employment_type }}">
+                                        {{ $employmentTypes[$job->employment_type] ?? ucfirst(str_replace('_', ' ', $job->employment_type)) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="status-badge-job status-{{ $job->status }}">
+                                        {{ $statuses[$job->status] ?? ucfirst($job->status) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="applications-count">
+                                        <span class="applications-total">{{ $job->applications_count }}</span>
+                                        @if($job->pending_applications_count > 0)
+                                            <span class="applications-pending">({{ $job->pending_applications_count }} pending)</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="job-actions">
+                                        <button class="btn-job-action edit" data-bs-toggle="tooltip" title="Edit Job" onclick="jobPostingsManager.editJob({{ $job->id }})">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+                                        <button class="btn-job-action toggle" data-bs-toggle="modal" data-bs-target="#toggleStatusModal{{ $job->id }}">
+                                            <i class="fas fa-power-off"></i>
+                                        </button>
+                                        <button class="btn-job-action" data-bs-toggle="tooltip" title="Duplicate Job" onclick="jobPostingsManager.duplicateJob({{ $job->id }})">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                        <button class="btn-job-action delete" data-bs-toggle="modal" data-bs-target="#deleteJobModal{{ $job->id }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
 
-                <!-- Job 3: UX Designer - Open -->
-                <div class="job-card">
-                    <div class="row align-items-center">
-                        <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-title">UX Designer</div>
-                            <div class="job-department">Design Department</div>
-                            <span class="status-badge open">open</span>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Location</div>
-                            <div class="job-detail-value">Remote</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Salary Range</div>
-                            <div class="job-detail-value">$90k - $130k</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Posted</div>
-                            <div class="job-detail-value">Feb 20, 2026</div>
-                        </div>
-                        <div class="col-lg-1 col-md-6 mb-3 mb-lg-0">
-                            <div class="applicants-count">
-                                <i class="fas fa-users"></i>
-                                <span>15</span>
+                            <!-- Toggle Status Confirmation Modal -->
+                            <div class="modal fade" id="toggleStatusModal{{ $job->id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+                                    <div class="modal-content" style="border: none; border-radius: 16px;">
+                                        <div class="modal-header" style="border: none; padding: 24px 24px 0 24px;">
+                                            <h5 class="modal-title fw-bold">Change Job Status?</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body" style="padding: 20px 24px;">
+                                            <p class="text-muted mb-0">Are you sure you want to change the status of <strong>{{ $job->title }}</strong>? Current status: <span class="status-badge-job status-{{ $job->status }}">{{ $statuses[$job->status] ?? ucfirst($job->status) }}</span></p>
+                                        </div>
+                                        <div class="modal-footer" style="border: none; padding: 0 24px 24px 24px; gap: 10px;">
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px 20px;">Cancel</button>
+                                            <button type="button" class="btn" style="background: #3b82f6; color: white; border-radius: 8px; padding: 10px 20px;" onclick="jobPostingsManager.toggleJobStatus({{ $job->id }})" data-bs-dismiss="modal">Yes, Change Status</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col-lg-2 col-md-12">
-                            <div class="action-buttons">
-                                <button class="btn-action">
-                                    <i class="far fa-eye"></i> View
-                                </button>
-                                <button class="btn-action primary">
-                                    <i class="fas fa-pen"></i> Edit
-                                </button>
-                                <button class="btn-action danger">
-                                    <i class="fas fa-times"></i> Close
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- Job 4: DevOps Engineer - Closed -->
-                <div class="job-card">
-                    <div class="row align-items-center">
-                        <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-title">DevOps Engineer</div>
-                            <div class="job-department">Engineering Department</div>
-                            <span class="status-badge closed">closed</span>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Location</div>
-                            <div class="job-detail-value">Austin, TX</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Salary Range</div>
-                            <div class="job-detail-value">$110k - $150k</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Posted</div>
-                            <div class="job-detail-value">Jan 10, 2026</div>
-                        </div>
-                        <div class="col-lg-1 col-md-6 mb-3 mb-lg-0">
-                            <div class="applicants-count">
-                                <i class="fas fa-users"></i>
-                                <span>24</span>
+                            <!-- Delete Job Confirmation Modal -->
+                            <div class="modal fade" id="deleteJobModal{{ $job->id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+                                    <div class="modal-content" style="border: none; border-radius: 16px;">
+                                        <div class="modal-header" style="border: none; padding: 24px 24px 0 24px;">
+                                            <h5 class="modal-title fw-bold text-danger">Delete Job?</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body" style="padding: 20px 24px;">
+                                            <p class="text-muted mb-0">Are you sure you want to delete <strong>{{ $job->title }}</strong>? This action cannot be undone.</p>
+                                        </div>
+                                        <div class="modal-footer" style="border: none; padding: 0 24px 24px 24px; gap: 10px;">
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px 20px;">Cancel</button>
+                                            <button type="button" class="btn" style="background: #ef4444; color: white; border-radius: 8px; padding: 10px 20px;" onclick="jobPostingsManager.performDeleteJob({{ $job->id }})" data-bs-dismiss="modal">Yes, Delete</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="col-lg-2 col-md-12">
-                            <div class="action-buttons">
-                                <button class="btn-action">
-                                    <i class="far fa-eye"></i> View
-                                </button>
-                                <button class="btn-action primary">
-                                    <i class="fas fa-redo"></i> Reopen
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6">
+                                    <div class="job-empty-state">
+                                        <i class="fas fa-briefcase"></i>
+                                        <h5>No job postings found</h5>
+                                        <p>Create your first job posting to start recruiting.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
 
-                <!-- Job 5: Marketing Specialist - Draft -->
-                <div class="job-card">
-                    <div class="row align-items-center">
-                        <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-title">Marketing Specialist</div>
-                            <div class="job-department">Marketing Department</div>
-                            <span class="status-badge draft">draft</span>
+                <!-- Pagination -->
+                @if($jobPostings->hasPages())
+                    <div class="job-pagination">
+                        <div class="pagination-info">
+                            Showing {{ $jobPostings->firstItem() }} - {{ $jobPostings->lastItem() }} of {{ $jobPostings->total() }} jobs
                         </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Location</div>
-                            <div class="job-detail-value">Chicago, IL</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Salary Range</div>
-                            <div class="job-detail-value">$70k - $95k</div>
-                        </div>
-                        <div class="col-lg-2 col-md-6 mb-3 mb-lg-0">
-                            <div class="job-detail-label">Created</div>
-                            <div class="job-detail-value">Feb 22, 2026</div>
-                        </div>
-                        <div class="col-lg-1 col-md-6 mb-3 mb-lg-0">
-                            <div class="applicants-count">
-                                <i class="fas fa-users"></i>
-                                <span>0</span>
-                            </div>
-                        </div>
-                        <div class="col-lg-2 col-md-12">
-                            <div class="action-buttons">
-                                <button class="btn-action">
-                                    <i class="far fa-eye"></i> View
-                                </button>
-                                <button class="btn-action primary">
-                                    <i class="fas fa-pen"></i> Edit
-                                </button>
-                                <button class="btn-action publish">
-                                    <i class="fas fa-paper-plane"></i> Publish
-                                </button>
-                            </div>
+                        <div class="pagination-links">
+                            {{ $jobPostings->links() }}
                         </div>
                     </div>
-                </div>
+                @endif
             </div>
         </div>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Create Job Modal -->
+    <div class="modal fade modal-job" id="createJobModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle text-primary me-2"></i>Create New Job Posting</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="createJobForm">
+                    <div class="modal-body">
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Job Title <span class="required">*</span></label>
+                                <input type="text" name="title" class="form-input-job" placeholder="e.g., Senior Software Engineer" required maxlength="255">
+                                <div class="form-error" data-field="title"></div>
+                                <div class="char-counter"><span id="titleCount">0</span>/255</div>
+                            </div>
+                            <div class="form-group-job">
+                                <label class="form-label-job">Department <span class="required">*</span></label>
+                                <select name="department" class="form-select-job" required>
+                                    <option value="">Select Department</option>
+                                    @foreach($departments as $dept)
+                                        <option value="{{ $dept }}">{{ $dept }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-error" data-field="department"></div>
+                            </div>
+                        </div>
+                        <div class="form-group-job">
+                            <label class="form-label-job">Description <span class="required">*</span> <span class="char-limit">(min 50 chars)</span></label>
+                            <textarea name="description" class="form-textarea-job" placeholder="Enter job description..." required minlength="50" maxlength="5000" rows="4"></textarea>
+                            <div class="form-error" data-field="description"></div>
+                            <div class="char-counter"><span id="descCount">0</span>/5000 (min 50)</div>
+                        </div>
+                        <div class="form-group-job">
+                            <label class="form-label-job">Requirements <span class="required">*</span> <span class="char-limit">(min 20 chars)</span></label>
+                            <textarea name="requirements" class="form-textarea-job" placeholder="Enter job requirements..." required minlength="20" maxlength="3000" rows="3"></textarea>
+                            <div class="form-error" data-field="requirements"></div>
+                            <div class="char-counter"><span id="reqCount">0</span>/3000 (min 20)</div>
+                        </div>
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Location <span class="required">*</span></label>
+                                <input type="text" name="location" class="form-input-job" placeholder="e.g., New York, NY or Remote" required maxlength="100">
+                                <div class="form-error" data-field="location"></div>
+                                <div class="char-counter"><span id="locCount">0</span>/100</div>
+                            </div>
+                            <div class="form-group-job">
+                                <label class="form-label-job">Salary (Rs) <span class="optional">(Optional)</span></label>
+                                <input type="number" name="salary" class="form-input-job" placeholder="e.g., 50000" min="0" max="99999999">
+                                <div class="form-error" data-field="salary"></div>
+                                <div class="form-hint">Leave empty if negotiable</div>
+                            </div>
+                        </div>
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Employment Type <span class="required">*</span></label>
+                                <select name="employment_type" class="form-select-job" required>
+                                    <option value="">Select Type</option>
+                                    @foreach($employmentTypes as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-error" data-field="employment_type"></div>
+                            </div>
+                        </div>
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Status <span class="required">*</span></label>
+                                <select name="status" class="form-select-job" required>
+                                    <option value="">Select Status</option>
+                                    @foreach($statuses as $key => $label)
+                                        <option value="{{ $key }}" {{ $key === 'open' ? 'selected' : '' }}>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-error" data-field="status"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn-primary-job" data-original-text="Create Job Posting">
+                            <i class="fas fa-save me-2"></i>Create Job Posting
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
+    <!-- Edit Job Modal -->
+    <div class="modal fade modal-job" id="editJobModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit text-primary me-2"></i>Edit Job Posting</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editJobForm">
+                    <div class="modal-body">
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Job Title <span class="required">*</span></label>
+                                <input type="text" name="title" class="form-input-job" required maxlength="255">
+                                <div class="form-error" data-field="title"></div>
+                                <div class="char-counter"><span id="editTitleCount">0</span>/255</div>
+                            </div>
+                            <div class="form-group-job">
+                                <label class="form-label-job">Department <span class="required">*</span></label>
+                                <select name="department" class="form-select-job" required>
+                                    <option value="">Select Department</option>
+                                    @foreach($departments as $dept)
+                                        <option value="{{ $dept }}">{{ $dept }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-error" data-field="department"></div>
+                            </div>
+                        </div>
+                        <div class="form-group-job">
+                            <label class="form-label-job">Description <span class="required">*</span> <span class="char-limit">(min 50 chars)</span></label>
+                            <textarea name="description" class="form-textarea-job" required minlength="50" maxlength="5000" rows="4"></textarea>
+                            <div class="form-error" data-field="description"></div>
+                            <div class="char-counter"><span id="editDescCount">0</span>/5000 (min 50)</div>
+                        </div>
+                        <div class="form-group-job">
+                            <label class="form-label-job">Requirements <span class="required">*</span> <span class="char-limit">(min 20 chars)</span></label>
+                            <textarea name="requirements" class="form-textarea-job" required minlength="20" maxlength="3000" rows="3"></textarea>
+                            <div class="form-error" data-field="requirements"></div>
+                            <div class="char-counter"><span id="editReqCount">0</span>/3000 (min 20)</div>
+                        </div>
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Location <span class="required">*</span></label>
+                                <input type="text" name="location" class="form-input-job" required maxlength="100">
+                                <div class="form-error" data-field="location"></div>
+                                <div class="char-counter"><span id="editLocCount">0</span>/100</div>
+                            </div>
+                            <div class="form-group-job">
+                                <label class="form-label-job">Salary (Rs) <span class="optional">(Optional)</span></label>
+                                <input type="number" name="salary" class="form-input-job" min="0" max="99999999">
+                                <div class="form-error" data-field="salary"></div>
+                                <div class="form-hint">Leave empty if negotiable</div>
+                            </div>
+                        </div>
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Employment Type <span class="required">*</span></label>
+                                <select name="employment_type" class="form-select-job" required>
+                                    <option value="">Select Type</option>
+                                    @foreach($employmentTypes as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-error" data-field="employment_type"></div>
+                            </div>
+                        </div>
+                        <div class="form-row-job">
+                            <div class="form-group-job">
+                                <label class="form-label-job">Status <span class="required">*</span></label>
+                                <select name="status" class="form-select-job" required>
+                                    <option value="">Select Status</option>
+                                    @foreach($statuses as $key => $label)
+                                        <option value="{{ $key }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-error" data-field="status"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn-primary-job" data-original-text="Save Changes">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Applications Modal -->
+    <div class="modal fade modal-job" id="applicationsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-users text-primary me-2"></i>Job Applications</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="applicationsModalBody">
+                    <!-- Dynamic content loaded via JavaScript -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('js/shared/ui-utils.js') }}"></script>
     <script>
-        // Tab switching functionality
-        document.querySelectorAll('.job-tab-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                document.querySelectorAll('.job-tab-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-            });
+        // Search functionality - submit on Enter key
+        document.getElementById('jobSearchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyFilters();
+            }
         });
+
+        // Apply filters function
+        function applyFilters() {
+            const search = document.getElementById('jobSearchInput').value;
+            const status = document.getElementById('statusFilter').value;
+            const department = document.getElementById('departmentFilter').value;
+            const employmentType = document.getElementById('employmentTypeFilter').value;
+
+            const params = new URLSearchParams();
+            if (search) params.append('search', search);
+            if (status && status !== 'all') params.append('status', status);
+            if (department && department !== 'all') params.append('department', department);
+            if (employmentType && employmentType !== 'all') params.append('employment_type', employmentType);
+
+            window.location.href = '{{ route('hr.job-postings') }}?' + params.toString();
+        }
     </script>
 </body>
 </html>

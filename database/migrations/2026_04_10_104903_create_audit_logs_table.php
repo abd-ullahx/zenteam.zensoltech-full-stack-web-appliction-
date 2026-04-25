@@ -26,6 +26,9 @@ return new class extends Migration
             
             $table->index(['entity_type', 'entity_id']);
             $table->index(['action', 'created_at']);
+            $table->index('user_id');
+            $table->index('created_at');
+            $table->index(['user_id', 'action']);
         });
     }
 

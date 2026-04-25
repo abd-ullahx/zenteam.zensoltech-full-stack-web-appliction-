@@ -94,7 +94,6 @@
                     <div class="text-muted">
                         <i class="fas fa-calendar-xmark fa-3x mb-3 text-secondary opacity-50"></i>
                         <p>No leave requests found.</p>
-                        <a href="{{ route('employee.apply-leave') }}" class="btn btn-primary">Apply for Leave</a>
                     </div>
                 </div>
             </div>

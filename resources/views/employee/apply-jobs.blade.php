@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Apply for Job - Zenteam</title>
+    <title>Apply for {{ $job->title }} - Zenteam</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="{{ asset('css/employee-dashboard.css') }}" rel="stylesheet">
@@ -83,6 +83,9 @@
 
         <main class="main-content flex-grow-1 p-4">
             <div class="container-fluid">
+                <!-- Flash Messages -->
+                @include('employee.partials.flash-messages')
+
                 <!-- Job Header -->
                 <div class="job-header">
                     <div class="d-flex align-items-center gap-4">
@@ -90,9 +93,9 @@
                             <i class="fas fa-briefcase"></i>
                         </div>
                         <div>
-                            <h2 class="fw-bold mb-1">Senior Software Engineer</h2>
-                            <p class="mb-0 opacity-75">Information Technology Department</p>
-                            <small class="opacity-50">Posted: February 10, 2025</small>
+                            <h2 class="fw-bold mb-1">{{ $job->title }}</h2>
+                            <p class="mb-0 opacity-75">{{ $job->department }} Department</p>
+                            <small class="opacity-50">Posted: {{ $job->created_at->format('F d, Y') }}</small>
                         </div>
                     </div>
                 </div>
@@ -103,54 +106,39 @@
                         <div class="card border-0 shadow-sm rounded-4 mb-4">
                             <div class="card-body p-4">
                                 <h5 class="fw-bold mb-3">Job Description</h5>
-                                <p class="text-secondary mb-4">
-                                    We are seeking a highly skilled Senior Software Engineer to join our Information Technology Department. 
-                                    The ideal candidate will be responsible for developing and maintaining ZenTeams systems, 
-                                    ensuring security, scalability, and reliability of applications.
-                                </p>
-
-                                <h5 class="fw-bold mb-3">Key Responsibilities</h5>
-                                <ul class="text-secondary mb-4">
-                                    <li>Design and develop web applications using modern technologies</li>
-                                    <li>Collaborate with cross-functional teams to define system requirements</li>
-                                    <li>Implement security best practices and data protection measures</li>
-                                    <li>Maintain and optimize existing ZenTeams systems</li>
-                                    <li>Provide technical guidance to junior developers</li>
-                                </ul>
+                                <div class="text-secondary mb-4">
+                                    {!! nl2br(e($job->description)) !!}
+                                </div>
 
                                 <h5 class="fw-bold mb-3">Requirements</h5>
-                                <ul class="text-secondary mb-4">
-                                    <li>Bachelor's degree in Computer Science or related field</li>
-                                    <li>5+ years of experience in software development</li>
-                                    <li>Strong knowledge of React, TypeScript, and Node.js</li>
-                                    <li>Experience with database management systems</li>
-                                    <li>Excellent problem-solving and communication skills</li>
-                                </ul>
+                                <div class="text-secondary mb-4">
+                                    {!! nl2br(e($job->requirements)) !!}
+                                </div>
 
                                 <h5 class="fw-bold mb-3">Job Details</h5>
                                 <div class="row g-3">
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <div class="job-detail-card">
                                             <div class="job-detail-label">Location</div>
-                                            <div class="job-detail-value">Islamabad, Pakistan</div>
+                                            <div class="job-detail-value">{{ $job->location }}</div>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <div class="job-detail-card">
-                                            <div class="job-detail-label">Job Type</div>
-                                            <div class="job-detail-value">Full-time</div>
+                                            <div class="job-detail-label">Employment Type</div>
+                                            <div class="job-detail-value">{{ ucfirst(str_replace('_', ' ', $job->employment_type)) }}</div>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-4">
                                         <div class="job-detail-card">
-                                            <div class="job-detail-label">Experience Level</div>
-                                            <div class="job-detail-value">Senior Level</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="job-detail-card">
-                                            <div class="job-detail-label">Salary Range</div>
-                                            <div class="job-detail-value">PKR 150,000 - 250,000</div>
+                                            <div class="job-detail-label">Salary</div>
+                                            <div class="job-detail-value">
+                                                @if($job->salary)
+                                                    PKR {{ number_format($job->salary) }}
+                                                @else
+                                                    Negotiable
+                                                @endif
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -164,32 +152,35 @@
                             <div class="card-body p-4">
                                 <h5 class="fw-bold mb-4">Submit Application</h5>
                                 
-                                <form action="{{ route('employee.job.apply.store') }}" method="POST" enctype="multipart/form-data">
+                                <form action="{{ route('employee.apply-jobs.submit', $job->id) }}" method="POST" enctype="multipart/form-data" id="applicationForm">
                                     @csrf
                                     
                                     <div class="mb-4">
                                         <label class="form-label fw-medium">Upload Resume <span class="text-danger">*</span></label>
-                                        <div class="upload-box" onclick="document.getElementById('resume').click()">
-                                            <i class="fas fa-cloud-upload-alt"></i>
-                                            <p class="mb-1 text-primary fw-medium">Choose File</p>
-                                            <small class="text-secondary">PDF, DOC, or DOCX (Max 5MB)</small>
+                                        <div class="upload-box" id="resumeBox" onclick="document.getElementById('resume').click()">
+                                            <i class="fas fa-cloud-upload-alt" id="resumeIcon"></i>
+                                            <p class="mb-1 text-primary fw-medium" id="resumeText">Choose File</p>
+                                            <small class="text-secondary" id="resumeSubtext">PDF, DOC, or DOCX (Max 5MB)</small>
                                             <input type="file" id="resume" name="resume" class="d-none" accept=".pdf,.doc,.docx" required>
                                         </div>
+                                        <div id="resumeError" class="text-danger small mt-2 d-none"></div>
                                     </div>
 
                                     <div class="mb-4">
                                         <label class="form-label fw-medium">Upload Degree / Transcript <span class="text-danger">*</span></label>
-                                        <div class="upload-box" onclick="document.getElementById('degree').click()">
-                                            <i class="fas fa-cloud-upload-alt"></i>
-                                            <p class="mb-1 text-primary fw-medium">Choose File</p>
-                                            <small class="text-secondary">PDF, JPG, JPEG, or PNG (Max 5MB)</small>
-                                            <input type="file" id="degree" name="degree" class="d-none" accept=".pdf,.jpg,.jpeg,.png" required>
+                                        <div class="upload-box" id="degreeBox" onclick="document.getElementById('additional_documents').click()">
+                                            <i class="fas fa-cloud-upload-alt" id="degreeIcon"></i>
+                                            <p class="mb-1 text-primary fw-medium" id="degreeText">Choose File</p>
+                                            <small class="text-secondary" id="degreeSubtext">PDF, JPG, JPEG, or PNG (Max 5MB)</small>
+                                            <input type="file" id="additional_documents" name="additional_documents" class="d-none" accept=".pdf,.jpg,.jpeg,.png" required>
                                         </div>
+                                        <div id="degreeError" class="text-danger small mt-2 d-none"></div>
                                     </div>
 
                                     <div class="mb-4">
                                         <label class="form-label fw-medium">Cover Letter (Optional)</label>
-                                        <textarea name="cover_letter" class="form-control" rows="4" placeholder="Write a brief cover letter..."></textarea>
+                                        <textarea name="cover_letter" id="cover_letter" class="form-control" rows="4" placeholder="Write a brief cover letter explaining why you're suitable for this position..."></textarea>
+                                        <small class="text-muted mt-1 d-block"><span id="charCount">0</span>/2000 characters</small>
                                     </div>
 
                                     <div class="note-box mb-4">
@@ -213,21 +204,85 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // File upload feedback
+        // File upload feedback - Resume
         document.getElementById('resume').addEventListener('change', function() {
             if (this.files.length > 0) {
-                const box = this.closest('.upload-box');
+                const box = document.getElementById('resumeBox');
+                const icon = document.getElementById('resumeIcon');
+                const text = document.getElementById('resumeText');
+                const subtext = document.getElementById('resumeSubtext');
+                
                 box.style.borderColor = '#27AE60';
-                box.innerHTML = '<i class="fas fa-check-circle text-success"></i><p class="mb-1 text-success fw-medium">' + this.files[0].name + '</p><small class="text-secondary">Click to change file</small><input type="file" id="resume" name="resume" class="d-none" accept=".pdf,.doc,.docx" required>';
+                box.style.background = '#F0FFF4';
+                icon.className = 'fas fa-check-circle text-success';
+                icon.style.fontSize = '2rem';
+                text.textContent = this.files[0].name;
+                text.className = 'mb-1 text-success fw-medium';
+                subtext.textContent = 'Click to change file';
             }
         });
 
-        document.getElementById('degree').addEventListener('change', function() {
+        // File upload feedback - Degree/Additional Documents
+        document.getElementById('additional_documents').addEventListener('change', function() {
             if (this.files.length > 0) {
-                const box = this.closest('.upload-box');
+                const box = document.getElementById('degreeBox');
+                const icon = document.getElementById('degreeIcon');
+                const text = document.getElementById('degreeText');
+                const subtext = document.getElementById('degreeSubtext');
+                
                 box.style.borderColor = '#27AE60';
-                box.innerHTML = '<i class="fas fa-check-circle text-success"></i><p class="mb-1 text-success fw-medium">' + this.files[0].name + '</p><small class="text-secondary">Click to change file</small><input type="file" id="degree" name="degree" class="d-none" accept=".pdf,.jpg,.jpeg,.png" required>';
+                box.style.background = '#F0FFF4';
+                icon.className = 'fas fa-check-circle text-success';
+                icon.style.fontSize = '2rem';
+                text.textContent = this.files[0].name;
+                text.className = 'mb-1 text-success fw-medium';
+                subtext.textContent = 'Click to change file';
             }
+        });
+
+        // Character counter for cover letter
+        document.getElementById('cover_letter').addEventListener('input', function() {
+            const count = this.value.length;
+            document.getElementById('charCount').textContent = count;
+            
+            if (count > 2000) {
+                document.getElementById('charCount').classList.add('text-danger');
+                document.getElementById('charCount').classList.remove('text-muted');
+            } else {
+                document.getElementById('charCount').classList.remove('text-danger');
+                document.getElementById('charCount').classList.add('text-muted');
+            }
+        });
+
+        // Form validation
+        document.getElementById('applicationForm').addEventListener('submit', function(e) {
+            let isValid = true;
+            
+            // Check resume
+            const resume = document.getElementById('resume');
+            const resumeError = document.getElementById('resumeError');
+            if (!resume.files.length) {
+                e.preventDefault();
+                resumeError.textContent = 'Please upload your resume.';
+                resumeError.classList.remove('d-none');
+                isValid = false;
+            } else {
+                resumeError.classList.add('d-none');
+            }
+            
+            // Check additional documents
+            const degree = document.getElementById('additional_documents');
+            const degreeError = document.getElementById('degreeError');
+            if (!degree.files.length) {
+                e.preventDefault();
+                degreeError.textContent = 'Please upload your degree/transcript.';
+                degreeError.classList.remove('d-none');
+                isValid = false;
+            } else {
+                degreeError.classList.add('d-none');
+            }
+            
+            return isValid;
         });
     </script>
     @stack('scripts')

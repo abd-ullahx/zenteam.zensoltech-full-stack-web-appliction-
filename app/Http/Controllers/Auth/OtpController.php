@@ -34,9 +34,9 @@ class OtpController extends Controller
         $email = $request->email;
         $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         
-        // Store OTP in cache for 10 minutes
-        Cache::put('otp_' . $email, $otp, now()->addMinutes(10));
-        Cache::put('otp_created_' . $email, now(), now()->addMinutes(10));
+        // Store OTP in cache for 1 minute
+        Cache::put('otp_' . $email, $otp, now()->addMinutes(1));
+        Cache::put('otp_created_' . $email, now(), now()->addMinutes(1));
         
         // Send email
         try {
@@ -45,6 +45,72 @@ class OtpController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'OTP sent successfully'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to send OTP. Please try again.'
+            ], 500);
+        }
+    }
+
+    /**
+     * Resend OTP with 5-minute cooldown
+     */
+    public function resend(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid email address',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $email = $request->email;
+        
+        // Check if user data exists in cache
+        $userData = Cache::get('register_user_' . $email);
+        if (!$userData) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Registration session expired. Please register again.'
+            ], 422);
+        }
+
+        // Check resend cooldown (5 minutes)
+        $lastResend = Cache::get('otp_resend_' . $email);
+        if ($lastResend && now()->diffInMinutes($lastResend) < 5) {
+            $remainingMinutes = 5 - now()->diffInMinutes($lastResend);
+            $remainingSeconds = (5 * 60) - now()->diffInSeconds($lastResend);
+            
+            return response()->json([
+                'success' => false,
+                'message' => "Please wait {$remainingMinutes} minutes before requesting another OTP.",
+                'cooldown_remaining' => $remainingSeconds
+            ], 429);
+        }
+
+        // Generate new OTP
+        $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        
+        // Store OTP in cache for 1 minute
+        Cache::put('otp_' . $email, $otp, now()->addMinutes(1));
+        Cache::put('otp_created_' . $email, now(), now()->addMinutes(1));
+        Cache::put('otp_resend_' . $email, now(), now()->addMinutes(5)); // 5-minute cooldown
+        
+        // Send email
+        try {
+            Mail::to($email)->send(new SendOtpMail($otp));
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'OTP resent successfully',
+                'cooldown' => 300 // 5 minutes in seconds
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -75,8 +141,8 @@ class OtpController extends Controller
                 ->with('error', 'OTP not found. Please register again.');
         }
 
-        // Check if OTP expired (3 minutes)
-        if ($otpCreated && now()->diffInMinutes($otpCreated) > 3) {
+        // Check if OTP expired (1 minute)
+        if ($otpCreated && now()->diffInMinutes($otpCreated) >= 1) {
             return redirect()->route('register')
                 ->with('error', 'OTP expired. Please register again to get a new OTP.');
         }

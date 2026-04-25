@@ -62,6 +62,18 @@ class LeaveController extends Controller
                 return back()->with('error', "Insufficient leave balance. Available: {$availableBalance} days, Requested: {$requestedDays} days");
             }
 
+            // Check for existing leave request with exact same dates (to prevent duplicates)
+            $existingRequest = LeaveRequest::where('user_id', $user->id)
+                ->where('start_date', $request->start_date)
+                ->where('end_date', $request->end_date)
+                ->where('leave_type_id', $request->leave_type_id)
+                ->whereIn('status', ['pending', 'approved'])
+                ->first();
+
+            if ($existingRequest) {
+                return back()->with('error', 'You already have a ' . $existingRequest->status . ' leave request for the same period.');
+            }
+
             // Check for overlapping leave requests
             $overlappingLeave = LeaveRequest::where('user_id', $user->id)
                 ->where('status', 'approved')

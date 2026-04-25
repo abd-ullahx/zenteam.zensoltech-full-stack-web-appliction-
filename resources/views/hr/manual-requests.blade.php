@@ -306,68 +306,39 @@
             <div class="row g-3 mb-4">
                 <div class="col-6 col-lg-4">
                     <div class="manual-stats-card">
-                        <div class="manual-stats-value total">3</div>
+                        <div class="manual-stats-value total">{{ $stats['total'] }}</div>
                         <div class="manual-stats-label">Total Requests</div>
                     </div>
                 </div>
                 <div class="col-6 col-lg-4">
                     <div class="manual-stats-card">
-                        <div class="manual-stats-value pending">2</div>
+                        <div class="manual-stats-value pending">{{ $stats['pending'] }}</div>
                         <div class="manual-stats-label">Pending Review</div>
                     </div>
                 </div>
                 <div class="col-6 col-lg-4">
                     <div class="manual-stats-card">
-                        <div class="manual-stats-value approved">1</div>
+                        <div class="manual-stats-value approved">{{ $stats['approved'] }}</div>
                         <div class="manual-stats-label">Approved</div>
                     </div>
                 </div>
             </div>
 
             <!-- Tabs -->
-            <div class="manual-tabs">
-                <button class="manual-tab-btn active">Pending (2)</button>
-                <button class="manual-tab-btn">Approved</button>
-                <button class="manual-tab-btn">Rejected</button>
+            <div class="manual-tabs" id="manualTabs">
+                <button class="manual-tab-btn active" data-filter="all">All ({{ $stats['total'] }})</button>
+                <button class="manual-tab-btn" data-filter="pending">Pending ({{ $stats['pending'] }})</button>
+                <button class="manual-tab-btn" data-filter="approved">Approved ({{ $stats['approved'] }})</button>
+                <button class="manual-tab-btn" data-filter="rejected">Rejected ({{ $stats['rejected'] }})</button>
             </div>
 
-            <!-- Manual Requests -->
-            <div class="manual-requests-list">
-                @php
-                    $manualRequests = [
-                        [
-                            'name' => 'Robert Taylor',
-                            'initials' => 'RT',
-                            'color' => '#8b5cf6',
-                            'empId' => 'EMP015',
-                            'requestType' => 'Manual Attendance Request',
-                            'date' => '2026-02-20',
-                            'checkIn' => '09:00 AM',
-                            'checkOut' => '06:00 PM',
-                            'reason' => 'Forgot to mark attendance due to system issues',
-                            'attachment' => 'system_error_screenshot.png',
-                            'submittedOn' => '2026-02-21',
-                            'status' => 'pending'
-                        ],
-                        [
-                            'name' => 'Lisa Anderson',
-                            'initials' => 'LA',
-                            'color' => '#6366f1',
-                            'empId' => 'EMP016',
-                            'requestType' => 'Manual Attendance Request',
-                            'date' => '2026-02-19',
-                            'checkIn' => '10:00 AM',
-                            'checkOut' => '02:00 PM',
-                            'reason' => 'Client meeting outside office',
-                            'attachment' => 'meeting_invite.pdf',
-                            'submittedOn' => '2026-02-20',
-                            'status' => 'pending'
-                        ]
-                    ];
-                @endphp
+            <!-- Flash Messages -->
+            @include('hr.partials.flash-messages')
 
-                @foreach($manualRequests as $request)
-                <div class="manual-request-card">
+            <!-- Manual Requests -->
+            <div class="manual-requests-list" id="manualRequestsList">
+                @forelse($manualRequests as $request)
+                <div class="manual-request-card" data-status="{{ $request['status'] }}">
                     <div class="row">
                         <div class="col-lg-10">
                             <div class="manual-request-header">
@@ -425,24 +396,117 @@
                                 <span class="manual-badge">{{ $request['empId'] }}</span>
                             </div>
                             <div class="manual-actions">
-                                <button class="manual-action-btn approve">
-                                    <i class="fas fa-check-circle"></i> Approve
-                                </button>
-                                <button class="manual-action-btn reject">
-                                    <i class="fas fa-times-circle"></i> Reject
-                                </button>
-                                <button class="manual-action-btn review">
-                                    <i class="fas fa-eye"></i> Review
-                                </button>
+                                @if($request['status'] === 'pending')
+                                    <button type="button" class="manual-action-btn approve" data-bs-toggle="modal" data-bs-target="#approveModal{{ $request['id'] }}">
+                                        <i class="fas fa-check-circle"></i> Approve
+                                    </button>
+                                    <button type="button" class="manual-action-btn reject" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $request['id'] }}">
+                                        <i class="fas fa-times-circle"></i> Reject
+                                    </button>
+                                @else
+                                    <span class="badge {{ $request['status'] === 'approved' ? 'bg-success' : 'bg-danger' }} px-3 py-2">
+                                        {{ ucfirst($request['status']) }}
+                                    </span>
+                                @endif
                             </div>
                         </div>
                     </div>
                 </div>
-                @endforeach
+
+                <!-- Approve Modal for each request -->
+                @if($request['status'] === 'pending')
+                <div class="modal fade" id="approveModal{{ $request['id'] }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg rounded-4">
+                            <div class="modal-header border-0">
+                                <h5 class="modal-title fw-semibold text-success">Approve Attendance Correction</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-4 text-center">
+                                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                                <p class="mb-0">Are you sure you want to approve this attendance correction from <strong>{{ $request['name'] }}</strong>?</p>
+                                <p class="text-secondary small mt-2">{{ $request['requestType'] }} for {{ $request['date'] }}</p>
+                            </div>
+                            <div class="modal-footer border-0 pt-0">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                <form action="{{ route('hr.attendance-corrections.approve', $request['id']) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-check-circle me-2"></i>Confirm Approval
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
+                <!-- Reject Modal for each request -->
+                @if($request['status'] === 'pending')
+                <div class="modal fade" id="rejectModal{{ $request['id'] }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content border-0 shadow-lg rounded-4">
+                            <div class="modal-header border-0">
+                                <h5 class="modal-title fw-semibold text-danger">Reject Attendance Correction</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-4 text-center">
+                                <i class="fas fa-times-circle fa-3x text-danger mb-3"></i>
+                                <p class="mb-0">Are you sure you want to reject this attendance correction from <strong>{{ $request['name'] }}</strong>?</p>
+                                <p class="text-secondary small mt-2">{{ $request['requestType'] }} for {{ $request['date'] }}</p>
+                            </div>
+                            <div class="modal-footer border-0 pt-0">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                <form action="{{ route('hr.attendance-corrections.reject', $request['id']) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="fas fa-times-circle me-2"></i>Confirm Rejection
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+                @empty
+                <div class="text-center py-5">
+                    <i class="fas fa-clock fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Manual Requests</h5>
+                    <p class="text-secondary mb-0">There are no manual attendance correction requests to display.</p>
+                </div>
+                @endforelse
             </div>
         </div>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Tab filtering functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabButtons = document.querySelectorAll('.manual-tab-btn');
+            const requestCards = document.querySelectorAll('.manual-request-card');
+            
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remove active class from all tabs
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    // Add active class to clicked tab
+                    this.classList.add('active');
+                    
+                    const filter = this.getAttribute('data-filter');
+                    
+                    // Show/hide request cards based on filter
+                    requestCards.forEach(card => {
+                        const status = card.getAttribute('data-status');
+                        if (filter === 'all' || status === filter) {
+                            card.style.display = 'block';
+                        } else {
+                            card.style.display = 'none';
+                        }
+                    });
+                });
+            });
+        });
+    </script>
 </body>
 </html>

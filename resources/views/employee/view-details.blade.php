@@ -33,6 +33,9 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
         <!-- Page Header -->
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
             <h1 class="h3 fw-semibold mb-2 mb-md-0">User Details</h1>
+            <a href="{{ route('employee.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+            </a>
         </div>
         
         <!-- Flash Messages -->
