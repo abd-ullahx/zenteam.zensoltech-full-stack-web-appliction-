@@ -190,7 +190,7 @@ async function markNotificationAsRead(notificationId) {
             }
         }
     } catch (error) {
-        console.error('Error marking notification as read:', error);
+        // Error marking notification as read
     }
 }
 
@@ -571,17 +571,11 @@ function initProjectChat() {
     
     // Check if required libraries are loaded
     if (typeof Pusher === 'undefined') {
-        console.error('Pusher library not loaded');
         return;
     }
     
-    // Debug Echo availability
-    console.log('Echo global check:', typeof Echo);
-    console.log('window.Echo check:', typeof window.Echo);
-    
     // Check if Echo is already initialized (has connector property)
     if (typeof window.Echo !== 'undefined' && window.Echo.connector) {
-        console.log('Echo already initialized, skipping');
         return;
     }
     
@@ -592,7 +586,6 @@ function initProjectChat() {
     } else if (typeof window.Echo !== 'undefined' && typeof window.Echo === 'function') {
         EchoClass = window.Echo;
     } else {
-        console.error('Echo library not properly loaded');
         return;
     }
     
@@ -600,9 +593,6 @@ function initProjectChat() {
     try {
         const wsHost = window.location.hostname;
         const wsPort = 8080;
-        
-        console.log('Connecting to WebSocket at:', wsHost + ':' + wsPort);
-        console.log('Using Echo class:', EchoClass.name || 'Echo');
         
         window.Echo = new EchoClass({
             broadcaster: 'pusher',
@@ -617,15 +607,15 @@ function initProjectChat() {
         });
         
         window.Echo.connector.pusher.connection.bind('connected', () => {
-            console.log('WebSocket connected successfully');
+            // WebSocket connected
         });
         
         window.Echo.connector.pusher.connection.bind('disconnected', () => {
-            console.log('WebSocket disconnected');
+            // WebSocket disconnected
         });
         
         window.Echo.connector.pusher.connection.bind('error', (err) => {
-            console.error('WebSocket connection error:', err);
+            // WebSocket connection error
         });
         
         // Listen for project updates on the 'projects' channel
@@ -634,19 +624,19 @@ function initProjectChat() {
                 handleWebSocketMessage(e);
             });
     } catch (e) {
-        console.error('Echo initialization failed:', e);
+        // Echo initialization failed
     }
 }
 
 function handleWebSocketMessage(e) {
-    console.log('WebSocket received event:', e);
-    console.log('Message type:', e.message?.type);
-    console.log('Is attachment:', e.message?.type === 'attachment');
-    
     if (!e || !e.message) {
-        console.log('No message in event, reloading all active chats');
         window.activeProjectIds.forEach(projectId => loadMessages(projectId, true));
         return;
+    }
+    
+    // Normalize attachment ID for edits too
+    if (e.message.type === 'attachment' && !String(e.message.id).startsWith('att-')) {
+        e.message.id = 'att-' + e.message.id;
     }
     
     // Handle message edits
@@ -673,6 +663,11 @@ function handleWebSocketMessage(e) {
         return;
     }
     
+    // Normalize attachment ID for deletions too
+    if (e.message.type === 'attachment' && !String(e.message.id).startsWith('att-')) {
+        e.message.id = 'att-' + e.message.id;
+    }
+    
     // Handle message deletions - search ALL chat containers
     if (e.message.deleted) {
         // Search in ALL chat containers, not just active ones
@@ -682,7 +677,6 @@ function handleWebSocketMessage(e) {
                 const chatMessageContainer = messageElement.closest('.chat-message');
                 if (chatMessageContainer) {
                     chatMessageContainer.remove();
-                    console.log(`Message ${e.message.id} removed from chat`);
                 } else {
                     messageElement.remove();
                 }
@@ -691,14 +685,24 @@ function handleWebSocketMessage(e) {
         return;
     }
     
+    // Normalize attachment ID with prefix to avoid collision with message IDs
+    if (e.message.type === 'attachment' && !String(e.message.id).startsWith('att-')) {
+        e.message.id = 'att-' + e.message.id;
+    }
+    
     // Check if message already exists (avoid duplicates from optimistic update)
     const existingMsg = document.querySelector(`[data-message-id="${e.message.id}"]`);
-    if (existingMsg) return; // Already displayed, skip
+    if (existingMsg) {
+        return; // Already displayed, skip
+    }
     
     // For attachments from other users, show them normally
     if (e.message.type === 'attachment' && e.message.user_id != window.currentUserId) {
-        console.log('Processing attachment message from other user:', e.message);
-        console.log('Attachment data:', e.message.attachment);
+        
+        // Ensure project_id is set on the message for proper URL generation
+        if (e.message.attachment && !e.message.attachment.project_id && e.message.project_id) {
+            e.message.attachment.project_id = e.message.project_id;
+        }
         
         window.activeProjectIds.forEach(projectId => {
             const chatContainer = document.getElementById(`chatContainer${projectId}`);
@@ -707,31 +711,61 @@ function handleWebSocketMessage(e) {
             if (chatContainer) {
                 if (chatLoader) chatLoader.classList.add('d-none');
                 chatContainer.classList.remove('d-none');
-                console.log('Appending attachment to chat container:', projectId);
                 appendMessageToChat(chatContainer, e.message);
             }
         });
         return;
     }
     
-    // Skip messages from current user (already shown via optimistic update)
-    // This prevents duplicate messages when sender sees their own message via broadcast
+    // Handle messages from current user (update optimistic updates with real IDs)
     if (e.message.user_id == window.currentUserId) {
-        // For text messages, check if we recently sent a message with same content
-        const recentMsgs = document.querySelectorAll('.chat-message-me');
-        for (const msg of recentMsgs) {
-            const timeElement = msg.querySelector('.message-time');
-            const textElement = msg.querySelector('.chat-bubble p');
-            if (textElement && textElement.textContent.trim() === e.message.message?.trim()) {
-                // Same content, probably duplicate - update ID and skip
-                msg.setAttribute('data-message-id', e.message.id);
-                return;
+        // For attachments: find the optimistic attachment and replace with real one
+        if (e.message.type === 'attachment') {
+            // Find any uploading attachment messages from current user
+            const uploadingMsgs = document.querySelectorAll('.chat-message-me .attachment-message.uploading');
+            if (uploadingMsgs.length > 0) {
+                // Remove the uploading message and add the real one
+                for (const uploadingMsg of uploadingMsgs) {
+                    const chatMessageContainer = uploadingMsg.closest('.chat-message');
+                    if (chatMessageContainer) {
+                        chatMessageContainer.remove();
+                    }
+                }
+                // Don't return here - let it fall through to add the real attachment
+            } else {
+                // Check if already exists (from loadMessages)
+                const existing = document.querySelector(`[data-message-id="${e.message.id}"]`);
+                if (existing) {
+                    return;
+                }
             }
+            // Mark as own message so it shows on right side
+            e.message.is_me = true;
+            // Ensure project_id is set on attachment for download URL
+            if (e.message.attachment && !e.message.attachment.project_id) {
+                e.message.attachment.project_id = e.message.project_id;
+            }
+        } else {
+            // For text messages, check if we recently sent a message with same content
+            const recentMsgs = document.querySelectorAll('.chat-message-me');
+            for (const msg of recentMsgs) {
+                const timeElement = msg.querySelector('.message-time');
+                const textElement = msg.querySelector('.chat-bubble p');
+                if (textElement && textElement.textContent.trim() === e.message.message?.trim()) {
+                    // Same content, probably duplicate - update ID and skip
+                    msg.setAttribute('data-message-id', e.message.id);
+                    return;
+                }
+            }
+            return; // Skip own text messages
         }
-        return; // Skip own messages
     }
     
-    e.message.is_me = false;
+    // Final fallback - add message if not handled above
+    // Only set is_me to false if not already set (for other users' messages)
+    if (e.message.is_me === undefined) {
+        e.message.is_me = false;
+    }
     
     window.activeProjectIds.forEach(projectId => {
         const chatContainer = document.getElementById(`chatContainer${projectId}`);
@@ -780,12 +814,17 @@ async function loadMessages(projectId, silentMode = false) {
         }
         
         chatContainer.innerHTML = '';
-        messages.forEach(msg => appendMessageToChat(chatContainer, msg));
+        messages.forEach(msg => {
+            if (msg.type === 'attachment') {
+                // Attachment from server
+            }
+            appendMessageToChat(chatContainer, msg);
+        });
         
         if (!silentMode) chatContainer.scrollTop = chatContainer.scrollHeight;
         
     } catch (error) {
-        console.error('Failed to load messages:', error);
+        // Failed to load messages
         if (!silentMode) {
             if (chatLoader) chatLoader.classList.add('d-none');
             if (chatContainer) chatContainer.classList.remove('d-none');
@@ -805,13 +844,8 @@ async function loadMessages(projectId, silentMode = false) {
 
 // Append a single message to chat container
 function appendMessageToChat(chatContainer, msg) {
-    console.log('appendMessageToChat called with:', msg);
-    console.log('Message type:', msg.type);
-    console.log('Is attachment:', msg.type === 'attachment');
-    
     const existingMsg = chatContainer.querySelector(`[data-message-id="${msg.id}"]`);
     if (existingMsg) {
-        console.log('Message already exists, skipping');
         return;
     }
     
@@ -822,9 +856,6 @@ function appendMessageToChat(chatContainer, msg) {
     const messageTimestamp = msg.timestamp || Date.now();
     const initialTimeText = getRelativeTime(messageTimestamp);
     const isAttachment = msg.type === 'attachment';
-    
-    console.log('Is attachment flag:', isAttachment);
-    console.log('Attachment data:', msg.attachment);
     
     const messageHtml = `
         <div class="chat-message ${msg.is_me ? 'chat-message-me' : 'chat-message-other'} mb-3" data-message-id="${msg.id}" data-timestamp="${messageTimestamp}">
@@ -850,6 +881,7 @@ function appendMessageToChat(chatContainer, msg) {
     `;
     
     chatContainer.insertAdjacentHTML('beforeend', messageHtml);
+    
     chatContainer.scrollTop = chatContainer.scrollHeight;
 }
 
@@ -859,18 +891,31 @@ function getMessageActionsHtml(msg) {
 }
 
 function getAttachmentHtml(msg) {
-    console.log('Generating attachment HTML for:', msg);
+    // Validate attachment data exists
+    if (!msg.attachment) {
+        return `<div class="attachment-message"><span class="text-danger">Error: Attachment data missing</span></div>`;
+    }
+    
+    // Get project_id from attachment or fall back to msg.project_id
+    const projectId = msg.attachment.project_id || msg.project_id;
+    if (!projectId) {
+        return `<div class="attachment-message"><span class="text-danger">Error: Project ID missing</span></div>`;
+    }
+    
+    // Validate attachment ID
+    if (!msg.attachment.id || msg.attachment.id === 'undefined' || msg.attachment.id === 'null') {
+        return `<div class="attachment-message"><span class="text-danger">Error: Invalid attachment ID</span></div>`;
+    }
     
     // Handle uploading state
     if (msg.uploading) {
-        console.log('Generating uploading HTML');
         return `
             <div class="attachment-message uploading">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <div class="spinner-border spinner-border-sm" role="status">
                         <span class="visually-hidden">Uploading...</span>
                     </div>
-                    <span>Uploading ${msg.attachment.original_filename}...</span>
+                    <span>Uploading ${msg.attachment.original_filename || 'file'}...</span>
                 </div>
                 <div class="progress" style="height: 4px;">
                     <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
@@ -879,34 +924,48 @@ function getAttachmentHtml(msg) {
         `;
     }
     
-    if (isImage(msg.attachment.mime_type)) {
+    const downloadUrl = `/employee/projects/${projectId}/attachments/${msg.attachment.id}/download`;
+    const fileName = msg.attachment.original_filename || 'unknown_file';
+    const mimeType = msg.attachment.mime_type || 'application/octet-stream';
+    
+    // For images, try to load with error handling
+    if (isImage(mimeType)) {
         return `
             <div class="attachment-message">
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <i class="fas fa-${getFileIcon(msg.attachment.mime_type)}"></i>
+                    <i class="fas fa-${getFileIcon(mimeType)}"></i>
                     <span>Shared a file</span>
                 </div>
-                <img src="/employee/projects/${msg.attachment.project_id}/attachments/${msg.attachment.id}/download" class="img-fluid rounded" style="max-height: 200px; max-width: 100%; cursor: pointer;" alt="${msg.attachment.original_filename}" onclick="showImagePreview('${msg.attachment.original_filename}', '/employee/projects/${msg.attachment.project_id}/attachments/${msg.attachment.id}/download', ${msg.attachment.id})">
+                <div style="position: relative;">
+                    <img src="${downloadUrl}" class="img-fluid rounded" style="max-height: 200px; max-width: 100%; cursor: pointer;" alt="${fileName}" onerror="this.onerror=null; this.style.display='none'; this.parentElement.querySelector('.image-placeholder').style.display='block';" onclick="showImagePreview('${fileName}', '${downloadUrl}', ${msg.attachment.id})">
+                    <div class="image-placeholder" style="display: none; padding: 20px; border: 2px dashed #ccc; border-radius: 8px; text-align: center; background: #f8f9fa;">
+                        <i class="fas fa-image text-muted" style="font-size: 2rem;"></i>
+                        <p class="text-muted mb-2 mt-2">Image not available</p>
+                        <small class="text-muted">${fileName}</small>
+                    </div>
+                </div>
                 <div class="mt-2">
-                    <a href="#" class="text-decoration-none d-flex align-items-center gap-2 ${msg.is_me ? 'text-white' : 'text-primary'}" onclick="downloadInline('/employee/projects/${msg.attachment.project_id}/attachments/${msg.attachment.id}/download', '${msg.attachment.original_filename}'); return false;">
+                    <a href="#" class="text-decoration-none d-flex align-items-center gap-2 ${msg.is_me ? 'text-white' : 'text-primary'}" onclick="downloadInline('${downloadUrl}', '${fileName}'); return false;">
                         <i class="fas fa-download"></i>
-                        <span>${msg.attachment.original_filename}</span>
-                        <small>(${formatFileSize(msg.attachment.file_size)})</small>
+                        <span>${fileName}</span>
+                        <small>(${formatFileSize(msg.attachment.file_size || 0)})</small>
                     </a>
                 </div>
             </div>
         `;
     }
+    
+    // For non-image files
     return `
         <div class="attachment-message">
             <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="fas fa-${getFileIcon(msg.attachment.mime_type)}"></i>
+                <i class="fas fa-${getFileIcon(mimeType)}"></i>
                 <span>Shared a file</span>
             </div>
-            <a href="#" class="text-decoration-none d-flex align-items-center gap-2 ${msg.is_me ? 'text-white' : 'text-primary'}" onclick="downloadInline('/employee/projects/${msg.attachment.project_id}/attachments/${msg.attachment.id}/download', '${msg.attachment.original_filename}'); return false;">
+            <a href="#" class="text-decoration-none d-flex align-items-center gap-2 ${msg.is_me ? 'text-white' : 'text-primary'}" onclick="downloadInline('${downloadUrl}', '${fileName}'); return false;">
                 <i class="fas fa-download"></i>
-                <span>${msg.attachment.original_filename}</span>
-                <small>(${formatFileSize(msg.attachment.file_size)})</small>
+                <span>${fileName}</span>
+                <small>(${formatFileSize(msg.attachment.file_size || 0)})</small>
             </a>
         </div>
     `;
@@ -988,18 +1047,24 @@ async function sendMessage(projectId, message) {
         }
     })
     .catch(error => {
-        console.error('Error sending message:', error);
         showToast('Error sending message', 'error');
         // Remove temp message on error
         const tempElement = chatContainer?.querySelector(`[data-message-id="${tempMessageId}"]`);
         if (tempElement) tempElement.remove();
     });
     
-    // Clear input
+    // Clear input and keep focus for mobile keyboard
     const inputField = document.querySelector(`.chat-input[data-project-id="${projectId}"]`);
     if (inputField) {
         inputField.value = '';
         inputField.style.height = 'auto';
+        
+        // Keep focus on mobile to prevent keyboard from hiding
+        if (window.innerWidth <= 768) {
+            setTimeout(() => {
+                inputField.focus();
+            }, 100);
+        }
     }
 }
 
@@ -1062,31 +1127,63 @@ async function uploadAttachments(projectId, files) {
             body: formData
         });
         
-        if (!response.ok) throw new Error('Upload failed');
+        // Get response text first to debug
+        const responseText = await response.text();
         
-        const result = await response.json();
+        // Try to parse JSON
+        let result;
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            throw new Error('Server returned invalid response. Check server logs.');
+        }
+        
+        // Check for server-side errors
+        if (!response.ok || result.error) {
+            throw new Error(result.error || `HTTP ${response.status}: Upload failed`);
+        }
         
         if (result.attachments && result.attachments.length > 0) {
-            console.log('Attachments uploaded successfully, reloading messages to show them');
+            result.attachments.forEach((att, i) => {
+                // Check if attachment with prefixed ID already exists (from WebSocket)
+                const prefixedId = 'att-' + att.id;
+                const existingAtt = chatContainer?.querySelector(`[data-message-id="${prefixedId}"]`);
+            });
             
             // Remove optimistic attachments immediately
             tempAttachmentIds.forEach(tempId => {
                 const tempElement = chatContainer?.querySelector(`[data-message-id="${tempId}"]`);
-                if (tempElement) tempElement.remove();
+                if (tempElement) {
+                    tempElement.remove();
+                }
             });
             
-            // Reload messages to show the real attachments
-            loadMessages(projectId, true);
+            // After upload, just scroll to show new attachment
+            // Don't reload all messages as WebSocket already added the new one
+            setTimeout(() => {
+                const chatContainer = document.getElementById(`chatContainer${projectId}`);
+                if (chatContainer) {
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }
+            }, 500);
+            
+            // Keep focus on mobile to prevent keyboard from hiding
+            const inputField = document.querySelector(`.chat-input[data-project-id="${projectId}"]`);
+            if (inputField && window.innerWidth <= 768) {
+                setTimeout(() => {
+                    inputField.focus();
+                }, 100);
+            }
         } else {
             // No attachments were actually uploaded, remove all optimistic messages
             tempAttachmentIds.forEach(tempId => {
                 const tempElement = chatContainer?.querySelector(`[data-message-id="${tempId}"]`);
                 if (tempElement) tempElement.remove();
             });
+            showToast('No files were uploaded. Please check file size (max 10MB) and type.', 'warning');
         }
     } catch (error) {
-        console.error('Upload failed:', error);
-        showToast('Failed to upload files', 'error');
+        showToast('Upload failed: ' + (error.message || 'Unknown error'), 'error');
         
         // Remove optimistic attachments on error
         tempAttachmentIds.forEach(tempId => {
@@ -1159,19 +1256,45 @@ function showImagePreview(filename, imageUrl, attachmentId) {
         };
         previewImage.onerror = () => {
             loadingSpinner?.classList.add('d-none');
+            // Show error message in modal
+            if (previewImage.parentElement) {
+                previewImage.parentElement.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-image text-muted" style="font-size: 3rem;"></i>
+                        <h5 class="text-muted mt-3">Image Not Available</h5>
+                        <p class="text-muted">This image file is no longer available</p>
+                        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                `;
+            }
         };
         previewImage.src = imageUrl;
     }
 }
 
 function downloadInline(url, filename) {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Show loading state
+    showToast('Downloading file...', 'info');
+    
+    // Try to download the file
+    fetch(url)
+        .then(response => {
+            if (response.ok && response.status === 200) {
+                // File exists, open in new window for download
+                window.open(url, '_blank');
+            } else if (response.status === 404) {
+                // File not found, show error message
+                return response.json().then(data => {
+                    throw new Error(data.message || 'File not found');
+                });
+            } else {
+                throw new Error('Download failed');
+            }
+        })
+        .catch(error => {
+            // Show error message to user
+            showToast(error.message || 'File not available', 'error');
+        });
 }
 
 // Initialize Projects Chat when DOM is ready

@@ -90,14 +90,18 @@ class ProjectController extends Controller
                 // Check if message was edited (updated_at differs from created_at by more than 1 second)
                 $isEdited = $update->updated_at->diffInSeconds($update->created_at) > 1;
                 
+                $user = $update->user;
+                $userName = $user ? $user->name : 'Unknown User';
+                $userId = $user ? $user->id : $update->user_id;
+                
                 return [
                     'id' => $update->id,
                     'type' => 'message',
                     'user_id' => $update->user_id,
                     'message' => $update->message,
-                    'user_name' => $update->user->name,
-                    'user_initials' => $this->getInitials($update->user->name),
-                    'user_color' => $this->getUserColor($update->user->id),
+                    'user_name' => $userName,
+                    'user_initials' => $this->getInitials($userName),
+                    'user_color' => $this->getUserColor($userId),
                     'time' => $update->created_at->format('M d, Y \a\t g:i A'),
                     'timestamp' => $update->created_at->timestamp * 1000,
                     'is_me' => $update->user_id === Auth::id(),
@@ -105,14 +109,24 @@ class ProjectController extends Controller
                 ];
             });
 
-        // Load attachments
+        // Load attachments - only include ones that actually exist on disk
         $attachments = ProjectAttachment::where('project_id', $projectId)
             ->with('user')
             ->orderBy('created_at', 'asc')
             ->get()
+            ->filter(function($attachment) {
+                // Check if file exists on disk before including
+                $fullPath = storage_path('app/private/' . $attachment->file_path);
+                $fullPath = str_replace('/', DIRECTORY_SEPARATOR, $fullPath);
+                return file_exists($fullPath) || Storage::disk('private')->exists($attachment->file_path);
+            })
             ->map(function($attachment) use ($projectId) {
+                $user = $attachment->user;
+                $userName = $user ? $user->name : 'Unknown User';
+                $userId = $user ? $user->id : $attachment->user_id;
+                
                 return [
-                    'id' => $attachment->id,
+                    'id' => 'att-' . $attachment->id,  // Prefix to avoid collision with message IDs
                     'type' => 'attachment',
                     'user_id' => $attachment->user_id,
                     'message' => "Shared a file: {$attachment->original_filename}",
@@ -123,9 +137,9 @@ class ProjectController extends Controller
                         'mime_type' => $attachment->mime_type,
                         'project_id' => $projectId
                     ],
-                    'user_name' => $attachment->user->name,
-                    'user_initials' => $this->getInitials($attachment->user->name),
-                    'user_color' => $this->getUserColor($attachment->user->id),
+                    'user_name' => $userName,
+                    'user_initials' => $this->getInitials($userName),
+                    'user_color' => $this->getUserColor($userId),
                     'time' => $attachment->created_at->format('M d, Y \a\t g:i A'),
                     'timestamp' => $attachment->created_at->timestamp * 1000,
                     'is_me' => $attachment->user_id === Auth::id()
@@ -238,14 +252,76 @@ class ProjectController extends Controller
 
             $attachments = [];
             
+            // Ensure directory exists
+            $directory = 'project-attachments/' . $projectId;
+            $fullDir = storage_path('app/private/' . $directory);
+            if (!file_exists($fullDir)) {
+                mkdir($fullDir, 0755, true);
+                \Log::info('Created directory', ['path' => $fullDir]);
+            }
+            
             foreach ($request->file('files') as $file) {
                 if ($file->isValid()) {
                     // Generate unique filename
                     $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
                     $originalFilename = $file->getClientOriginalName();
                     
+                    \Log::info('Attempting to store file', [
+                        'project_id' => $projectId,
+                        'filename' => $filename,
+                        'original' => $originalFilename,
+                        'size' => $file->getSize(),
+                        'disk' => 'private',
+                        'storage_path' => storage_path('app/private'),
+                        'directory' => $directory
+                    ]);
+                    
                     // Store file in private storage
-                    $path = $file->storeAs('project-attachments/' . $projectId, $filename, 'private');
+                    $path = $file->storeAs($directory, $filename, 'private');
+                    
+                    \Log::info('Store result', [
+                        'path' => $path,
+                        'path_bool' => $path ? 'truthy' : 'falsy'
+                    ]);
+                    
+                    // Fallback: if storeAs fails, try manual move
+                    if (!$path) {
+                        \Log::warning('storeAs failed, attempting manual file move');
+                        $targetPath = $fullDir . '/' . $filename;
+                        $tempPath = $file->getRealPath();
+                        
+                        \Log::info('Manual move attempt', [
+                            'from' => $tempPath,
+                            'to' => $targetPath,
+                            'temp_exists' => file_exists($tempPath)
+                        ]);
+                        
+                        if (@copy($tempPath, $targetPath)) {
+                            $path = $directory . '/' . $filename;
+                            \Log::info('Manual copy succeeded', ['path' => $path]);
+                        } else {
+                            \Log::error('Manual copy failed', ['error' => error_get_last()]);
+                            throw new \Exception('Failed to store file: both storeAs and manual copy failed');
+                        }
+                    }
+                    
+                    // Verify file was actually stored
+                    $fullPath = storage_path('app/private/' . $path);
+                    // Normalize path for Windows
+                    $fullPath = str_replace('/', DIRECTORY_SEPARATOR, $fullPath);
+                    $exists = file_exists($fullPath);
+                    
+                    \Log::info('File storage verification', [
+                        'full_path' => $fullPath,
+                        'exists' => $exists,
+                        'size_on_disk' => $exists ? filesize($fullPath) : 0,
+                        'is_readable' => $exists ? is_readable($fullPath) : false
+                    ]);
+                    
+                    if (!$exists) {
+                        \Log::error('File was not saved to disk', ['path' => $fullPath]);
+                        throw new \Exception('File storage failed: file not found on disk after store');
+                    }
                     
                     // Create attachment record
                     $attachment = ProjectAttachment::create([
@@ -260,6 +336,8 @@ class ProjectController extends Controller
                         'description' => null
                     ]);
                     
+                    \Log::info('Attachment record created', ['attachment_id' => $attachment->id, 'path' => $path]);
+                    
                     $attachments[] = [
                         'id' => $attachment->id,
                         'original_filename' => $attachment->original_filename,
@@ -273,28 +351,33 @@ class ProjectController extends Controller
                         \App\Models\Notification::notifyProjectAttachment($member->id, $project, $user, $originalFilename);
                     });
                     
-                    // Broadcast attachment via WebSocket for real-time display
-                    $attachmentData = [
-                        'id' => $attachment->id,
-                        'type' => 'attachment',
-                        'user_id' => $user->id,
-                        'message' => "Shared a file: {$attachment->original_filename}",
-                        'attachment' => [
-                            'id' => $attachment->id,
-                            'original_filename' => $attachment->original_filename,
-                            'file_size' => $attachment->file_size,
-                            'mime_type' => $attachment->mime_type,
-                            'project_id' => $projectId
-                        ],
-                        'user_name' => $user->name,
-                        'user_initials' => $this->getInitials($user->name),
-                        'user_color' => $this->getUserColor($user->id),
-                        'time' => $attachment->created_at->format('M j, Y \a\t g:i A'),
-                        'timestamp' => $attachment->created_at->timestamp * 1000,
-                        'is_me' => true
-                    ];
-                    
-                    broadcast(new ProjectUpdated($project, $user, $attachmentData))->toOthers();
+                    // Only broadcast attachment if file actually exists on disk
+                    $attachmentFullPath = storage_path('app/private/' . $attachment->file_path);
+                    $attachmentFullPath = str_replace('/', DIRECTORY_SEPARATOR, $attachmentFullPath);
+                    if (file_exists($attachmentFullPath) || Storage::disk('private')->exists($attachment->file_path)) {
+                        // Broadcast attachment via WebSocket for real-time display
+                        $attachmentData = [
+                            'id' => 'att-' . $attachment->id,  // Prefix to avoid collision with message IDs
+                            'type' => 'attachment',
+                            'user_id' => $user->id,
+                            'message' => "Shared a file: {$attachment->original_filename}",
+                            'attachment' => [
+                                'id' => $attachment->id,
+                                'original_filename' => $attachment->original_filename,
+                                'file_size' => $attachment->file_size,
+                                'mime_type' => $attachment->mime_type,
+                                'project_id' => $projectId
+                            ],
+                            'user_name' => $user->name,
+                            'user_initials' => $this->getInitials($user->name),
+                            'user_color' => $this->getUserColor($user->id),
+                            'time' => $attachment->created_at->format('M j, Y \a\t g:i A'),
+                            'timestamp' => $attachment->created_at->timestamp * 1000,
+                            'is_me' => true
+                        ];
+                        
+                        broadcast(new ProjectUpdated($project, $user, $attachmentData))->toOthers();
+                    }
                 }
             }
 
@@ -325,16 +408,41 @@ class ProjectController extends Controller
                 ->where('id', $attachmentId)
                 ->firstOrFail();
 
-            // Check if file exists
-            if (!Storage::disk('private')->exists($attachment->file_path)) {
-                abort(404, 'File not found');
+            $fullPath = storage_path('app/private/' . $attachment->file_path);
+            // Normalize path for Windows
+            $fullPath = str_replace('/', DIRECTORY_SEPARATOR, $fullPath);
+            $storageExists = Storage::disk('private')->exists($attachment->file_path);
+            $nativeExists = file_exists($fullPath);
+
+            // Check if file exists (try both methods for Windows compatibility)
+            if (!$storageExists && !$nativeExists) {
+                // Return professional HTML error response
+                return response()->view('errors.file-not-found', [
+                    'filename' => $attachment->original_filename,
+                    'project_name' => $project->name,
+                    'error_message' => 'The attachment file is no longer available'
+                ], 404);
             }
 
-            // Download file
+            // Use Laravel's response method for proper download handling
+            $mimeType = $attachment->mime_type ?: 'application/octet-stream';
+            
+            if ($nativeExists) {
+                return response()->download($fullPath, $attachment->original_filename, [
+                    'Content-Type' => $mimeType,
+                    'Content-Disposition' => 'attachment; filename="' . $attachment->original_filename . '"'
+                ]);
+            }
+
+            // Fallback to Laravel Storage
             return Storage::disk('private')->download($attachment->file_path, $attachment->original_filename);
         } catch (\Exception $e) {
-            \Log::error('downloadAttachment failed: ' . $e->getMessage());
-            abort(404, 'File not found');
+            // Return professional HTML error response
+            return response()->view('errors.file-not-found', [
+                'filename' => 'Unknown File',
+                'project_name' => 'Unknown Project',
+                'error_message' => 'The attachment file is no longer available'
+            ], 404);
         }
     }
 

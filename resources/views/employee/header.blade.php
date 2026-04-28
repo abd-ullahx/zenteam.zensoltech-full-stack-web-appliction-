@@ -228,7 +228,7 @@
 <!-- Mobile Sidebar Offcanvas -->
 <div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarOffcanvas" aria-labelledby="sidebarOffcanvasLabel" style="background: #0A1C2F; width: 280px;">
     <div class="offcanvas-header border-bottom border-secondary">
-        <h5 class="offcanvas-title text-white" id="sidebarOffcanvasLabel">Menu</h5>
+        <h5 class="offcanvas-title text-white" id="sidebarOffcanvasLabel">ZenTeams</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body p-0">

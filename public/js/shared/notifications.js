@@ -185,6 +185,15 @@ class NotificationManager {
         if (this.isAnyModalOpen()) {
             return; // User sees messages directly in modal
         }
+
+        // Suppress project/chat notifications if that project chat is currently active
+        const activeProjectId = window.notificationContext?.type === 'project' && window.notificationContext?.active
+            ? String(window.notificationContext.id)
+            : null;
+        const notifProjectId = this.getProjectIdFromNotification(notification);
+        if (activeProjectId && notifProjectId && String(notifProjectId) === activeProjectId) {
+            return;
+        }
         
         // Update badge count
         const currentCount = parseInt(this.badgeElement?.textContent || '0');
@@ -195,11 +204,15 @@ class NotificationManager {
         
         // Show browser notification if permitted
         if ('Notification' in window && Notification.permission === 'granted') {
+            // Modal might have opened after the event was received
+            if (this.isAnyModalOpen()) return;
             this.showBrowserNotification(notification);
         }
         
         // Show toast notification with type-based styling (only if not already shown)
         if (!this.shownNotificationIds.has(notification.id)) {
+            // Modal might have opened after the event was received
+            if (this.isAnyModalOpen()) return;
             this.shownNotificationIds.add(notification.id);
             // Save to localStorage
             localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
@@ -473,6 +486,24 @@ class NotificationManager {
                 
                 // Only show toast if this notification hasn't been shown yet
                 if (!this.shownNotificationIds.has(latestNotif.id)) {
+                    // Modal might have opened while the fetch was in flight
+                    if (this.isAnyModalOpen()) {
+                        this.updateBadge(data.unread_count);
+                        this.render(data.notifications);
+                        return;
+                    }
+
+                    // Suppress project/chat notifications if that project chat is currently active
+                    const activeProjectId = window.notificationContext?.type === 'project' && window.notificationContext?.active
+                        ? String(window.notificationContext.id)
+                        : null;
+                    const notifProjectId = this.getProjectIdFromNotification(latestNotif);
+                    if (activeProjectId && notifProjectId && String(notifProjectId) === activeProjectId) {
+                        this.updateBadge(data.unread_count);
+                        this.render(data.notifications);
+                        return;
+                    }
+
                     this.shownNotificationIds.add(latestNotif.id);
                     // Save to localStorage
                     localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
