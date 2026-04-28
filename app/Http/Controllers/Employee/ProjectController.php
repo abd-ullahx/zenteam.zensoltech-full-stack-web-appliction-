@@ -272,6 +272,29 @@ class ProjectController extends Controller
                     $project->teamMembers->where('id', '!=', $user->id)->each(function($member) use ($project, $user, $originalFilename) {
                         \App\Models\Notification::notifyProjectAttachment($member->id, $project, $user, $originalFilename);
                     });
+                    
+                    // Broadcast attachment via WebSocket for real-time display
+                    $attachmentData = [
+                        'id' => $attachment->id,
+                        'type' => 'attachment',
+                        'user_id' => $user->id,
+                        'message' => "Shared a file: {$attachment->original_filename}",
+                        'attachment' => [
+                            'id' => $attachment->id,
+                            'original_filename' => $attachment->original_filename,
+                            'file_size' => $attachment->file_size,
+                            'mime_type' => $attachment->mime_type,
+                            'project_id' => $projectId
+                        ],
+                        'user_name' => $user->name,
+                        'user_initials' => $this->getInitials($user->name),
+                        'user_color' => $this->getUserColor($user->id),
+                        'time' => $attachment->created_at->format('M j, Y \a\t g:i A'),
+                        'timestamp' => $attachment->created_at->timestamp * 1000,
+                        'is_me' => true
+                    ];
+                    
+                    broadcast(new ProjectUpdated($project, $user, $attachmentData))->toOthers();
                 }
             }
 

@@ -3,6 +3,19 @@
  * All employee-specific functionality consolidated
  */
 
+// Global helper: Hide context menu
+function hideContextMenu() {
+    const contextMenu = document.getElementById('messageContextMenu');
+    if (contextMenu) {
+        contextMenu.classList.add('d-none');
+        contextMenu.style.display = 'none';
+    }
+    document.querySelectorAll('.dropdown-menu.show').forEach(menu => {
+        menu.classList.remove('show');
+    });
+}
+window.hideContextMenu = hideContextMenu;
+
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize all employee components
     initProjects();
@@ -192,6 +205,120 @@ function initChatSystem() {
             this.style.height = this.scrollHeight + 'px';
         });
     });
+    
+    // Mobile keyboard handling - scroll to bottom when focusing input
+    document.querySelectorAll('.chat-input').forEach(input => {
+        input.addEventListener('focus', function() {
+            handleKeyboardOpen(this);
+        });
+        
+        // Handle keyboard close on blur
+        input.addEventListener('blur', function() {
+            // Small delay to let keyboard close
+            setTimeout(() => {
+                handleKeyboardClose();
+            }, 100);
+        });
+    });
+    
+    // Android keyboard handling via visualViewport
+    if ('visualViewport' in window) {
+        window.visualViewport.addEventListener('resize', function() {
+            const activeModal = document.querySelector('.project-chat-modal.show');
+            if (activeModal) {
+                const modalContent = activeModal.querySelector('.modal-content');
+                const chatContainer = activeModal.querySelector('.chat-container');
+                const focusedInput = activeModal.querySelector('.chat-input:focus');
+                const modalDialog = activeModal.querySelector('.modal-dialog');
+                
+                // Adjust modal height to match visible viewport (excluding keyboard)
+                if (modalContent && window.visualViewport) {
+                    const vh = window.visualViewport.height;
+                    modalContent.style.height = vh + 'px';
+                    modalContent.style.maxHeight = vh + 'px';
+                }
+
+                // Keep the whole modal aligned with the visual viewport (iOS/Android address bar + keyboard)
+                if (window.visualViewport) {
+                    const vv = window.visualViewport;
+                    const topOffset = Math.max(0, vv.offsetTop || 0);
+
+                    activeModal.style.top = topOffset + 'px';
+                    activeModal.style.height = vv.height + 'px';
+                    if (modalDialog) {
+                        modalDialog.style.top = '0px';
+                        modalDialog.style.height = '100%';
+                    }
+                }
+                
+                // Scroll chat to bottom when keyboard resizes viewport
+                if (chatContainer && focusedInput) {
+                    setTimeout(() => {
+                        chatContainer.scrollTop = chatContainer.scrollHeight;
+                    }, 100);
+                }
+            }
+        });
+        
+        // Also handle on initial keyboard show
+        window.addEventListener('resize', function() {
+            const activeModal = document.querySelector('.project-chat-modal.show');
+            const chatContainer = activeModal?.querySelector('.chat-container');
+            const focusedInput = activeModal?.querySelector('.chat-input:focus');
+            if (activeModal && chatContainer && focusedInput) {
+                setTimeout(() => {
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }, 100);
+            }
+        });
+    }
+}
+
+function handleKeyboardOpen(input) {
+    const projectId = input.dataset.projectId;
+    const chatContainer = document.getElementById(`chatContainer${projectId}`);
+    const modalContent = input.closest('.modal-content');
+    const activeModal = input.closest('.project-chat-modal');
+    
+    // iOS keyboard handling - shrink modal to visible area
+    if (modalContent && window.visualViewport) {
+        const vv = window.visualViewport;
+        const visibleHeight = vv.height;
+        modalContent.style.height = visibleHeight + 'px';
+        modalContent.style.maxHeight = visibleHeight + 'px';
+    }
+
+    if (activeModal && window.visualViewport) {
+        const vv = window.visualViewport;
+        const topOffset = Math.max(0, vv.offsetTop || 0);
+
+        activeModal.style.top = topOffset + 'px';
+        activeModal.style.height = vv.height + 'px';
+    }
+    
+    // Small delay to let keyboard open
+    setTimeout(() => {
+        if (chatContainer) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+    }, 300);
+}
+
+// Handle keyboard close - restore full height
+function handleKeyboardClose() {
+    const activeModal = document.querySelector('.project-chat-modal.show');
+    if (activeModal) {
+        const modalContent = activeModal.querySelector('.modal-content');
+        if (modalContent) {
+            // Restore full height
+            modalContent.style.height = '';
+            modalContent.style.maxHeight = '';
+        }
+
+        // Restore modal positioning/height so it doesn't stay half-cut after keyboard closes
+        activeModal.style.top = '';
+        activeModal.style.height = '';
+    }
 }
 
 /* ============================================
@@ -513,8 +640,11 @@ function initProjectChat() {
 
 function handleWebSocketMessage(e) {
     console.log('WebSocket received event:', e);
+    console.log('Message type:', e.message?.type);
+    console.log('Is attachment:', e.message?.type === 'attachment');
     
     if (!e || !e.message) {
+        console.log('No message in event, reloading all active chats');
         window.activeProjectIds.forEach(projectId => loadMessages(projectId, true));
         return;
     }
@@ -565,10 +695,29 @@ function handleWebSocketMessage(e) {
     const existingMsg = document.querySelector(`[data-message-id="${e.message.id}"]`);
     if (existingMsg) return; // Already displayed, skip
     
+    // For attachments from other users, show them normally
+    if (e.message.type === 'attachment' && e.message.user_id != window.currentUserId) {
+        console.log('Processing attachment message from other user:', e.message);
+        console.log('Attachment data:', e.message.attachment);
+        
+        window.activeProjectIds.forEach(projectId => {
+            const chatContainer = document.getElementById(`chatContainer${projectId}`);
+            const chatLoader = document.getElementById(`chatLoader${projectId}`);
+            
+            if (chatContainer) {
+                if (chatLoader) chatLoader.classList.add('d-none');
+                chatContainer.classList.remove('d-none');
+                console.log('Appending attachment to chat container:', projectId);
+                appendMessageToChat(chatContainer, e.message);
+            }
+        });
+        return;
+    }
+    
     // Skip messages from current user (already shown via optimistic update)
     // This prevents duplicate messages when sender sees their own message via broadcast
     if (e.message.user_id == window.currentUserId) {
-        // Check if we recently sent a message with same content
+        // For text messages, check if we recently sent a message with same content
         const recentMsgs = document.querySelectorAll('.chat-message-me');
         for (const msg of recentMsgs) {
             const timeElement = msg.querySelector('.message-time');
@@ -656,11 +805,15 @@ async function loadMessages(projectId, silentMode = false) {
 
 // Append a single message to chat container
 function appendMessageToChat(chatContainer, msg) {
-    const existingMsg = chatContainer.querySelector(`[data-message-id="${msg.id}"]`);
-    if (existingMsg) return;
+    console.log('appendMessageToChat called with:', msg);
+    console.log('Message type:', msg.type);
+    console.log('Is attachment:', msg.type === 'attachment');
     
-    const placeholder = chatContainer.querySelector('.text-center');
-    if (placeholder) placeholder.remove();
+    const existingMsg = chatContainer.querySelector(`[data-message-id="${msg.id}"]`);
+    if (existingMsg) {
+        console.log('Message already exists, skipping');
+        return;
+    }
     
     // Extract projectId from chatContainer ID (chatContainer${projectId})
     const projectId = chatContainer.id.replace('chatContainer', '');
@@ -669,6 +822,9 @@ function appendMessageToChat(chatContainer, msg) {
     const messageTimestamp = msg.timestamp || Date.now();
     const initialTimeText = getRelativeTime(messageTimestamp);
     const isAttachment = msg.type === 'attachment';
+    
+    console.log('Is attachment flag:', isAttachment);
+    console.log('Attachment data:', msg.attachment);
     
     const messageHtml = `
         <div class="chat-message ${msg.is_me ? 'chat-message-me' : 'chat-message-other'} mb-3" data-message-id="${msg.id}" data-timestamp="${messageTimestamp}">
@@ -703,10 +859,41 @@ function getMessageActionsHtml(msg) {
 }
 
 function getAttachmentHtml(msg) {
+    console.log('Generating attachment HTML for:', msg);
+    
+    // Handle uploading state
+    if (msg.uploading) {
+        console.log('Generating uploading HTML');
+        return `
+            <div class="attachment-message uploading">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="spinner-border spinner-border-sm" role="status">
+                        <span class="visually-hidden">Uploading...</span>
+                    </div>
+                    <span>Uploading ${msg.attachment.original_filename}...</span>
+                </div>
+                <div class="progress" style="height: 4px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
+                </div>
+            </div>
+        `;
+    }
+    
     if (isImage(msg.attachment.mime_type)) {
         return `
             <div class="attachment-message">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="fas fa-${getFileIcon(msg.attachment.mime_type)}"></i>
+                    <span>Shared a file</span>
+                </div>
                 <img src="/employee/projects/${msg.attachment.project_id}/attachments/${msg.attachment.id}/download" class="img-fluid rounded" style="max-height: 200px; max-width: 100%; cursor: pointer;" alt="${msg.attachment.original_filename}" onclick="showImagePreview('${msg.attachment.original_filename}', '/employee/projects/${msg.attachment.project_id}/attachments/${msg.attachment.id}/download', ${msg.attachment.id})">
+                <div class="mt-2">
+                    <a href="#" class="text-decoration-none d-flex align-items-center gap-2 ${msg.is_me ? 'text-white' : 'text-primary'}" onclick="downloadInline('/employee/projects/${msg.attachment.project_id}/attachments/${msg.attachment.id}/download', '${msg.attachment.original_filename}'); return false;">
+                        <i class="fas fa-download"></i>
+                        <span>${msg.attachment.original_filename}</span>
+                        <small>(${formatFileSize(msg.attachment.file_size)})</small>
+                    </a>
+                </div>
             </div>
         `;
     }
@@ -821,9 +1008,51 @@ async function uploadAttachments(projectId, files) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const chatContainer = document.getElementById(`chatContainer${projectId}`);
     
-    const formData = new FormData();
+    // Get current user info for optimistic update
+    const currentUserName = document.querySelector('.user-name')?.textContent || 'You';
+    const currentUserInitials = currentUserName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    const currentUserColor = ['#1E40AF', '#9333EA', '#059669', '#DC2626', '#D97706', '#2563EB'][window.currentUserId % 6];
+    const currentTimestamp = Date.now();
+    
     // Convert FileList to Array for compatibility
     const filesArray = Array.from(files);
+    const tempAttachmentIds = [];
+    
+    // Create optimistic attachment messages for each file
+    filesArray.forEach((file, index) => {
+        const tempId = 'temp-attachment-' + Date.now() + '-' + index;
+        tempAttachmentIds.push(tempId);
+        
+        const optimisticAttachment = {
+            id: tempId,
+            type: 'attachment',
+            user_id: window.currentUserId,
+            message: `Sharing ${file.name}...`,
+            attachment: {
+                id: tempId,
+                original_filename: file.name,
+                file_size: file.size,
+                mime_type: file.type,
+                project_id: projectId
+            },
+            user_name: currentUserName,
+            user_initials: currentUserInitials,
+            user_color: currentUserColor,
+            is_me: true,
+            timestamp: currentTimestamp + index, // Slightly different timestamps for ordering
+            uploading: true // Flag to show uploading state
+        };
+        
+        // Add optimistic attachment to UI immediately
+        if (chatContainer) {
+            const placeholder = chatContainer.querySelector('.text-center.text-muted');
+            if (placeholder) placeholder.remove();
+            
+            appendMessageToChat(chatContainer, optimisticAttachment);
+        }
+    });
+    
+    const formData = new FormData();
     filesArray.forEach((file, index) => formData.append(`files[${index}]`, file));
     
     try {
@@ -836,12 +1065,34 @@ async function uploadAttachments(projectId, files) {
         if (!response.ok) throw new Error('Upload failed');
         
         const result = await response.json();
+        
         if (result.attachments && result.attachments.length > 0) {
+            console.log('Attachments uploaded successfully, reloading messages to show them');
+            
+            // Remove optimistic attachments immediately
+            tempAttachmentIds.forEach(tempId => {
+                const tempElement = chatContainer?.querySelector(`[data-message-id="${tempId}"]`);
+                if (tempElement) tempElement.remove();
+            });
+            
+            // Reload messages to show the real attachments
             loadMessages(projectId, true);
+        } else {
+            // No attachments were actually uploaded, remove all optimistic messages
+            tempAttachmentIds.forEach(tempId => {
+                const tempElement = chatContainer?.querySelector(`[data-message-id="${tempId}"]`);
+                if (tempElement) tempElement.remove();
+            });
         }
     } catch (error) {
         console.error('Upload failed:', error);
         showToast('Failed to upload files', 'error');
+        
+        // Remove optimistic attachments on error
+        tempAttachmentIds.forEach(tempId => {
+            const tempElement = chatContainer?.querySelector(`[data-message-id="${tempId}"]`);
+            if (tempElement) tempElement.remove();
+        });
     }
 }
 

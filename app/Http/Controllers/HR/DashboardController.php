@@ -730,4 +730,93 @@ class DashboardController extends Controller
             return redirect()->back()->with('error', 'Failed to update profile. Please try again.');
         }
     }
+
+    /**
+     * Show attendance summary page for HR with monthly filter
+     */
+    public function attendanceSummary(Request $request)
+    {
+        // Get month filter (default to current month)
+        $month = $request->input('month', now()->format('Y-m'));
+        
+        // Validate month format
+        try {
+            $monthDate = \Carbon\Carbon::createFromFormat('Y-m', $month);
+            if (!$monthDate) {
+                throw new \Exception('Invalid month format');
+            }
+        } catch (\Exception $e) {
+            $monthDate = now();
+            $month = $monthDate->format('Y-m');
+        }
+        
+        // Set date range for the selected month
+        $startOfMonth = $monthDate->copy()->startOfMonth();
+        $endOfMonth = $monthDate->copy()->endOfMonth();
+        
+        // Fetch all attendance records for the selected month (all employees)
+        $attendances = Attendance::with('user')
+            ->whereDate('created_at', '>=', $startOfMonth)
+            ->whereDate('created_at', '<=', $endOfMonth)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        // Process attendance records with calculated fields
+        $processedAttendances = $attendances->groupBy(function($attendance) {
+            return $attendance->created_at->format('Y-m-d') . '_' . $attendance->user_id;
+        })->map(function($dayAttendances) {
+            // Take the most recent attendance record for each day/employee
+            $attendance = $dayAttendances->sortByDesc('created_at')->first();
+            $date = $attendance->created_at;
+            $dayName = $date->format('l');
+            $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
+            
+            // Calculate hours
+            if ($attendance->check_in_time && $attendance->check_out_time) {
+                $hours = $attendance->check_in_time->diffInHours($attendance->check_out_time);
+                $payrollHours = min($hours, 8);
+                $status = 'present';
+            } else {
+                $hours = 0;
+                $payrollHours = 0;
+                $status = $isWeekend ? 'weekend' : 'absent';
+            }
+            
+            return [
+                'id' => $attendance->id,
+                'date' => $date,
+                'day_name' => $dayName,
+                'employee_name' => $attendance->user->name ?? 'Unknown',
+                'employee_initials' => $this->getInitials($attendance->user->name ?? 'U'),
+                'employee_color' => $this->getAvatarColor($attendance->user->name ?? 'Unknown'),
+                'check_in' => $attendance->check_in_time?->format('h:i A'),
+                'check_out' => $attendance->check_out_time?->format('h:i A'),
+                'break_duration' => $attendance->break_duration ?? '-',
+                'hours' => $hours,
+                'payroll_hours' => $payrollHours,
+                'status' => $status,
+                'is_weekend' => $isWeekend,
+            ];
+        })->values(); // Reset array keys after grouping
+        
+        // Calculate summary statistics from processed data
+        $totalWorkedHours = $processedAttendances->sum('hours');
+        $totalPayrollHours = $processedAttendances->sum('payroll_hours');
+        $presentDays = $processedAttendances->where('status', 'present')->count();
+        $absentDays = $processedAttendances->where('status', 'absent')->count();
+        
+        // Add flash message if no records found
+        if ($processedAttendances->isEmpty()) {
+            session()->flash('info', 'No attendance records found for ' . $monthDate->format('F Y') . '.');
+        }
+        
+        return view('hr.attendance-summary', compact(
+            'processedAttendances',
+            'totalWorkedHours',
+            'totalPayrollHours',
+            'presentDays',
+            'absentDays',
+            'month'
+        ));
+    }
 }

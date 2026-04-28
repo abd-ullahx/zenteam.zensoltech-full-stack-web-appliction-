@@ -43,6 +43,7 @@ class ProfileController extends Controller
             'name' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:255',
             'phone' => ['required', 'string', 'regex:/^(\+92|0)?[0-9]{10,11}$/'],
             'address' => 'required|string|regex:/^[a-zA-Z0-9\s,.-]+$/|min:5|max:255',
+            'permanent_address' => 'required|string|regex:/^[a-zA-Z0-9\s,.-]+$/|min:10|max:255',
             'emergency_contact_name' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:255',
             'emergency_contact_phone' => ['required', 'string', 'regex:/^(\+92|0)?[0-9]{10,11}$/'],
             'emergency_contact_relationship' => 'required|string|regex:/^[a-zA-Z\s]+$/|min:3|max:100',
@@ -51,6 +52,9 @@ class ProfileController extends Controller
             'phone.regex' => 'Phone number must be in format 03XXXXXXXXX or +923XXXXXXXXX.',
             'address.regex' => 'Address should only contain letters, numbers, spaces, and punctuation.',
             'address.required' => 'Address is required.',
+            'permanent_address.regex' => 'Permanent address should only contain letters, numbers, spaces, and punctuation.',
+            'permanent_address.required' => 'Permanent address is required.',
+            'permanent_address.min' => 'Permanent address must be at least 10 characters.',
             'emergency_contact_name.regex' => 'Emergency contact name should only contain letters and spaces.',
             'emergency_contact_phone.regex' => 'Emergency contact phone must be in format 03XXXXXXXXX or +923XXXXXXXXX.',
             'emergency_contact_relationship.regex' => 'Relationship should only contain letters and spaces.',
@@ -79,6 +83,7 @@ class ProfileController extends Controller
         if ($user->employeeProfile) {
             $user->employeeProfile->update([
                 'address' => $validated['address'],
+                'permanent_address' => $validated['permanent_address'],
                 'emergency_contact_name' => ucwords(strtolower($validated['emergency_contact_name'])),
                 'emergency_contact_phone' => $normalizedEmergencyPhone,
                 'emergency_contact_relationship' => ucwords(strtolower($validated['emergency_contact_relationship'])),
