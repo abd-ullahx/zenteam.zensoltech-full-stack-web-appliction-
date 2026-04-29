@@ -200,7 +200,6 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     
     // Attendance Summary Routes
     Route::get('/attendance-summary', [App\Http\Controllers\HR\DashboardController::class, 'attendanceSummary'])->name('attendance.summary');
-    
     // Reports Routes
     Route::get('/reports', [App\Http\Controllers\HR\DashboardController::class, 'reports'])->name('reports');
     

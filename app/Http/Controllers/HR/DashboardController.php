@@ -730,7 +730,6 @@ class DashboardController extends Controller
             return redirect()->back()->with('error', 'Failed to update profile. Please try again.');
         }
     }
-
     /**
      * Show attendance summary page for HR with monthly filter
      */

@@ -4,7 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
+<<<<<<< HEAD
+    "content-hash": "a1f9b2a9c3a338b60031312a95f18ce8",
+=======
     "content-hash": "9450b126356551d7b056ad929325e23a",
+>>>>>>> 11993c56ad809d9d4621c9058b97caf056a08947
     "packages": [
         {
             "name": "brick/math",
@@ -1667,6 +1671,8 @@
             "time": "2026-03-23T14:35:33+00:00"
         },
         {
+<<<<<<< HEAD
+=======
             "name": "laravel/reverb",
             "version": "v1.10.0",
             "source": {
@@ -1746,6 +1752,7 @@
             "time": "2026-03-29T14:51:57+00:00"
         },
         {
+>>>>>>> 11993c56ad809d9d4621c9058b97caf056a08947
             "name": "laravel/sanctum",
             "version": "v4.3.1",
             "source": {
