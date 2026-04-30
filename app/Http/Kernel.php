@@ -18,5 +18,8 @@ class Kernel extends HttpKernel
     protected $middlewareAliases = [
         'auth' => \App\Http\Middleware\Authenticate::class,
         'role' => \App\Http\Middleware\RoleMiddleware::class,
+        'checkrole' => \App\Http\Middleware\CheckRole::class,
+        'employee' => \App\Http\Middleware\EmployeeMiddleware::class,
+        'hr' => \App\Http\Middleware\HRMiddleware::class,
     ];
 }

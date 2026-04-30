@@ -1086,6 +1086,40 @@ h5.fw-semibold::before {
     border-color: rgba(255, 255, 255, 0.5);
 }
 
+/* Profile Icon - Match notification bell style */
+.profile-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 16px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.profile-icon:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Logout button hover - Red color */
+.user-dropdown-menu .dropdown-item:hover .fa-sign-out-alt,
+.user-dropdown-menu .dropdown-item:active .fa-sign-out-alt,
+.user-dropdown-menu .dropdown-item:focus .fa-sign-out-alt {
+    color: #dc3545 !important;
+}
+
+.user-dropdown-menu button.dropdown-item:hover,
+.user-dropdown-menu button.dropdown-item:active {
+    color: #dc3545;
+    background-color: rgba(220, 53, 69, 0.1);
+}
+
 .notification-badge {
     position: absolute;
     top: -2px;

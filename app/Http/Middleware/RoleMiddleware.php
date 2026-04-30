@@ -22,8 +22,7 @@ class RoleMiddleware
                 'admin' => redirect()->route('admin.dashboard'),
                 'hr' => redirect()->route('hr.dashboard'),
                 'manager' => redirect()->route('manager.dashboard'),
-                'employee' => redirect()->route('employee.dashboard'),
-                'candidate' => redirect()->route('candidate.dashboard'),
+                'employee', 'candidate' => redirect()->route('employee.dashboard'),
                 default => redirect()->route('login')
             };
         }

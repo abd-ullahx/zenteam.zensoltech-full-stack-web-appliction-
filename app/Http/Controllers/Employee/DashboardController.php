@@ -54,9 +54,14 @@ class DashboardController extends Controller
         $taskStats = $this->getTaskStatsOptimized($userId);
 
         // Get leave balance with caching
-        $leaveBalances = Cache::remember('leave_balances_' . $userId, 600, function() use ($userId) {
-            return $this->leaveBalanceService->getAllLeaveBalances($userId);
-        });
+        try {
+            $leaveBalances = Cache::remember('leave_balances_' . $userId, 600, function() use ($userId) {
+                return $this->leaveBalanceService->getAllLeaveBalances($userId);
+            });
+        } catch (\Exception $e) {
+            \Log::warning('Leave balance fetch failed: ' . $e->getMessage());
+            $leaveBalances = collect();
+        }
 
         // Get recent leave requests
         $recentLeaveRequests = LeaveRequest::where('user_id', $userId)
@@ -82,10 +87,20 @@ class DashboardController extends Controller
             ->get();
 
         // Get chart data from backend
-        $chartData = $this->getChartData($userId);
+        try {
+            $chartData = $this->getChartData($userId);
+        } catch (\Exception $e) {
+            \Log::warning('Chart data fetch failed: ' . $e->getMessage());
+            $chartData = [];
+        }
 
         // Get dashboard stats
-        $dashboardStats = $this->getDashboardStats($userId);
+        try {
+            $dashboardStats = $this->getDashboardStats($userId);
+        } catch (\Exception $e) {
+            \Log::warning('Dashboard stats fetch failed: ' . $e->getMessage());
+            $dashboardStats = [];
+        }
 
         // Get visible quick actions based on user role
         $quickActions = $this->getQuickActions($user->role);

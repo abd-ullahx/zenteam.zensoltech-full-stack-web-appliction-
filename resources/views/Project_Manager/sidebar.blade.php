@@ -90,14 +90,6 @@
             </li>
 
             <li>
-                <a href="/project_manager/Dailytask"
-                   class="flex items-center gap-3 px-5 py-3 
-                   {{ request()->is('project_manager/Dailytask*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10 transition' }}">
-                    <i class="fas fa-file-alt"></i> Daily Task Updates
-                </a>
-            </li>
-
-            <li>
                 <a href="/project_manager/attendance"
                    class="flex items-center gap-3 px-5 py-3 
                    {{ request()->is('project_manager/attendance*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10 transition' }}">
@@ -114,9 +106,9 @@
             </li>
 
             <li>
-                <a href="/project_manager/markattendance"
+                <a href="/project_manager/mark-attendance"
                    class="flex items-center gap-3 px-5 py-3 
-                   {{ request()->is('project_manager/markattendance*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10 transition' }}">
+                   {{ request()->is('project_manager/mark-attendance*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10 transition' }}">
                     <i class="fas fa-clipboard-check"></i> Mark Attendance
                 </a>
             </li>

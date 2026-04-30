@@ -34,6 +34,14 @@ class LoginController extends Controller
             
             $user = Auth::user();
             
+            // Check if user has a valid role assigned
+            if (empty($user->role)) {
+                Auth::logout();
+                return back()->withErrors([
+                    'email' => 'Account not configured. Please contact administrator to assign a role.',
+                ])->withInput();
+            }
+            
             // Log user login (wrapped in try-catch to prevent failures)
             try {
                 $this->auditService->logUserLogin($user);

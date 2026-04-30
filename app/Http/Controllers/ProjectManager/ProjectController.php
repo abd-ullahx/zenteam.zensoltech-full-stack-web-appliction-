@@ -84,7 +84,7 @@ public function index()
 
         $project->update($request->all());
 
-        return redirect()->route('projects.index')->with('success', 'Project updated successfully');
+        return redirect()->route('project_manager.project')->with('success', 'Project updated successfully');
     }
 
     // 🔹 Delete project

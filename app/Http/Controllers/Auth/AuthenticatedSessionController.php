@@ -29,22 +29,26 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         // ✅ Get logged-in user role
-        $role = Auth::user()->role;
+        $user = Auth::user();
+        $role = $user->role;
+        
+        // ✅ Check if user has a valid role assigned
+        if (empty($role)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            return back()->withErrors([
+                'email' => 'Account not configured. Please contact administrator to assign a role.',
+            ])->withInput();
+        }
 
         // ✅ Redirect based on role
-        if ($role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        } elseif ($role === 'hr') {
-            return redirect()->route('hr.dashboard');
-        } elseif ($role === 'project_manager') {
-            return redirect()->route('project_manager.dashboard');
-        } 
-        elseif ($role === 'employee') {
-            return redirect()->route('employee.dashboard');
-        } 
-        else {
-            return redirect()->route('dashboard');
-        }
+        return match($role) {
+            'admin' => redirect()->route('admin.dashboard'),
+            'hr' => redirect()->route('hr.dashboard'),
+            'manager' => redirect()->route('manager.dashboard'),
+            'employee', 'candidate' => redirect()->route('employee.dashboard'),
+            default => redirect()->route('employee.dashboard'),
+        };
     }
 
     /**

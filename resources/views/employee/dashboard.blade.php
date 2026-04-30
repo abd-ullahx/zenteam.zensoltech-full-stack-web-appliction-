@@ -77,38 +77,6 @@
                     </a>
                 </div>
 
-                <!-- Total Tasks Card -->
-                <div class="col-6 col-md-4 col-lg-2">
-                    <a href="{{ route('employee.my-tasks') }}" class="text-decoration-none">
-                        <div class="card stat-card-modern h-100">
-                            <div class="card-body text-center">
-                                <div class="stat-icon-modern bg-gradient-blue mb-3">
-                                    <i class="fas fa-tasks"></i>
-                                </div>
-                                <h6 class="stat-label">Total Tasks</h6>
-                                <div class="stat-value">{{ $dashboardStats['total_tasks'] ?? 0 }}</div>
-                                <small class="stat-change text-success"><i class="fas fa-arrow-up me-1"></i>+5 this week</small>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-
-                <!-- Active Tasks Card -->
-                <div class="col-6 col-md-4 col-lg-2">
-                    <a href="{{ route('employee.my-tasks') }}" class="text-decoration-none">
-                        <div class="card stat-card-modern h-100">
-                            <div class="card-body text-center">
-                                <div class="stat-icon-modern bg-gradient-orange mb-3">
-                                    <i class="fas fa-list-check"></i>
-                                </div>
-                                <h6 class="stat-label">Active Tasks</h6>
-                                <div class="stat-value">{{ $dashboardStats['active_tasks'] ?? 0 }}</div>
-                                <small class="stat-change text-warning"><i class="fas fa-exclamation-circle me-1"></i>Due soon</small>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-
                 <!-- Approved Leaves Card -->
                 <div class="col-6 col-md-4 col-lg-2">
                     <a href="{{ route('employee.my-leaves') }}" class="text-decoration-none">
