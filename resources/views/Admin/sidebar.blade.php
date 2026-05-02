@@ -13,6 +13,57 @@
         </div>
     </div>
 
+    <!-- Notifications -->
+    <div class="flex items-center gap-3 relative">
+        <button onclick="toggleNotificationDropdown()" 
+                class="relative bg-white/10 p-2 rounded-full border border-white/10 hover:bg-white/20 transition">
+            <i class="fas fa-bell text-white"></i>
+            @if(auth()->user()->notifications()->unread()->count() > 0)
+                <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                    {{ auth()->user()->notifications()->unread()->count() > 9 ? '9+' : auth()->user()->notifications()->unread()->count() }}
+                </span>
+            @endif
+        </button>
+
+        <!-- Notification Dropdown -->
+        <div id="notificationDropdown" class="hidden absolute right-0 top-12 w-80 bg-white rounded-lg shadow-lg max-h-96 overflow-hidden">
+            <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
+                <h3 class="font-semibold text-gray-800">Notifications</h3>
+            </div>
+            <div class="max-h-64 overflow-y-auto">
+                @php
+                    $notifications = auth()->user()->notifications()->latest()->limit(10)->get();
+                @endphp
+                @if($notifications->count() > 0)
+                    @foreach($notifications as $notification)
+                        <div class="px-4 py-3 border-b border-gray-100 hover:bg-gray-50 {{ !$notification->is_read ? 'bg-blue-50' : '' }}">
+                            <div class="flex items-start gap-3">
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">{{ $notification->title }}</p>
+                                    <p class="text-xs text-gray-600 mt-1">{{ $notification->message }}</p>
+                                    <p class="text-xs text-gray-400 mt-2">{{ $notification->created_at->diffForHumans() }}</p>
+                                </div>
+                                @if(!$notification->is_read)
+                                    <button onclick="markAsRead({{ $notification->id }})" class="text-blue-500 hover:text-blue-700">
+                                        <i class="fas fa-check text-xs"></i>
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                @else
+                    <div class="px-4 py-8 text-center text-gray-500">
+                        <i class="fas fa-bell-slash text-2xl mb-2"></i>
+                        <p class="text-sm">No notifications</p>
+                    </div>
+                @endif
+            </div>
+            <div class="bg-gray-50 px-4 py-2 border-t border-gray-200">
+                <a href="/admin/notifications" class="text-sm text-blue-600 hover:text-blue-800 font-medium">View all notifications</a>
+            </div>
+        </div>
+    </div>
+
     <!-- Profile -->
     <div class="flex items-center gap-3 relative">
         <button onclick="toggleDropdown()" 
@@ -164,4 +215,52 @@ function toggleDropdown() {
     const menu = document.getElementById('dropdownMenu');
     menu.classList.toggle('hidden');
 }
+
+function toggleNotificationDropdown() {
+    const dropdown = document.getElementById('notificationDropdown');
+    dropdown.classList.toggle('hidden');
+    
+    // Close other dropdowns
+    document.getElementById('dropdownMenu').classList.add('hidden');
+}
+
+function markAsRead(notificationId) {
+    fetch(`/admin/notifications/${notificationId}/read`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(event) {
+    const notificationDropdown = document.getElementById('notificationDropdown');
+    const notificationButton = event.target.closest('button[onclick="toggleNotificationDropdown()"]');
+    const profileDropdown = document.getElementById('dropdownMenu');
+    const profileButton = event.target.closest('button[onclick="toggleDropdown()"]');
+    
+    if (!notificationButton && !notificationDropdown.contains(event.target)) {
+        notificationDropdown.classList.add('hidden');
+    }
+    
+    if (!profileButton && !profileDropdown.contains(event.target)) {
+        profileDropdown.classList.add('hidden');
+    }
+});
 </script>
+
+<!-- Include admin.js for admin-specific functionality -->
+<script src="{{ asset('js/shared/notifications.js') }}"></script>
+<script src="{{ asset('js/admin.js') }}"></script>
+
+</body>
+</html>

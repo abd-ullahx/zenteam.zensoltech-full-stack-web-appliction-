@@ -3,171 +3,268 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
     <title>Zen Teams | Admin Dashboard</title>
 </head>
-<body>
-    @include('Admin.sidebar')
+<body class="bg-dashboard">
+    @include('Admin.header')
+    @include('Admin.partials.flash-messages')
     
-  <main class="pt-[90px] lg:ml-[280px] p-6 bg-slate-50 min-h-screen">
-  <div class="max-w-7xl mx-auto">
-    
-    <header class="mb-8">
-      <h1 class="text-2xl font-bold text-slate-800">Dashboard</h1>
-      <p class="text-sm text-slate-500">Welcome back, Admin</p>
-    </header>
+    <main class="main-content">
+        <div class="container-fluid py-4">
+            <!-- Page Header -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                <div>
+                    <h1 class="fs-2 fw-bold text-dark mb-1">Dashboard</h1>
+                    <p class="text-muted mb-0">Welcome back, Admin</p>
+                </div>
+            </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm relative overflow-hidden">
-        <div class="flex justify-between items-start mb-4">
-          <div class="p-2 bg-blue-500 rounded-lg">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-          </div>
-          <span class="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">+12%</span>
+            <!-- Stats Cards Row -->
+            <div class="row g-4 mb-4">
+                <!-- Total Users -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100 position-relative">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-blue">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <span class="badge badge-soft-success">+12%</span>
+                        </div>
+                        <div class="stat-label">Total Users</div>
+                        <div class="stat-value">1,248</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-primary" style="width: 75%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Employees -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-green">
+                                <i class="fas fa-user-tie"></i>
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger rounded-pill">-4%</span>
+                        </div>
+                        <div class="stat-label">Active Employees</div>
+                        <div class="stat-value">856</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-success" style="width: 85%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pending Approvals -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-warning">
+                                <i class="fas fa-clipboard-check"></i>
+                            </div>
+                            <span class="badge bg-warning-subtle text-warning rounded-pill">Action</span>
+                        </div>
+                        <div class="stat-label">Pending Approvals</div>
+                        <div class="stat-value">24</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-warning" style="width: 30%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Leave Requests -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-orange">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <span class="badge badge-soft-success">+6%</span>
+                        </div>
+                        <div class="stat-label">Leave Requests</div>
+                        <div class="stat-value">18</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-info" style="width: 45%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Row -->
+            <div class="row g-4">
+                <!-- Left Column (Charts) -->
+                <div class="col-lg-8">
+                    <!-- User Growth Chart -->
+                    <div class="chart-card mb-4">
+                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                            <h5 class="fw-semibold mb-0">User Growth</h5>
+                        </div>
+                        <div class="card-body p-4 text-center">
+                            <div class="py-4">
+                                <i class="fas fa-chart-line fa-4x text-primary mb-3"></i>
+                                <p class="text-muted">User growth chart visualization</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Trends -->
+                    <div class="chart-card">
+                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                            <h5 class="fw-semibold mb-0">Attendance Trends</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="chart-bar-container">
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 85%;"></div>
+                                        <div class="chart-bar bar-gradient-red" style="height: 10%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Mon</span>
+                                </div>
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 82%;"></div>
+                                        <div class="chart-bar bar-gradient-red" style="height: 12%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Tue</span>
+                                </div>
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 88%;"></div>
+                                        <div class="chart-bar bar-gradient-red" style="height: 8%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Wed</span>
+                                </div>
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 84%;"></div>
+                                        <div class="chart-bar bar-gradient-red" style="height: 10%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Thu</span>
+                                </div>
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 80%;"></div>
+                                        <div class="chart-bar bar-gradient-red" style="height: 15%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Fri</span>
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-center gap-4 mt-3 small">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded" style="width: 12px; height: 12px; background: linear-gradient(180deg, #10b981 0%, #059669 100%);"></div>
+                                    <span class="text-muted">Present</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded" style="width: 12px; height: 12px; background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);"></div>
+                                    <span class="text-muted">Absent</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column (Alerts, Activity, Quick Actions) -->
+                <div class="col-lg-4">
+                    <!-- System Alerts -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h5 class="fw-bold mb-0">System Alerts</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-warning d-flex align-items-start gap-3 mb-3">
+                                <i class="fas fa-exclamation-triangle mt-1 text-warning"></i>
+                                <div>
+                                    <h6 class="fw-bold small mb-1">Pending Approvals</h6>
+                                    <p class="text-muted small mb-0">24 candidate applications awaiting review</p>
+                                </div>
+                            </div>
+                            <div class="alert alert-info d-flex align-items-start gap-3 mb-0">
+                                <i class="fas fa-info-circle mt-1 text-info"></i>
+                                <div>
+                                    <h6 class="fw-bold small mb-1">System Update</h6>
+                                    <p class="text-muted small mb-0">New features available in v2.1</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h5 class="fw-bold mb-0">Recent Activity</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item d-flex align-items-start gap-3 px-0 py-3">
+                                    <div class="bg-primary rounded-circle flex-shrink-0" style="width: 8px; height: 8px; margin-top: 6px;"></div>
+                                    <div class="flex-grow-1 border-bottom pb-3">
+                                        <p class="fw-semibold small mb-1">New user registered</p>
+                                        <p class="text-muted small mb-0">John Doe • 5 min ago</p>
+                                    </div>
+                                </div>
+                                <div class="list-group-item d-flex align-items-start gap-3 px-0 py-3">
+                                    <div class="bg-success rounded-circle flex-shrink-0" style="width: 8px; height: 8px; margin-top: 6px;"></div>
+                                    <div class="flex-grow-1 border-bottom pb-3">
+                                        <p class="fw-semibold small mb-1">Leave request approved</p>
+                                        <p class="text-muted small mb-0">Jane Smith • 12 min ago</p>
+                                    </div>
+                                </div>
+                                <div class="list-group-item d-flex align-items-start gap-3 px-0 py-3">
+                                    <div class="bg-warning rounded-circle flex-shrink-0" style="width: 8px; height: 8px; margin-top: 6px;"></div>
+                                    <div>
+                                        <p class="fw-semibold small mb-1">Failed login attempt</p>
+                                        <p class="text-muted small mb-0">Unknown • 1 hour ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h5 class="fw-bold mb-0">Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <button class="btn btn-outline-secondary w-100 py-3 d-flex flex-column align-items-center gap-2">
+                                        <i class="fas fa-user-plus text-primary fa-lg"></i>
+                                        <span class="small fw-medium">Add User</span>
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-outline-secondary w-100 py-3 d-flex flex-column align-items-center gap-2">
+                                        <i class="fas fa-clock text-info fa-lg"></i>
+                                        <span class="small fw-medium">Attendance</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="text-2xl font-bold">1,248</div>
-        <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mt-1">Total Users</div>
-      </div>
+    </main>
 
-      <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-        <div class="flex justify-between items-start mb-4">
-          <div class="p-2 bg-emerald-500 rounded-lg">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-          </div>
-          <span class="text-xs font-medium text-red-600 bg-red-50 px-2 py-1 rounded">-4%</span>
-        </div>
-        <div class="text-2xl font-bold">856</div>
-        <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mt-1">Active Employees</div>
-      </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 
-      <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-        <div class="flex justify-between items-start mb-4">
-          <div class="p-2 bg-amber-500 rounded-lg">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          </div>
-          <span class="text-xs font-medium text-red-600 bg-red-50 px-2 py-1 rounded">-2%</span>
-        </div>
-        <div class="text-2xl font-bold">24</div>
-        <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mt-1">Pending Approvals</div>
-      </div>
+<!-- Admin Notification System -->
+<script src="{{ asset('js/shared/notifications.js') }}"></script>
+<script src="{{ asset('js/admin.js') }}"></script>
 
-      <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-sm">
-        <div class="flex justify-between items-start mb-4">
-          <div class="p-2 bg-purple-500 rounded-lg">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-          </div>
-          <span class="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">+6%</span>
-        </div>
-        <div class="text-2xl font-bold">18</div>
-        <div class="text-xs text-slate-400 font-medium uppercase tracking-wider mt-1">Leave Requests</div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      
-      <div class="lg:col-span-2 space-y-6">
-        
-        <section class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-          <div class="flex items-center gap-2 mb-8">
-            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
-            <h2 class="font-bold text-slate-700">User Growth</h2>
-          </div>
-          <div class="relative h-64 w-full">
-            <svg viewBox="0 0 600 200" class="w-full h-full">
-              <path d="M0,150 Q100,120 200,100 T400,60 T600,40" fill="none" stroke="#6366f1" stroke-width="2" />
-              <g class="text-[10px] fill-slate-400 uppercase tracking-tighter">
-                <text x="0" y="195">Jan</text><text x="120" y="195">Feb</text><text x="240" y="195">Mar</text>
-                <text x="360" y="195">Apr</text><text x="480" y="195">May</text><text x="580" y="195">Jun</text>
-              </g>
-            </svg>
-          </div>
-        </section>
-
-        <section class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-          <div class="flex items-center gap-2 mb-6">
-            <div class="text-indigo-600">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            </div>
-            <h2 class="font-bold text-slate-800">Attendance Trends</h2>
-          </div>
-          <div class="flex h-64 border-l border-b border-slate-200 relative pt-4">
-            <div class="absolute -left-8 top-0 h-full flex flex-col justify-between text-[10px] text-slate-400 pb-6">
-              <span>1000</span><span>750</span><span>500</span><span>250</span><span>0</span>
-            </div>
-            <div class="flex-1 flex justify-around items-end px-4">
-              <div class="flex flex-col items-center gap-2 w-full max-w-[60px]">
-                <div class="flex items-end gap-1 h-48 w-full"><div class="bg-emerald-500 w-1/2 h-[85%] rounded-t-sm"></div><div class="bg-red-400 w-1/2 h-[10%] rounded-t-sm"></div></div>
-                <span class="text-xs text-slate-500">Mon</span>
-              </div>
-              <div class="flex flex-col items-center gap-2 w-full max-w-[60px]">
-                <div class="flex items-end gap-1 h-48 w-full"><div class="bg-emerald-500 w-1/2 h-[82%] rounded-t-sm"></div><div class="bg-red-400 w-1/2 h-[12%] rounded-t-sm"></div></div>
-                <span class="text-xs text-slate-500">Tue</span>
-              </div>
-              <div class="flex flex-col items-center gap-2 w-full max-w-[60px]">
-                <div class="flex items-end gap-1 h-48 w-full"><div class="bg-emerald-500 w-1/2 h-[88%] rounded-t-sm"></div><div class="bg-red-400 w-1/2 h-[8%] rounded-t-sm"></div></div>
-                <span class="text-xs text-slate-500">Wed</span>
-              </div>
-              <div class="flex flex-col items-center gap-2 w-full max-w-[60px]">
-                <div class="flex items-end gap-1 h-48 w-full"><div class="bg-emerald-500 w-1/2 h-[84%] rounded-t-sm"></div><div class="bg-red-400 w-1/2 h-[10%] rounded-t-sm"></div></div>
-                <span class="text-xs text-slate-500">Thu</span>
-              </div>
-              <div class="flex flex-col items-center gap-2 w-full max-w-[60px]">
-                <div class="flex items-end gap-1 h-48 w-full"><div class="bg-emerald-500 w-1/2 h-[80%] rounded-t-sm"></div><div class="bg-red-400 w-1/2 h-[15%] rounded-t-sm"></div></div>
-                <span class="text-xs text-slate-500">Fri</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-      </div>
-
-      <div class="space-y-6">
-        
-        <section class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-          <h2 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wide">System Alerts</h2>
-          <div class="space-y-3">
-            <div class="flex items-start gap-3 p-3 bg-amber-50 border border-amber-100 rounded-lg">
-              <div class="mt-0.5 text-amber-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg></div>
-              <div><h3 class="text-xs font-bold text-amber-900">Pending Approvals</h3><p class="text-[10px] text-amber-700">24 candidate applications awaiting review</p></div>
-            </div>
-            <div class="flex items-start gap-3 p-3 bg-blue-50 border border-blue-100 rounded-lg">
-              <div class="mt-0.5 text-blue-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
-              <div><h3 class="text-xs font-bold text-blue-900">System Update</h3><p class="text-[10px] text-blue-700">New features available in v2.1</p></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-          <h2 class="font-bold text-slate-800 mb-6 text-sm uppercase tracking-wide">Recent Activity</h2>
-          <div class="space-y-6">
-            <div class="flex items-start gap-3 relative"><div class="mt-1.5 w-2 h-2 rounded-full bg-blue-600 shrink-0"></div><div class="pb-4 border-b border-slate-100 w-full"><p class="text-xs font-semibold text-slate-700">New user registered</p><p class="text-[10px] text-slate-400">John Doe • 5 min ago</p></div></div>
-            <div class="flex items-start gap-3 relative"><div class="mt-1.5 w-2 h-2 rounded-full bg-emerald-500 shrink-0"></div><div class="pb-4 border-b border-slate-100 w-full"><p class="text-xs font-semibold text-slate-700">Leave request approved</p><p class="text-[10px] text-slate-400">Jane Smith • 12 min ago</p></div></div>
-            <div class="flex items-start gap-3"><div class="mt-1.5 w-2 h-2 rounded-full bg-amber-500 shrink-0"></div><div class="w-full"><p class="text-xs font-semibold text-slate-700">Failed login attempt</p><p class="text-[10px] text-slate-400">Unknown • 1 hour ago</p></div></div>
-          </div>
-        </section>
-
-        <section class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-          <h2 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wide">Quick Actions</h2>
-          <div class="grid grid-cols-2 gap-3">
-            <button class="flex flex-col items-center justify-center p-3 border border-slate-100 rounded-xl hover:bg-slate-50 transition-colors group">
-              <div class="text-indigo-500 mb-1"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg></div>
-              <span class="text-[10px] font-bold text-slate-600">Add User</span>
-            </button>
-            <button class="flex flex-col items-center justify-center p-3 border border-slate-100 rounded-xl hover:bg-slate-50 transition-colors">
-              <div class="text-blue-500 mb-1"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
-              <span class="text-[10px] font-bold text-slate-600">Attendance</span>
-            </button>
-          </div>
-        </section>
-
-      </div>
-    </div>
-  </div>
-</main>
-
-    
 </body>
 </html>

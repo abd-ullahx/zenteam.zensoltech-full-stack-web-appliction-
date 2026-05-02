@@ -24,54 +24,63 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
+        try {
+            $credentials = $request->validate([
+                'email' => 'required|email',
+                'password' => 'required',
+            ]);
 
-        if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
-            
-            $user = Auth::user();
-            
-            // Check if user has a valid role assigned
-            if (empty($user->role)) {
-                Auth::logout();
-                return back()->withErrors([
-                    'email' => 'Account not configured. Please contact administrator to assign a role.',
-                ])->withInput();
-            }
-            
-            // Log user login (wrapped in try-catch to prevent failures)
-            try {
-                $this->auditService->logUserLogin($user);
-            } catch (\Exception $e) {
-                \Log::warning('Audit log failed: ' . $e->getMessage());
-            }
-            
-            // Check if candidate has completed profile
-            if ($user->role === 'candidate') {
-                $profile = CandidateProfile::where('user_id', $user->id)->first();
+            if (Auth::attempt($credentials)) {
+                $request->session()->regenerate();
                 
-                // If no profile or profile incomplete, redirect to view-details
-                if (!$profile || !$this->isProfileComplete($profile)) {
-                    return redirect()->route('employee.view-details')
-                        ->with('info', 'Please complete your profile to continue.');
+                $user = Auth::user();
+                
+                // Check if user has a valid role assigned
+                if (empty($user->role)) {
+                    Auth::logout();
+                    return back()->withErrors([
+                        'email' => 'Account not configured. Please contact administrator to assign a role.',
+                    ])->withInput();
                 }
+                
+                // Log user login (wrapped in try-catch to prevent failures)
+                try {
+                    $this->auditService->logUserLogin($user);
+                } catch (\Exception $e) {
+                    \Log::warning('Audit log failed: ' . $e->getMessage());
+                }
+                
+                // Check if candidate has completed profile
+                if ($user->role === 'candidate') {
+                    $profile = CandidateProfile::where('user_id', $user->id)->first();
+                    
+                    // If no profile or profile incomplete, redirect to view-details
+                    if (!$profile || !$this->isProfileComplete($profile)) {
+                        return redirect()->route('employee.view-details')
+                            ->with('info', 'Please complete your profile to continue.');
+                    }
+                }
+                
+                return match($user->role) {
+                    'admin' => redirect()->route('admin.dashboard'),
+                    'hr' => redirect()->route('hr.dashboard'),
+                    'manager' => redirect()->route('manager.dashboard'),
+                    'employee', 'candidate' => redirect()->route('employee.dashboard'),
+                    default => redirect()->route('employee.dashboard'),
+                };
             }
-            
-            return match($user->role) {
-                'admin' => redirect()->route('admin.dashboard'),
-                'hr' => redirect()->route('hr.dashboard'),
-                'manager' => redirect()->route('manager.dashboard'),
-                'employee', 'candidate' => redirect()->route('employee.dashboard'),
-                default => redirect()->route('employee.dashboard'),
-            };
-        }
 
-        return back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
-        ])->withInput();
+            return back()->withErrors([
+                'email' => 'The provided credentials do not match our records.',
+            ])->withInput();
+        } catch (\Exception $e) {
+            \Log::error('Login error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            return back()->withErrors([
+                'email' => 'System error occurred. Please try again.',
+            ])->withInput();
+        }
     }
 
     public function logout(Request $request)

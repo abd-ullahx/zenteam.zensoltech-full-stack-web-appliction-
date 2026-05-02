@@ -24,8 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'employee' => \App\Http\Middleware\CheckRole::class.':employee',
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'admin.security' => \App\Http\Middleware\AdminSecurityMiddleware::class,
         ]);
         
         // Global middleware for all requests

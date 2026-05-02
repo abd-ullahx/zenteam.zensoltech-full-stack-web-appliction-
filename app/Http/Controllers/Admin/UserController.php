@@ -37,7 +37,7 @@ class UserController extends Controller
             'status'   => $request->status,
         ]);
 
-        return redirect()->route('user.index')
+        return redirect()->route('admin.users')
             ->with('success', 'User created successfully');
     }
 
@@ -79,7 +79,7 @@ class UserController extends Controller
             ]);
         }
 
-        return redirect()->route('user.index')
+        return redirect()->route('admin.users')
             ->with('success', 'User updated successfully');
     }
 
@@ -89,7 +89,7 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $user->delete();
 
-        return redirect()->route('user.index')
+        return redirect()->route('admin.users')
             ->with('success', 'User deleted successfully');
     }
 }

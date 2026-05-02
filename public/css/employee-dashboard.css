@@ -1107,17 +1107,55 @@ h5.fw-semibold::before {
     border-color: rgba(255, 255, 255, 0.5);
 }
 
-/* Logout button hover - Red color */
-.user-dropdown-menu .dropdown-item:hover .fa-sign-out-alt,
-.user-dropdown-menu .dropdown-item:active .fa-sign-out-alt,
-.user-dropdown-menu .dropdown-item:focus .fa-sign-out-alt {
+/* User Dropdown Menu - Consistent hover for all */
+.user-dropdown-menu {
+    border: none !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15) !important;
+    padding: 8px !important;
+    min-width: 200px !important;
+    background: white !important;
+}
+
+.user-dropdown-menu .dropdown-item {
+    padding: 10px 16px !important;
+    font-size: 14px !important;
+    color: #374151 !important;
+    border-radius: 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    transition: all 0.15s ease !important;
+    margin: 2px 8px !important;
+}
+
+/* All items: Light blue hover background */
+.user-dropdown-menu .dropdown-item:hover {
+    background: #f0f4ff !important;
+    color: #1f2937 !important;
+    transform: translateX(4px);
+}
+
+/* My Profile: Blue icon stays blue on hover */
+.user-dropdown-menu .dropdown-item:hover .fa-user-circle,
+.user-dropdown-menu .dropdown-item .fa-user-circle {
+    color: #3b82f6 !important;
+}
+
+/* Logout: Red icon on hover */
+.user-dropdown-menu .dropdown-item:hover .fa-sign-out-alt {
     color: #dc3545 !important;
 }
 
-.user-dropdown-menu button.dropdown-item:hover,
-.user-dropdown-menu button.dropdown-item:active {
-    color: #dc3545;
-    background-color: rgba(220, 53, 69, 0.1);
+/* No color change on click/active */
+.user-dropdown-menu .dropdown-item:active {
+    transform: scale(0.98);
+    background: #f0f4ff !important;
+}
+
+.user-dropdown-menu .dropdown-divider {
+    margin: 4px 16px !important;
+    border-color: #e5e7eb !important;
 }
 
 .notification-badge {

@@ -1,131 +1,141 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-   <meta charset="UTF-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Document</title>
+    <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
+    <title>Zen Teams | Mark Attendance</title>
 </head>
-<body>
+<body class="bg-dashboard">
+    @include('Project_Manager.header')
+    @include('Project_Manager.partials.flash-messages')
+    <main class="main-content">
+        <div class="container-fluid py-4">
+            <div class="row justify-content-center">
+                <div class="col-md-6 col-lg-4">
+                    <div class="card border-0 shadow">
+                        <div class="card-body p-4">
+                            <div class="text-center mb-4">
+                                <div class="rounded-circle bg-info-subtle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 64px; height: 64px;">
+                                    <i class="far fa-calendar-check fa-2x text-info"></i>
+                                </div>
+                                <h4 class="fw-bold text-dark">Manual Attendance Entry</h4>
+                                <p class="text-muted small mb-0">For missed check-ins or corrections</p>
+                            </div>
 
-    @include('Project_Manager.sidebar')
-    <main class="pt-[90px] lg:ml-[280px] p-6">
+                            <form>
+                                <div class="mb-3">
+                                    <label class="form-label small text-uppercase fw-bold">Date</label>
+                                    <input type="date" class="form-control" />
+                                </div>
 
-  <div class="w-full max-w-md bg-white rounded-xl shadow-lg border border-gray-100 p-8">
-    
-    <div class="flex flex-col items-center mb-8">
-      <div class="w-16 h-16 bg-teal-50 rounded-full flex items-center justify-center mb-4">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-teal-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-      </div>
-      <h1 class="text-2xl font-semibold text-gray-800">Manual Attendance Entry</h1>
-      <p class="text-sm text-gray-500 mt-1">For missed check-ins or corrections</p>
-    </div>
+                                <div class="mb-3">
+                                    <label class="form-label small text-uppercase fw-bold">Check In Time</label>
+                                    <input type="time" class="form-control" />
+                                </div>
 
-    <form class="space-y-5">
-      <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">Date</label>
-        <input type="date" class="w-full px-4 py-3 border border-gray-200 rounded-lg text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all" />
-      </div>
+                                <div class="mb-3">
+                                    <label class="form-label small text-uppercase fw-bold">Check Out Time</label>
+                                    <input type="time" class="form-control" />
+                                </div>
 
-      <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">Check In Time</label>
-        <input type="time" class="w-full px-4 py-3 border border-gray-200 rounded-lg text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all" />
-      </div>
+                                <div class="mb-3">
+                                    <label class="form-label small text-uppercase fw-bold">Reason</label>
+                                    <textarea rows="3" placeholder="Enter reason for manual entry" class="form-control"></textarea>
+                                </div>
 
-      <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">Check Out Time</label>
-        <input type="time" class="w-full px-4 py-3 border border-gray-200 rounded-lg text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all" />
-      </div>
+                                <button type="submit" class="btn btn-info w-100 text-white fw-semibold mb-3">
+                                    Submit Manual Entry
+                                </button>
 
-      <div>
-        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1">Reason</label>
-        <textarea rows="3" placeholder="Enter reason for manual entry" class="w-full px-4 py-3 border border-gray-200 rounded-lg placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all resize-none"></textarea>
-      </div>
+                                <div class="alert alert-warning py-2 text-center mb-0">
+                                    <small class="fst-italic">
+                                        Manual entries require manager approval
+                                    </small>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-      <button type="submit" class="w-full bg-teal-500 hover:bg-teal-600 text-white font-semibold py-3 rounded-lg transition-colors shadow-md">
-        Submit Manual Entry
-      </button>
+            <!-- Recent Attendance Table -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h5 class="fw-bold mb-0">Recent Attendance</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="bg-light text-muted text-uppercase small">
+                                        <tr>
+                                            <th class="py-3 px-4">Date</th>
+                                            <th class="py-3 px-4">Check In</th>
+                                            <th class="py-3 px-4">Check Out</th>
+                                            <th class="py-3 px-4">Total Hours</th>
+                                            <th class="py-3 px-4 text-end">Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="py-3 px-4 fw-medium">Today</td>
+                                            <td class="py-3 px-4 text-muted">--</td>
+                                            <td class="py-3 px-4 text-muted">--</td>
+                                            <td class="py-3 px-4 text-muted">--</td>
+                                            <td class="py-3 px-4 text-end">
+                                                <span class="badge bg-info-subtle text-info rounded-pill">Auto</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-4">
+                                                <div class="fw-medium">Mon</div>
+                                                <small class="text-muted">Mar 24</small>
+                                            </td>
+                                            <td class="py-3 px-4">
+                                                <div>09:00</div>
+                                                <small class="text-primary fw-bold">AM</small>
+                                            </td>
+                                            <td class="py-3 px-4">
+                                                <div>06:00</div>
+                                                <small class="text-primary fw-bold">PM</small>
+                                            </td>
+                                            <td class="py-3 px-4 text-warning fw-medium">9.0 hrs</td>
+                                            <td class="py-3 px-4 text-end">
+                                                <span class="badge bg-info-subtle text-info rounded-pill">Auto</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-3 px-4">
+                                                <div class="fw-medium">Fri</div>
+                                                <small class="text-muted">Mar 21</small>
+                                            </td>
+                                            <td class="py-3 px-4">
+                                                <div>09:30</div>
+                                                <small class="text-primary fw-bold">AM</small>
+                                            </td>
+                                            <td class="py-3 px-4">
+                                                <div>06:15</div>
+                                                <small class="text-primary fw-bold">PM</small>
+                                            </td>
+                                            <td class="py-3 px-4 text-warning fw-medium">8.8 hrs</td>
+                                            <td class="py-3 px-4 text-end">
+                                                <span class="badge bg-info-subtle text-info rounded-pill">Manual</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 
-      <div class="bg-orange-50 border border-orange-100 rounded-lg py-2 px-4 text-center">
-        <p class="text-xs text-orange-400 font-medium italic">
-          Manual entries require manager approval
-        </p>
-      </div>
-    </form>
-  </div>
-  <section class="w-full max-w-4xl mx-auto mt-8 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
-  <div class="px-8 py-6">
-    <h2 class="text-xl font-semibold text-gray-800">Recent Attendance</h2>
-  </div>
-
-  <div class="overflow-x-auto">
-    <table class="w-full text-left border-collapse">
-      <thead>
-        <tr class="bg-gray-50 border-y border-gray-100">
-          <th class="px-8 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Date</th>
-          <th class="px-4 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Check In</th>
-          <th class="px-4 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Check Out</th>
-          <th class="px-4 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Total Hours</th>
-          <th class="px-8 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider text-right">Type</th>
-        </tr>
-      </thead>
-
-      <tbody class="divide-y divide-gray-100">
-        <tr class="hover:bg-gray-50/50 transition-colors">
-          <td class="px-8 py-5 text-sm font-medium text-gray-600">Today</td>
-          <td class="px-4 py-5 text-sm text-gray-400">--</td>
-          <td class="px-4 py-5 text-sm text-gray-400">--</td>
-          <td class="px-4 py-5 text-sm text-gray-400">--</td>
-          <td class="px-8 py-5 text-right">
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-600">Auto</span>
-          </td>
-        </tr>
-
-        <tr class="hover:bg-gray-50/50 transition-colors">
-          <td class="px-8 py-5 text-sm font-medium text-gray-600 leading-tight">
-            Mon,<br><span class="text-xs text-gray-400">Mar 24</span>
-          </td>
-          <td class="px-4 py-5 text-sm">
-            <div class="text-gray-700">09:00</div>
-            <div class="text-[10px] font-bold text-blue-600">AM</div>
-          </td>
-          <td class="px-4 py-5 text-sm">
-            <div class="text-gray-700">06:00</div>
-            <div class="text-[10px] font-bold text-blue-600">PM</div>
-          </td>
-          <td class="px-4 py-5 text-sm text-orange-500 font-medium">9.0 hrs</td>
-          <td class="px-8 py-5 text-right">
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-600">Auto</span>
-          </td>
-        </tr>
-
-        <tr class="hover:bg-gray-50/50 transition-colors">
-          <td class="px-8 py-5 text-sm font-medium text-gray-600 leading-tight">
-            Fri,<br><span class="text-xs text-gray-400">Mar 21</span>
-          </td>
-          <td class="px-4 py-5 text-sm">
-            <div class="text-gray-700">09:30</div>
-            <div class="text-[10px] font-bold text-blue-600">AM</div>
-          </td>
-          <td class="px-4 py-5 text-sm">
-            <div class="text-gray-700">06:15</div>
-            <div class="text-[10px] font-bold text-blue-600">PM</div>
-          </td>
-          <td class="px-4 py-5 text-sm text-orange-500 font-medium">8.8 hrs</td>
-          <td class="px-8 py-5 text-right">
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-cyan-50 text-cyan-600">Manual</span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-</main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

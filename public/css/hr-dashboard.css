@@ -4317,6 +4317,23 @@
     border-color: rgba(255, 255, 255, 0.5);
 }
 
+/* My Profile: Blue icon */
+.user-dropdown-menu .dropdown-item:hover .fa-user-circle,
+.user-dropdown-menu .dropdown-item .fa-user-circle {
+    color: #3b82f6 !important;
+}
+
+/* Logout: Red icon on hover */
+.user-dropdown-menu .dropdown-item:hover .fa-sign-out-alt {
+    color: #dc3545 !important;
+}
+
+/* No color change on click/active - keep light blue */
+.user-dropdown-menu .dropdown-item:active {
+    transform: scale(0.98);
+    background: #f0f4ff !important;
+}
+
 .notification-badge {
     position: absolute;
     top: -2px;

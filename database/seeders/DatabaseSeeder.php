@@ -17,5 +17,8 @@ class DatabaseSeeder extends Seeder
     {
         // Seed leave types
         $this->call(LeaveTypeSeeder::class);
+        
+        // Seed admin user
+        $this->call(AdminUserSeeder::class);
     }
 }

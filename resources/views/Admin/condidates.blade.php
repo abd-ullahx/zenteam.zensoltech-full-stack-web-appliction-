@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
@@ -67,10 +68,10 @@
         </div>
         
         <div class="flex flex-col gap-2 w-32">
-          <button class="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-white hover:bg-emerald-600 transition-colors">
+          <button onclick="approveCandidate(2)" class="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-white hover:bg-emerald-600 transition-colors">
             <span>✓</span> Approve
           </button>
-          <button class="flex items-center justify-center gap-1.5 rounded-lg bg-rose-500 py-2 text-xs font-bold text-white hover:bg-rose-600 transition-colors">
+          <button onclick="rejectCandidate(2)" class="flex items-center justify-center gap-1.5 rounded-lg bg-rose-500 py-2 text-xs font-bold text-white hover:bg-rose-600 transition-colors">
             <span>⊘</span> Reject
           </button>
           <button class="flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors">
@@ -107,8 +108,8 @@
         </div>
         
         <div class="flex flex-col gap-2 w-32">
-          <button class="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-white"><span>✓</span> Approve</button>
-          <button class="flex items-center justify-center gap-1.5 rounded-lg bg-rose-500 py-2 text-xs font-bold text-white"><span>⊘</span> Reject</button>
+          <button onclick="approveCandidate(1)" class="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-white"><span>✓</span> Approve</button>
+          <button onclick="rejectCandidate(1)" class="flex items-center justify-center gap-1.5 rounded-lg bg-rose-500 py-2 text-xs font-bold text-white"><span>⊘</span> Reject</button>
           <button class="flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 text-xs font-medium text-gray-700"><span>👁</span> View Profile</button>
           <button class="flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 text-xs font-medium text-gray-700"><span>📄</span> Resume</button>
         </div>
@@ -139,8 +140,8 @@
         </div>
         
         <div class="flex flex-col gap-2 w-32">
-          <button class="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-white"><span>✓</span> Approve</button>
-          <button class="flex items-center justify-center gap-1.5 rounded-lg bg-rose-500 py-2 text-xs font-bold text-white"><span>⊘</span> Reject</button>
+          <button onclick="approveCandidate(3)" class="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-white"><span>✓</span> Approve</button>
+          <button onclick="rejectCandidate(3)" class="flex items-center justify-center gap-1.5 rounded-lg bg-rose-500 py-2 text-xs font-bold text-white"><span>⊘</span> Reject</button>
           <button class="flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 text-xs font-medium text-gray-700"><span>👁</span> View Profile</button>
           <button class="flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 text-xs font-medium text-gray-700"><span>📄</span> Resume</button>
         </div>
@@ -151,6 +152,75 @@
 
 </main>
 
+<script>
+// Candidate Application Actions
+function approveCandidate(applicationId) {
+    if (confirm('Are you sure you want to approve this candidate application?')) {
+        fetch(`/admin/candidates/${applicationId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Candidate application approved successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error approving candidate application', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error approving candidate application', 'error');
+        });
+    }
+}
+
+function rejectCandidate(applicationId) {
+    const reason = prompt('Please provide a reason for rejection:');
+    if (reason) {
+        fetch(`/admin/candidates/${applicationId}/reject`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ rejection_reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Candidate application rejected successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error rejecting candidate application', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error rejecting candidate application', 'error');
+        });
+    }
+}
+
+// Notification helper function
+function showNotification(message, type) {
+    // Create a simple notification toast
+    const toast = document.createElement('div');
+    toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white font-medium z-50 ${
+        type === 'success' ? 'bg-green-500' : 'bg-red-500'
+    }`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
     
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+</script>
+
 </body>
 </html>

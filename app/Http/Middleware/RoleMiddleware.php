@@ -16,8 +16,9 @@ class RoleMiddleware
 
         $user = Auth::user();
 
+        // If user's role is not in the allowed roles for this route group
         if (!in_array($user->role, $roles)) {
-            // Redirect to appropriate dashboard based on user role
+            // Force redirect to their own dashboard
             return match($user->role) {
                 'admin' => redirect()->route('admin.dashboard'),
                 'hr' => redirect()->route('hr.dashboard'),

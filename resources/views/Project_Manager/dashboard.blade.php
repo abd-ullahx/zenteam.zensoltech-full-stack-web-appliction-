@@ -5,227 +5,320 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Zen Teams | Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
+    <title>Zen Teams | Dashboard</title>
 </head>
-<body>
-    @include('Project_Manager.sidebar')
-    <main class="pt-[90px] lg:ml-[280px] p-6">
- 
-  
-
-    <header class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4">
-      <div>
-        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Dashboard</h1>
-        <p class="text-slate-500 mt-1">Real-time performance and task analytics</p>
-      </div>
-      
-    </header>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-      <div class="bg-white p-6 rounded-2xl border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow group">
-        <div class="flex justify-between items-center mb-4">
-          <span class="p-2 bg-blue-50 text-blue-600 rounded-xl group-hover:scale-110 transition-transform">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" stroke-width="2"></path></svg>
-          </span>
-          <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">+16%</span>
-        </div>
-        <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Active Projects</p>
-        <h3 class="text-3xl font-bold text-slate-900 mt-1">12</h3>
-      </div>
-
-      <div class="bg-white p-6 rounded-2xl border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-center mb-4">
-          <span class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke-width="2"></path></svg>
-          </span>
-        </div>
-        <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Tasks Pending</p>
-        <h3 class="text-3xl font-bold text-slate-900 mt-1">28</h3>
-      </div>
-
-      <div class="bg-white p-6 rounded-2xl border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-center mb-4">
-          <span class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-width="2" stroke-linecap="round"></path></svg>
-          </span>
-          <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">+11</span>
-        </div>
-        <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Completed</p>
-        <h3 class="text-3xl font-bold text-slate-900 mt-1">45</h3>
-      </div>
-
-      <div class="bg-white p-6 rounded-2xl border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-center mb-4">
-          <span class="p-2 bg-red-50 text-red-600 rounded-xl">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2"></path></svg>
-          </span>
-        </div>
-        <p class="text-sm font-medium text-slate-500 uppercase tracking-wider text-red-500">Overdue</p>
-        <h3 class="text-3xl font-bold text-slate-900 mt-1">07</h3>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <div class="lg:col-span-2 bg-white p-8 rounded-3xl border border-slate-200/60 shadow-sm">
-        <div class="flex items-center justify-between mb-8">
-          <h3 class="text-lg font-bold">Completion Rate</h3>
-          <select class="text-xs font-semibold bg-slate-50 border-none rounded-lg focus:ring-0">
-            <option>Last 7 Days</option>
-            <option>Last 30 Days</option>
-          </select>
-        </div>
-        
-        <div class="h-64 flex items-end justify-between relative group/chart">
-          <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
-            <div class="border-b border-slate-100 w-full h-0"></div>
-            <div class="border-b border-slate-100 w-full h-0"></div>
-            <div class="border-b border-slate-100 w-full h-0"></div>
-            <div class="border-b border-slate-100 w-full h-0"></div>
-          </div>
-
-          <div class="flex flex-col items-center gap-4 z-10 w-full">
-            <div class="flex items-end gap-1.5 h-48">
-              <div class="w-5 bg-blue-500/90 rounded-t-lg transition-all hover:bg-blue-600 h-[60%]"></div>
-              <div class="w-5 bg-emerald-400/90 rounded-t-lg transition-all hover:bg-emerald-500 h-[80%]"></div>
-            </div>
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-tighter">Mon</span>
-          </div>
-          <div class="flex flex-col items-center gap-4 z-10 w-full">
-            <div class="flex items-end gap-1.5 h-48">
-              <div class="w-5 bg-blue-500/90 rounded-t-lg h-[80%]"></div>
-              <div class="w-5 bg-emerald-400/90 rounded-t-lg h-[95%]"></div>
-            </div>
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-tighter">Tue</span>
-          </div>
-          <div class="flex flex-col items-center gap-4 z-10 w-full">
-            <div class="flex items-end gap-1.5 h-48">
-              <div class="w-5 bg-blue-500/90 rounded-t-lg h-[40%]"></div>
-              <div class="w-5 bg-emerald-400/90 rounded-t-lg h-[55%]"></div>
-            </div>
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-tighter">Wed</span>
-          </div>
-          <div class="flex flex-col items-center gap-4 z-10 w-full">
-            <div class="flex items-end gap-1.5 h-48">
-              <div class="w-5 bg-blue-500/90 rounded-t-lg h-[90%]"></div>
-              <div class="w-5 bg-emerald-400/90 rounded-t-lg h-[100%]"></div>
-            </div>
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-tighter">Thu</span>
-          </div>
-          <div class="flex flex-col items-center gap-4 z-10 w-full">
-            <div class="flex items-end gap-1.5 h-48">
-              <div class="w-5 bg-blue-500/90 rounded-t-lg h-[70%]"></div>
-              <div class="w-5 bg-emerald-400/90 rounded-t-lg h-[85%]"></div>
-            </div>
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-tighter">Fri</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-white p-8 rounded-3xl border border-slate-200/60 shadow-sm flex flex-col items-center justify-center">
-        <h3 class="text-lg font-bold self-start mb-10">Task Status</h3>
-        <div class="relative w-44 h-44 rounded-full flex items-center justify-center" style="background: conic-gradient(#10b981 0% 56%, #3b82f6 56% 91%, #ef4444 91% 100%);">
-          <div class="w-32 h-32 bg-white rounded-full flex flex-col items-center justify-center shadow-inner">
-            <span class="text-2xl font-black text-slate-800">80</span>
-            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-widest">Total</span>
-          </div>
-        </div>
-        
-        <div class="mt-10 space-y-3 w-full">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
-              <span class="text-sm font-medium text-slate-600">Completed</span>
-            </div>
-            <span class="text-sm font-bold">56%</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-2 h-2 rounded-full bg-blue-500"></div>
-              <span class="text-sm font-medium text-slate-600">Active</span>
-            </div>
-            <span class="text-sm font-bold">35%</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-2 h-2 rounded-full bg-red-500"></div>
-              <span class="text-sm font-medium text-slate-600">Overdue</span>
-            </div>
-            <span class="text-sm font-bold">9%</span>
-          </div>
-        </div>
-      </div>
-    </div>
- 
-  <section class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
-    <h2 class="text-xl font-bold mb-8 text-slate-800">Project Progress</h2>
+<body class="bg-dashboard">
+    @include('Project_Manager.header')
+    @include('Project_Manager.partials.flash-messages')
     
-    <div class="space-y-8">
-      <div>
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-sm font-semibold text-slate-600 tracking-tight">Design System</span>
-          <span class="text-sm font-bold text-slate-400">85%</span>
-        </div>
-        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-          <div class="bg-blue-600 h-full w-[85%] rounded-full transition-all duration-500"></div>
-        </div>
-      </div>
+    <main class="main-content">
+        <div class="container-fluid py-4">
+            <!-- Page Header -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                <div>
+                    <h1 class="fs-2 fw-bold text-dark mb-1">Dashboard</h1>
+                    <p class="text-muted mb-0">Real-time performance and task analytics</p>
+                </div>
+            </div>
 
-      <div>
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-sm font-semibold text-slate-600 tracking-tight">Mobile App</span>
-          <span class="text-sm font-bold text-slate-400">60%</span>
-        </div>
-        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-          <div class="bg-blue-600 h-full w-[60%] rounded-full transition-all duration-500"></div>
-        </div>
-      </div>
+            <!-- Stats Cards Row -->
+            <div class="row g-4 mb-4">
+                <!-- Active Projects -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100 position-relative">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-blue">
+                                <i class="fas fa-folder-open"></i>
+                            </div>
+                            <span class="badge badge-soft-success">+16%</span>
+                        </div>
+                        <div class="stat-label">Active Projects</div>
+                        <div class="stat-value">12</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-primary" style="width: 75%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-      <div>
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-sm font-semibold text-slate-600 tracking-tight">Website Redesign</span>
-          <span class="text-sm font-bold text-slate-400">40%</span>
-        </div>
-        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-          <div class="bg-blue-600 h-full w-[40%] rounded-full transition-all duration-500"></div>
-        </div>
-      </div>
+                <!-- Tasks Pending -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-orange">
+                                <i class="fas fa-tasks"></i>
+                            </div>
+                            <span class="badge bg-warning-subtle text-warning rounded-pill">Pending</span>
+                        </div>
+                        <div class="stat-label">Tasks Pending</div>
+                        <div class="stat-value">28</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-warning" style="width: 60%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-      <div>
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-sm font-semibold text-slate-600 tracking-tight">API Integration</span>
-          <span class="text-sm font-bold text-slate-400">95%</span>
+                <!-- Completed -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-green">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <span class="badge badge-soft-success">+11</span>
+                        </div>
+                        <div class="stat-label">Completed</div>
+                        <div class="stat-value">45</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-success" style="width: 90%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overdue -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="stat-icon-modern bg-gradient-warning">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger rounded-pill">Action</span>
+                        </div>
+                        <div class="stat-label text-danger">Overdue</div>
+                        <div class="stat-value text-danger">07</div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 4px;">
+                                <div class="progress-bar bg-danger" style="width: 15%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-4 mb-4">
+                <!-- Completion Rate Chart -->
+                <div class="col-lg-8">
+                    <div class="chart-card h-100">
+                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="fw-semibold mb-0">Completion Rate</h5>
+                                <select class="form-select form-select-sm" style="width: auto;">
+                                    <option>Last 7 Days</option>
+                                    <option>Last 30 Days</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <!-- Chart bars container -->
+                            <div class="chart-bar-container">
+                                <!-- Mon -->
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 65%;"></div>
+                                        <div class="chart-bar bar-gradient-blue" style="height: 80%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Mon</span>
+                                </div>
+                                <!-- Tue -->
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 80%;"></div>
+                                        <div class="chart-bar bar-gradient-blue" style="height: 95%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Tue</span>
+                                </div>
+                                <!-- Wed -->
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 45%;"></div>
+                                        <div class="chart-bar bar-gradient-blue" style="height: 60%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Wed</span>
+                                </div>
+                                <!-- Thu -->
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 90%;"></div>
+                                        <div class="chart-bar bar-gradient-blue" style="height: 100%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Thu</span>
+                                </div>
+                                <!-- Fri -->
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 70%;"></div>
+                                        <div class="chart-bar bar-gradient-blue" style="height: 85%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Fri</span>
+                                </div>
+                                <!-- Sat -->
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 50%;"></div>
+                                        <div class="chart-bar bar-gradient-blue" style="height: 55%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Sat</span>
+                                </div>
+                                <!-- Sun -->
+                                <div class="chart-bar-item">
+                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
+                                        <div class="chart-bar bar-gradient-green" style="height: 30%;"></div>
+                                        <div class="chart-bar bar-gradient-blue" style="height: 35%;"></div>
+                                    </div>
+                                    <span class="chart-bar-label">Sun</span>
+                                </div>
+                            </div>
+                            <!-- Legend -->
+                            <div class="d-flex justify-content-center gap-4 mt-3 small">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded" style="width: 12px; height: 12px; background: linear-gradient(180deg, #10b981 0%, #059669 100%);"></div>
+                                    <span class="text-muted">Completed</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded" style="width: 12px; height: 12px; background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);"></div>
+                                    <span class="text-muted">Target</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Task Status Pie Chart -->
+                <div class="col-lg-4">
+                    <div class="chart-card h-100">
+                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                            <h5 class="fw-semibold mb-0">Task Status</h5>
+                        </div>
+                        <div class="card-body p-4 text-center">
+                            <div class="position-relative d-inline-block mb-3" style="width: 150px; height: 150px;">
+                                <div class="rounded-circle w-100 h-100 d-flex align-items-center justify-content-center" style="background: conic-gradient(#10b981 0% 56%, #3b82f6 56% 91%, #ef4444 91% 100%);">
+                                    <div class="bg-white rounded-circle d-flex flex-column align-items-center justify-content-center" style="width: 100px; height: 100px;">
+                                        <span class="fs-3 fw-bold text-dark">80</span>
+                                        <small class="text-muted text-uppercase" style="font-size: 10px;">Total</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-start mt-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-circle bg-success" style="width: 8px; height: 8px;"></div>
+                                        <small class="text-muted">Completed</small>
+                                    </div>
+                                    <small class="fw-bold">56%</small>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-circle bg-primary" style="width: 8px; height: 8px;"></div>
+                                        <small class="text-muted">Active</small>
+                                    </div>
+                                    <small class="fw-bold">35%</small>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-circle bg-danger" style="width: 8px; height: 8px;"></div>
+                                        <small class="text-muted">Overdue</small>
+                                    </div>
+                                    <small class="fw-bold">9%</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Progress Section -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="chart-card">
+                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                            <h5 class="fw-semibold mb-0">Project Progress</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <!-- Design System -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-medium">Design System</span>
+                                    <span class="fw-bold text-muted">85%</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-primary" style="width: 85%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Mobile App -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-medium">Mobile App</span>
+                                    <span class="fw-bold text-muted">60%</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-primary" style="width: 60%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Website Redesign -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-medium">Website Redesign</span>
+                                    <span class="fw-bold text-muted">40%</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-primary" style="width: 40%"></div>
+                                </div>
+                            </div>
+
+                            <!-- API Integration -->
+                            <div class="mb-0">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-medium">API Integration</span>
+                                    <span class="fw-bold text-muted">95%</span>
+                                </div>
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-primary" style="width: 95%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Performance Summary -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="chart-card">
+                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                            <h5 class="fw-semibold mb-0">Team Performance Summary</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row g-4">
+                                <div class="col-md-4">
+                                    <p class="text-muted small mb-1">Average Completion Rate</p>
+                                    <p class="fs-3 fw-bold text-dark mb-0">87%</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <p class="text-muted small mb-1">On-Time Delivery</p>
+                                    <p class="fs-3 fw-bold text-dark mb-0">92%</p>
+                                </div>
+                                <div class="col-md-4">
+                                    <p class="text-muted small mb-1">Active Team Members</p>
+                                    <p class="fs-3 fw-bold text-dark mb-0">15</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-          <div class="bg-blue-600 h-full w-[95%] rounded-full transition-all duration-500"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
-    <h2 class="text-xl font-bold mb-8 text-slate-800">Team Performance Summary</h2>
-    
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-      <div>
-        <p class="text-sm font-medium text-slate-500 mb-2">Average Completion Rate</p>
-        <p class="text-3xl font-bold text-slate-900 tracking-tight">87%</p>
-      </div>
-      
-      <div>
-        <p class="text-sm font-medium text-slate-500 mb-2">On-Time Delivery</p>
-        <p class="text-3xl font-bold text-slate-900 tracking-tight">92%</p>
-      </div>
-
-      <div>
-        <p class="text-sm font-medium text-slate-500 mb-2">Active Team Members</p>
-        <p class="text-3xl font-bold text-slate-900 tracking-tight">15</p>
-      </div>
-    </div>
-  </section>
-
     </main>
-    
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -1,129 +1,142 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-   <meta charset="UTF-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Document</title>
+    <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
+    <title>Zen Teams | Attendance</title>
 </head>
-<body>
+<body class="bg-dashboard">
+    @include('Project_Manager.header')
+    @include('Project_Manager.partials.flash-messages')
+    <main class="main-content">
+        <div class="container-fluid py-4">
+            <!-- Page Header -->
+            <div class="mb-4">
+                <h1 class="fs-2 fw-bold text-dark mb-1">My Attendance</h1>
+                <p class="text-muted mb-0">View your attendance records and work hours</p>
+            </div>
 
-    @include('Project_Manager.sidebar')
-    <main class="pt-[90px] lg:ml-[280px] p-6">
-<main class="min-h-screen bg-gray-50 p-8 font-sans text-slate-700">
-  <div class="max-w-6xl mx-auto">
-    
-    <header class="mb-8">
-      <h1 class="text-2xl font-bold text-slate-800">My Attendance</h1>
-      <p class="text-slate-500">View your attendance records and work hours</p>
-    </header>
+            <!-- Stats Cards -->
+            <div class="row g-4 mb-4">
+                <!-- Total Hours -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Total Hours</div>
+                                <div class="stat-value">67.7</div>
+                                <small class="text-muted">This month</small>
+                            </div>
+                            <div class="text-primary">
+                                <i class="far fa-clock fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      
-      <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex justify-between">
-        <div>
-          <p class="text-slate-400 text-sm">Total Hours</p>
-          <h2 class="text-3xl font-semibold mt-1">67.7</h2>
-          <p class="text-slate-400 text-xs mt-1">This month</p>
-        </div>
-        <div class="text-blue-500 opacity-80">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-      </div>
+                <!-- Present Days -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Present Days</div>
+                                <div class="stat-value">5</div>
+                                <small class="text-muted">On time</small>
+                            </div>
+                            <div class="text-success">
+                                <i class="fas fa-check-circle fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-      <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex justify-between">
-        <div>
-          <p class="text-slate-400 text-sm">Present Days</p>
-          <h2 class="text-3xl font-semibold mt-1">5</h2>
-          <p class="text-slate-400 text-xs mt-1">On time</p>
-        </div>
-        <div class="text-emerald-500 opacity-80">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-      </div>
+                <!-- Late Days -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Late Days</div>
+                                <div class="stat-value text-warning">2</div>
+                                <small class="text-muted">After 9:00 AM</small>
+                            </div>
+                            <div class="text-warning">
+                                <i class="fas fa-exclamation-triangle fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-      <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex justify-between">
-        <div>
-          <p class="text-slate-400 text-sm">Late Days</p>
-          <h2 class="text-3xl font-semibold mt-1">2</h2>
-          <p class="text-slate-400 text-xs mt-1">After 9:00 AM</p>
-        </div>
-        <div class="text-orange-400 opacity-80">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-        </div>
-      </div>
+                <!-- Attendance Rate -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="stat-card-modern h-100">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Attendance Rate</div>
+                                <div class="stat-value text-success">100%</div>
+                                <small class="text-muted">This month</small>
+                            </div>
+                            <div class="text-success">
+                                <i class="far fa-calendar-check fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-      <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex justify-between">
-        <div>
-          <p class="text-slate-400 text-sm">Attendance Rate</p>
-          <h2 class="text-3xl font-semibold mt-1">100%</h2>
-          <p class="text-slate-400 text-xs mt-1">This month</p>
+            <!-- Attendance Records Table -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+                    <h5 class="fw-bold mb-0">Attendance Records</h5>
+                    <select class="form-select form-select-sm" style="width: auto;">
+                        <option>March 2026</option>
+                    </select>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light text-muted text-uppercase small">
+                                <tr>
+                                    <th class="py-3 px-4">Date</th>
+                                    <th class="py-3 px-4">Check In</th>
+                                    <th class="py-3 px-4">Check Out</th>
+                                    <th class="py-3 px-4">Hours</th>
+                                    <th class="py-3 px-4">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="py-3 px-4">Tue, Mar 24</td>
+                                    <td class="py-3 px-4">09:00 AM</td>
+                                    <td class="py-3 px-4">06:00 PM</td>
+                                    <td class="py-3 px-4 fw-medium">9.0 hrs</td>
+                                    <td class="py-3 px-4">
+                                        <span class="badge bg-success-subtle text-success rounded-pill">
+                                            <i class="fas fa-circle small me-1"></i>Present
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4">Mon, Mar 23</td>
+                                    <td class="py-3 px-4">09:15 AM</td>
+                                    <td class="py-3 px-4">06:05 PM</td>
+                                    <td class="py-3 px-4 fw-medium">8.8 hrs</td>
+                                    <td class="py-3 px-4">
+                                        <span class="badge bg-warning-subtle text-warning rounded-pill">
+                                            <i class="fas fa-circle small me-1"></i>Late
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="text-emerald-400 opacity-80">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
-      </div>
-    </div>
+    </main>
 
-    <section class="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
-      <div class="p-6 border-b border-slate-50 flex justify-between items-center">
-        <h3 class="font-bold text-slate-700">Attendance Records</h3>
-        <select class="bg-slate-50 border border-slate-200 text-slate-600 text-sm rounded-lg p-2 focus:outline-none">
-          <option>March 2026</option>
-        </select>
-      </div>
-      
-      <table class="w-full text-left">
-        <thead class="bg-slate-50 text-slate-500 text-sm font-semibold uppercase tracking-wider">
-          <tr>
-            <th class="px-6 py-4">Date</th>
-            <th class="px-6 py-4">Check In</th>
-            <th class="px-6 py-4">Check Out</th>
-            <th class="px-6 py-4">Hours</th>
-            <th class="px-6 py-4">Status</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-50">
-          <tr class="hover:bg-slate-50/50 transition-colors">
-            <td class="px-6 py-5 text-sm">Tue, Mar 24</td>
-            <td class="px-6 py-5 text-sm">09:00 AM</td>
-            <td class="px-6 py-5 text-sm">06:00 PM</td>
-            <td class="px-6 py-5 text-sm font-medium">9.0 hrs</td>
-            <td class="px-6 py-5">
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-600">
-                <svg class="mr-1.5 h-2 w-2 fill-emerald-600" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3" /></svg>
-                Present
-              </span>
-            </td>
-          </tr>
-          <tr class="hover:bg-slate-50/50 transition-colors">
-            <td class="px-6 py-5 text-sm">Mon, Mar 23</td>
-            <td class="px-6 py-5 text-sm">09:15 AM</td>
-            <td class="px-6 py-5 text-sm">06:05 PM</td>
-            <td class="px-6 py-5 text-sm font-medium">8.8 hrs</td>
-            <td class="px-6 py-5">
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-orange-50 text-orange-600">
-                <svg class="mr-1.5 h-2 w-2 fill-orange-600" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3" /></svg>
-                Late
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  </div>
-</main>
-</main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

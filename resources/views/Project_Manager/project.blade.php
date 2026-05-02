@@ -6,56 +6,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Zen Teams | Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
+    <title>Zen Teams | Projects</title>
 </head>
 
-<body>
-    @include('Project_Manager.sidebar')
-<main class="pt-[90px] lg:ml-[280px] p-6" x-data="{ createModal: false, detailModal: false, selectedProject: null, activeTab: 'details' }">
+<body class="bg-dashboard">
+    @include('Project_Manager.header')
+    @include('Project_Manager.partials.flash-messages')
+    <main class="main-content" x-data="{ createModal: false, detailModal: false, selectedProject: null, activeTab: 'details' }">
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 
-    <div class="max-w-7xl mx-auto space-y-8">
-        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="container-fluid py-4">
+        <!-- Page Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
             <div>
-                <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Projects</h1>
-                <p class="text-slate-500 mt-1">Manage and track all your active initiatives</p>
+                <h1 class="fs-2 fw-bold text-dark mb-1">Projects</h1>
+                <p class="text-muted mb-0">Manage and track all your active initiatives</p>
             </div>
 
-            <button @click="createModal = true"
-                class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-blue-100 transition-transform active:scale-95">
-                New Project
+            <button @click="createModal = true" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>New Project
             </button>
-        </header>
+        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
+        <!-- Projects Grid -->
+        <div class="row g-4">
             @foreach($projects as $project)
-            <div @click="selectedProject = {{ json_encode($project) }}; detailModal = true; activeTab = 'details'" 
-                 class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm cursor-pointer hover:border-blue-400 hover:shadow-md transition-all group">
-                
-                <div class="flex justify-between mb-4">
-                    <h4 class="font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{{ $project->name }}</h4>
-                    <span class="text-[10px] font-bold px-2 py-1 rounded
-                        @if($project->status == 'active') bg-emerald-50 text-emerald-600
-                        @elseif($project->status == 'on_hold') bg-yellow-50 text-yellow-600
-                        @elseif($project->status == 'completed') bg-blue-50 text-blue-600
-                        @else bg-gray-50 text-gray-600
-                        @endif">
-                        {{ strtoupper($project->status) }}
-                    </span>
-                </div>
+            <div class="col-12 col-md-6 col-lg-4 col-xl-3">
+                <div @click="selectedProject = {{ json_encode($project) }}; detailModal = true; activeTab = 'details'" 
+                     class="card h-100 border-0 shadow-sm cursor-pointer hover-shadow transition-all">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title fw-bold text-dark mb-0">{{ $project->name }}</h5>
+                            <span class="badge 
+                                @if($project->status == 'active') bg-success-subtle text-success
+                                @elseif($project->status == 'on_hold') bg-warning-subtle text-warning
+                                @elseif($project->status == 'completed') bg-primary-subtle text-primary
+                                @else bg-secondary-subtle text-secondary
+                                @endif">
+                                {{ strtoupper($project->status) }}
+                            </span>
+                        </div>
 
-                <p class="text-sm text-slate-500 mb-6 line-clamp-2">
-                    {{ $project->description }}
-                </p>
+                        <p class="card-text text-muted mb-4">
+                            {{ Str::limit($project->description, 100) }}
+                        </p>
 
-                <div class="flex justify-between items-center text-xs text-slate-400">
-                    <span class="flex items-center gap-1">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                        {{ $project->start_date }}
-                    </span>
-                    <span class="font-medium text-slate-500">{{ $project->team_size }} members</span>
+                        <div class="d-flex justify-content-between align-items-center text-muted small">
+                            <span>
+                                <i class="far fa-calendar-alt me-1"></i>
+                                {{ $project->start_date }}
+                            </span>
+                            <span>{{ $project->team_size }} members</span>
+                        </div>
+                    </div>
                 </div>
             </div>
             @endforeach
@@ -210,7 +214,7 @@
             New Project
         </h3>
 
-        <form method="POST" action="{{ route('project_manager.project.store') }}" class="space-y-4">
+        <form method="POST" action="{{ route('manager.project.store') }}" class="space-y-4">
             @csrf
 
             <!-- Project Title -->
@@ -289,6 +293,6 @@
 </div>
     </div>
 </main>
+    </main>
 </body>
-
 </html>

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
@@ -64,10 +65,10 @@
             </span>
           </div>
           <div class="flex gap-2">
-            <button class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-600">
+            <button onclick="approveLeave(1)" class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-600">
               <span>✓</span> Approve
             </button>
-            <button class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600">
+            <button onclick="rejectLeave(1)" class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600">
               <span>✕</span> Reject
             </button>
           </div>
@@ -97,10 +98,10 @@
             </span>
           </div>
           <div class="flex gap-2">
-            <button class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
+            <button onclick="approveAttendanceCorrection(1)" class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
               <span>✓</span> Approve
             </button>
-            <button class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
+            <button onclick="rejectAttendanceCorrection(1)" class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
               <span>✕</span> Reject
             </button>
           </div>
@@ -130,10 +131,10 @@
             </span>
           </div>
           <div class="flex gap-2">
-            <button class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
+            <button onclick="approveCandidate(1)" class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
               <span>✓</span> Approve
             </button>
-            <button class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
+            <button onclick="rejectCandidate(1)" class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
               <span>✕</span> Reject
             </button>
           </div>
@@ -158,6 +159,181 @@
 </main>
 </main>
 
+<script>
+// Leave Request Actions
+function approveLeave(leaveId) {
+    if (confirm('Are you sure you want to approve this leave request?')) {
+        fetch(`/admin/leave-requests/${leaveId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Leave request approved successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error approving leave request', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error approving leave request', 'error');
+        });
+    }
+}
+
+function rejectLeave(leaveId) {
+    const reason = prompt('Please provide a reason for rejection:');
+    if (reason) {
+        fetch(`/admin/leave-requests/${leaveId}/reject`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ rejection_reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Leave request rejected successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error rejecting leave request', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error rejecting leave request', 'error');
+        });
+    }
+}
+
+// Attendance Correction Actions
+function approveAttendanceCorrection(correctionId) {
+    if (confirm('Are you sure you want to approve this attendance correction?')) {
+        fetch(`/admin/attendance-corrections/${correctionId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Attendance correction approved successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error approving attendance correction', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error approving attendance correction', 'error');
+        });
+    }
+}
+
+function rejectAttendanceCorrection(correctionId) {
+    const reason = prompt('Please provide a reason for rejection:');
+    if (reason) {
+        fetch(`/admin/attendance-corrections/${correctionId}/reject`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ rejection_reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Attendance correction rejected successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error rejecting attendance correction', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error rejecting attendance correction', 'error');
+        });
+    }
+}
+
+// Candidate Application Actions
+function approveCandidate(applicationId) {
+    if (confirm('Are you sure you want to approve this candidate application?')) {
+        fetch(`/admin/candidates/${applicationId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Candidate application approved successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error approving candidate application', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error approving candidate application', 'error');
+        });
+    }
+}
+
+function rejectCandidate(applicationId) {
+    const reason = prompt('Please provide a reason for rejection:');
+    if (reason) {
+        fetch(`/admin/candidates/${applicationId}/reject`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ rejection_reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Candidate application rejected successfully', 'success');
+                location.reload();
+            } else {
+                showNotification('Error rejecting candidate application', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error rejecting candidate application', 'error');
+        });
+    }
+}
+
+// Notification helper function
+function showNotification(message, type) {
+    // Create a simple notification toast
+    const toast = document.createElement('div');
+    toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white font-medium z-50 ${
+        type === 'success' ? 'bg-green-500' : 'bg-red-500'
+    }`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
     
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+</script>
+
 </body>
 </html>

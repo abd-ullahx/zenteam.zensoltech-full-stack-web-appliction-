@@ -8,10 +8,12 @@ use App\Http\Controllers\Auth\VerificationController;
 // Authentication Routes
 Route::middleware('throttle:5,1')->group(function () {
     Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
-    Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
 });
 
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+Route::get('/admin/login', function() {
+    return view('Admin.login');
+})->name('admin.login');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/logout', function() {
     return redirect()->route('login');
@@ -30,10 +32,9 @@ Route::post('/otp/verify', [App\Http\Controllers\Auth\OtpController::class, 'ver
 Route::get('/otp/verify', function () {
     return view('auth.otp-verify');
 })->name('otp.verify.page');
-Route::post('/login/complete', [App\Http\Controllers\Auth\LoginController::class, 'completeLogin'])->name('login.complete');
 
 // Employee Routes
-Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('employee')->name('employee.')->group(function () {
+Route::middleware(['auth', 'role:employee,candidate'])->prefix('employee')->name('employee.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Employee\DashboardController::class, 'index'])->name('dashboard');
     
     // Job Application Routes with profile completion check
@@ -126,9 +127,9 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::get('/notifications/unread', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread');
 });
 
-// Manager Routes (uses Employee controllers but with manager prefix)
-Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('manager')->name('manager.')->group(function () {
-    Route::get('/dashboard', [App\Http\Controllers\Employee\DashboardController::class, 'index'])->name('dashboard');
+// Manager Routes
+Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('manager.')->group(function () {
+    Route::get('/dashboard', [App\Http\Controllers\ProjectManager\DashboardController::class, 'index'])->name('dashboard');
     
     // Profile Routes
     Route::get('/profile', [App\Http\Controllers\Employee\ProfileController::class, 'show'])->name('profile');
@@ -137,10 +138,10 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     
     // Attendance Routes
     Route::prefix('attendance')->name('attendance.')->group(function () {
-        Route::get('/history', [App\Http\Controllers\Employee\AttendanceController::class, 'history'])->name('history');
-        Route::get('/calendar', [App\Http\Controllers\Employee\AttendanceController::class, 'calendar'])->name('calendar');
-        Route::post('/mark', [App\Http\Controllers\Employee\AttendanceController::class, 'markAttendance'])->name('mark');
-        Route::post('/check-out', [App\Http\Controllers\Employee\AttendanceController::class, 'checkOut'])->name('check-out');
+        Route::get('/history', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'index'])->name('history');
+        Route::get('/calendar', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'calendar'])->name('calendar');
+        Route::post('/mark', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark');
+        Route::post('/check-out', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'checkOut'])->name('check-out');
     });
     
     // Projects Routes
@@ -148,17 +149,21 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     
     // Leave Routes
     Route::prefix('leave')->name('leave.')->group(function () {
-        Route::get('/', [App\Http\Controllers\Employee\LeaveController::class, 'index'])->name('index');
-        Route::get('/create', [App\Http\Controllers\Employee\LeaveController::class, 'create'])->name('create');
-        Route::post('/', [App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('store');
+        Route::get('/', [App\Http\Controllers\ProjectManager\LeaveController::class, 'index'])->name('index');
+        Route::post('/{leaveRequest}/approve', [App\Http\Controllers\ProjectManager\LeaveController::class, 'approve'])->name('approve');
+        Route::post('/{leaveRequest}/reject', [App\Http\Controllers\ProjectManager\LeaveController::class, 'reject'])->name('reject');
     });
     
     // Notifications Routes
-    Route::get('/notifications', [App\Http\Controllers\Employee\NotificationController::class, 'show'])->name('notifications');
+    Route::get('/notifications', [App\Http\Controllers\ProjectManager\NotificationController::class, 'show'])->name('notifications');
+    Route::get('/notifications/all', [App\Http\Controllers\ProjectManager\NotificationController::class, 'getAll'])->name('notifications.all');
+    Route::get('/notifications/list', [App\Http\Controllers\ProjectManager\NotificationController::class, 'index'])->name('notifications.list');
+    Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\ProjectManager\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
+    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\ProjectManager\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
 });
 
 // HR Routes
-Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('hr')->name('hr.')->group(function () {
+Route::middleware(['auth', 'role:hr'])->prefix('hr')->name('hr.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\HR\DashboardController::class, 'index'])->name('dashboard');
     
     // Profile Routes
@@ -204,8 +209,6 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
     Route::delete('/offers/{id}', [App\Http\Controllers\HR\OfferController::class, 'destroy'])->name('offers.destroy');
     Route::get('/offers/filter/{status}', [App\Http\Controllers\HR\OfferController::class, 'filter'])->name('offers.filter');
     
-        
-        
     // Leave Management Routes
     Route::get('/leaves', [App\Http\Controllers\HR\DashboardController::class, 'leaves'])->name('leaves');
     Route::get('/leaves/requests', [App\Http\Controllers\HR\DashboardController::class, 'leaveRequests'])->name('leaves.requests');
@@ -241,10 +244,8 @@ Route::middleware(['auth', \App\Http\Middleware\HRMiddleware::class])->prefix('h
 });
 
 // Admin Routes
-Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('Admin.dashboard');
-    })->name('dashboard');
+Route::middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [App\Http\Controllers\Admin\AdminController::class, 'dashboard'])->name('dashboard');
     
     Route::get('/users', [App\Http\Controllers\Admin\UserController::class, 'index'])->name('users');
     Route::post('/users', [App\Http\Controllers\Admin\UserController::class, 'store'])->name('users.store');
@@ -256,45 +257,22 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
         return view('Admin.role');
     })->name('roles');
     
-    Route::get('/approval', function () {
-        return view('Admin.approval');
-    })->name('approval');
-    
-    Route::get('/attendance', function () {
-        return view('Admin.attendance');
-    })->name('attendance');
-    
-    Route::get('/audit-logs', function () {
-        return view('Admin.auditlog');
-    })->name('audit-logs');
+    Route::get('/approval', [App\Http\Controllers\Admin\AdminController::class, 'approval'])->name('approval');
+    Route::get('/attendance', [App\Http\Controllers\Admin\AdminController::class, 'attendance'])->name('attendance');
+    Route::get('/audit-logs', [App\Http\Controllers\Admin\AdminController::class, 'auditLogs'])->name('audit-logs');
     
     Route::get('/candidates', function () {
         return view('Admin.condidates');
     })->name('candidates');
     
-    Route::get('/leaves', function () {
-        return view('Admin.leavea');
-    })->name('leaves');
-    
-    Route::get('/reports', function () {
-        return view('Admin.reports');
-    })->name('reports');
-    
-    Route::get('/settings', function () {
-        return view('Admin.setting');
-    })->name('settings');
-    
-    Route::get('/workflow', function () {
-        return view('Admin.workflow');
-    })->name('workflow');
+    Route::get('/leaves', [App\Http\Controllers\Admin\AdminController::class, 'leaves'])->name('leaves');
+    Route::get('/reports', [App\Http\Controllers\Admin\AdminController::class, 'reports'])->name('reports');
+    Route::get('/settings', [App\Http\Controllers\Admin\AdminController::class, 'settings'])->name('settings');
+    Route::get('/workflow', [App\Http\Controllers\Admin\AdminController::class, 'workflow'])->name('workflow');
 });
 
-// Project Manager Routes
-Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->prefix('project_manager')->name('project_manager.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('Project_Manager.dashboard');
-    })->name('dashboard');
-    
+// Additional Project Manager Routes
+Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('manager.')->group(function () {
     Route::get('/project', [App\Http\Controllers\ProjectManager\ProjectController::class, 'index'])->name('project');
     Route::post('/project', [App\Http\Controllers\ProjectManager\ProjectController::class, 'store'])->name('project.store');
     Route::get('/project/{id}', [App\Http\Controllers\ProjectManager\ProjectController::class, 'show'])->name('project.show');
@@ -302,25 +280,11 @@ Route::middleware(['auth', \App\Http\Middleware\EmployeeMiddleware::class])->pre
     Route::put('/project/{id}', [App\Http\Controllers\ProjectManager\ProjectController::class, 'update'])->name('project.update');
     Route::delete('/project/{id}', [App\Http\Controllers\ProjectManager\ProjectController::class, 'destroy'])->name('project.destroy');
     
-    Route::get('/team', function () {
-        return view('Project_Manager.Team');
-    })->name('team');
+    Route::get('/team', [App\Http\Controllers\ProjectManager\TeamController::class, 'index'])->name('team');
     
-    Route::get('/attendance', function () {
-        return view('Project_Manager.attendance');
-    })->name('attendance');
+    Route::get('/mark-attendance', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark-attendance');
     
-    Route::get('/mark-attendance', function () {
-        return view('Project_Manager.markattendance');
-    })->name('mark-attendance');
-    
-    Route::get('/leave', function () {
-        return view('Project_Manager.leave');
-    })->name('leave');
-    
-    Route::get('/report', function () {
-        return view('Project_Manager.report');
-    })->name('report');
+    Route::get('/report', [App\Http\Controllers\ProjectManager\ReportController::class, 'index'])->name('report');
 });
 
 // Default route

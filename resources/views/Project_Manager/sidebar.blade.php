@@ -1,3 +1,7 @@
+{{--
+OLD SIDEBAR FILE - NO LONGER USED
+Replaced by header.blade.php with Bootstrap navbar and reusable components
+
 <!-- ================= NAVBAR ================= -->
 <nav class="fixed top-0 left-0 right-0 h-[75px] flex items-center justify-between px-6 
             bg-gradient-to-r from-[#317764] to-[#23428E] z-50 shadow">
@@ -141,3 +145,4 @@ function toggleDropdown() {
     menu.classList.toggle('hidden');
 }
 </script>
+--}}

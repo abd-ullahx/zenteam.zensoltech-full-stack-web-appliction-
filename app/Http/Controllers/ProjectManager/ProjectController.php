@@ -51,7 +51,7 @@ public function index()
             'created_by' => Auth::id()
         ]);
 
-        return redirect()->route('project_manager.project')->with('success', 'Project created successfully');
+        return redirect()->route('manager.project')->with('success', 'Project created successfully');
     }
 
     // 🔹 Show single project
@@ -84,7 +84,7 @@ public function index()
 
         $project->update($request->all());
 
-        return redirect()->route('project_manager.project')->with('success', 'Project updated successfully');
+        return redirect()->route('manager.project')->with('success', 'Project updated successfully');
     }
 
     // 🔹 Delete project
@@ -93,6 +93,6 @@ public function index()
         $project = Project::findOrFail($id);
         $project->delete();
 
-        return redirect()->route('project_manager.project')->with('success', 'Project deleted successfully');
+        return redirect()->route('manager.project')->with('success', 'Project deleted successfully');
     }
 }
