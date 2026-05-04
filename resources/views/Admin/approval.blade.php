@@ -11,334 +11,237 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Zen Teams | Admin Dashboard</title>
+    <title>Zen Teams | Approvals</title>
 </head>
 <body>
     @include('Admin.header')
 
-<main class="main-content p-3 p-lg-4">
-    <div class="container-fluid">
-  <header class="mb-6">
-    <h1 class="text-2xl font-bold tracking-tight">Approvals</h1>
-    <p class="text-sm text-gray-500">Review and approve pending requests</p>
-  </header>
+    <main class="main-content p-3 p-lg-4">
+        <div class="container-fluid">
+            <!-- Header -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                <div>
+                    <h1 class="h3 fw-bold text-dark mb-1">Approvals</h1>
+                    <p class="text-secondary small mb-0">Review and approve pending requests</p>
+                </div>
+            </div>
 
-  <div class="mb-8 grid grid-cols-3 gap-3">
-    <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-      <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-yellow-50 text-yellow-600">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </div>
-      <div class="text-xl font-bold">24</div>
-      <div class="text-xs text-gray-500 leading-tight">Pending Approvals</div>
-    </div>
+            <!-- Stats Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                        <i class="fas fa-clock fa-lg"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="text-muted small mb-1">Pending Approvals</p>
+                                    <h3 class="fw-bold mb-0">24</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                        <i class="fas fa-check-circle fa-lg"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="text-muted small mb-1">Approved This Month</p>
+                                    <h3 class="fw-bold mb-0">156</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                        <i class="fas fa-times-circle fa-lg"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="text-muted small mb-1">Rejected This Month</p>
+                                    <h3 class="fw-bold mb-0">8</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-    <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-      <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-green-600">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </div>
-      <div class="text-xl font-bold">156</div>
-      <div class="text-xs text-gray-500 leading-tight">Approved This Month</div>
-    </div>
+            <!-- Pending Requests Section -->
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                    <h5 class="fw-bold mb-0">Pending Requests</h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Leave Request -->
+                    <div class="card border mb-3">
+                        <div class="card-body p-4">
+                            <div class="row align-items-start g-3">
+                                <div class="col-md-8">
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <span class="badge bg-primary bg-opacity-10 text-primary">Leave Request</span>
+                                        <span class="badge bg-warning bg-opacity-10 text-warning"><i class="fas fa-clock me-1"></i>Pending</span>
+                                    </div>
+                                    <h5 class="fw-bold mb-2">John Doe</h5>
+                                    <p class="text-secondary mb-3">Sick leave for 2 days</p>
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Date</p>
+                                            <p class="fw-semibold mb-0 small">2024-06-20 to 2024-06-21</p>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Submitted On</p>
+                                            <p class="fw-semibold mb-0 small">2024-06-18</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="d-flex flex-column gap-2">
+                                        <button onclick="approveLeave(1)" class="btn btn-success btn-sm">
+                                            <i class="fas fa-check me-2"></i>Approve
+                                        </button>
+                                        <button onclick="rejectLeave(1)" class="btn btn-outline-danger btn-sm">
+                                            <i class="fas fa-times me-2"></i>Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-    <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-      <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-red-50 text-red-600">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </div>
-      <div class="text-xl font-bold">8</div>
-      <div class="text-xs text-gray-500 leading-tight">Rejected This Month</div>
-    </div>
-  </div>
+                    <!-- Attendance Correction -->
+                    <div class="card border mb-3">
+                        <div class="card-body p-4">
+                            <div class="row align-items-start g-3">
+                                <div class="col-md-8">
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <span class="badge bg-info bg-opacity-10 text-info">Attendance Override</span>
+                                        <span class="badge bg-warning bg-opacity-10 text-warning"><i class="fas fa-clock me-1"></i>Pending</span>
+                                    </div>
+                                    <h5 class="fw-bold mb-2">Jane Smith</h5>
+                                    <p class="text-secondary mb-3">Late entry due to emergency</p>
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Date</p>
+                                            <p class="fw-semibold mb-0 small">2024-06-19</p>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Submitted On</p>
+                                            <p class="fw-semibold mb-0 small">2024-06-19</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="d-flex flex-column gap-2">
+                                        <button onclick="approveAttendanceCorrection(1)" class="btn btn-success btn-sm">
+                                            <i class="fas fa-check me-2"></i>Approve
+                                        </button>
+                                        <button onclick="rejectAttendanceCorrection(1)" class="btn btn-outline-danger btn-sm">
+                                            <i class="fas fa-times me-2"></i>Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-  <section class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-    <h2 class="mb-4 text-lg font-bold">Pending Requests</h2>
-
-    <div class="space-y-4">
-      <div class="rounded-xl border border-gray-100 p-4">
-        <div class="mb-3 flex items-center justify-between">
-          <div class="flex gap-2">
-            <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">Leave Request</span>
-            <span class="flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-600">
-              <span class="h-2 w-2 rounded-full bg-yellow-400"></span> Pending
-            </span>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="approveLeave(1)" class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-600">
-              <span>✓</span> Approve
-            </button>
-            <button onclick="rejectLeave(1)" class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600">
-              <span>✕</span> Reject
-            </button>
-          </div>
+                    <!-- Role Change -->
+                    <div class="card border mb-3">
+                        <div class="card-body p-4">
+                            <div class="row align-items-start g-3">
+                                <div class="col-md-8">
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary">Role Change</span>
+                                        <span class="badge bg-warning bg-opacity-10 text-warning"><i class="fas fa-clock me-1"></i>Pending</span>
+                                    </div>
+                                    <h5 class="fw-bold mb-2">Mike Johnson</h5>
+                                    <p class="text-secondary mb-3">Promotion to Senior Developer</p>
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Date</p>
+                                            <p class="fw-semibold mb-0 small">2024-07-01</p>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Submitted On</p>
+                                            <p class="fw-semibold mb-0 small">2024-06-15</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="d-flex flex-column gap-2">
+                                        <button onclick="approveCandidate(1)" class="btn btn-success btn-sm">
+                                            <i class="fas fa-check me-2"></i>Approve
+                                        </button>
+                                        <button onclick="rejectCandidate(1)" class="btn btn-outline-danger btn-sm">
+                                            <i class="fas fa-times me-2"></i>Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        
-        <h3 class="font-bold">John Doe</h3>
-        <p class="mb-3 text-sm text-gray-500">Sick leave for 2 days</p>
-        
-        <div class="flex gap-8 text-xs text-gray-400">
-          <div>
-            <div class="mb-1 uppercase tracking-wider">Date</div>
-            <div class="font-bold text-gray-900 italic">2024-06-20 to 2024-06-21</div>
-          </div>
-          <div>
-            <div class="mb-1 uppercase tracking-wider">Submitted On</div>
-            <div class="font-bold text-gray-900 italic">2024-06-18</div>
-          </div>
-        </div>
-      </div>
+    </main>
 
-      <div class="rounded-xl border border-gray-100 p-4">
-        <div class="mb-3 flex items-center justify-between">
-          <div class="flex gap-2">
-            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">Attendance Override</span>
-            <span class="flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-600">
-              <span class="h-2 w-2 rounded-full bg-yellow-400"></span> Pending
-            </span>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="approveAttendanceCorrection(1)" class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
-              <span>✓</span> Approve
-            </button>
-            <button onclick="rejectAttendanceCorrection(1)" class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
-              <span>✕</span> Reject
-            </button>
-          </div>
-        </div>
-        
-        <h3 class="font-bold">Jane Smith</h3>
-        <p class="mb-3 text-sm text-gray-500">Late entry due to emergency</p>
-        
-        <div class="flex gap-8 text-xs text-gray-400">
-          <div>
-            <div class="mb-1 uppercase tracking-wider">Date</div>
-            <div class="font-bold text-gray-900 italic">2024-06-19</div>
-          </div>
-          <div>
-            <div class="mb-1 uppercase tracking-wider">Submitted On</div>
-            <div class="font-bold text-gray-900 italic">2024-06-19</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-gray-100 p-4">
-        <div class="mb-3 flex items-center justify-between">
-          <div class="flex gap-2">
-            <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-600">Role Change</span>
-            <span class="flex items-center gap-1 rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-600">
-              <span class="h-2 w-2 rounded-full bg-yellow-400"></span> Pending
-            </span>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="approveCandidate(1)" class="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white">
-              <span>✓</span> Approve
-            </button>
-            <button onclick="rejectCandidate(1)" class="flex items-center gap-1 rounded-lg bg-red-500 px-3 py-1.5 text-xs font-bold text-white">
-              <span>✕</span> Reject
-            </button>
-          </div>
-        </div>
-        
-        <h3 class="font-bold">Mike Johnson</h3>
-        <p class="mb-3 text-sm text-gray-500">Promotion to Senior Developer</p>
-        
-        <div class="flex gap-8 text-xs text-gray-400">
-          <div>
-            <div class="mb-1 uppercase tracking-wider">Date</div>
-            <div class="font-bold text-gray-900 italic">2024-07-01</div>
-          </div>
-          <div>
-            <div class="mb-1 uppercase tracking-wider">Submitted On</div>
-            <div class="font-bold text-gray-900 italic">2024-06-15</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-    </div>
-</main>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-// Leave Request Actions
-function approveLeave(leaveId) {
-    if (confirm('Are you sure you want to approve this leave request?')) {
-        fetch(`/admin/leave-requests/${leaveId}/approve`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showNotification('Leave request approved successfully', 'success');
-                location.reload();
-            } else {
-                showNotification('Error approving leave request', 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showNotification('Error approving leave request', 'error');
-        });
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    // Leave Request Actions
+    function approveLeave(leaveId) {
+        if (confirm('Are you sure you want to approve this leave request?')) {
+            alert('Approved leave request #' + leaveId);
+        }
     }
-}
 
-function rejectLeave(leaveId) {
-    const reason = prompt('Please provide a reason for rejection:');
-    if (reason) {
-        fetch(`/admin/leave-requests/${leaveId}/reject`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({ rejection_reason: reason })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showNotification('Leave request rejected successfully', 'success');
-                location.reload();
-            } else {
-                showNotification('Error rejecting leave request', 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showNotification('Error rejecting leave request', 'error');
-        });
+    function rejectLeave(leaveId) {
+        const reason = prompt('Please provide a reason for rejection:');
+        if (reason) {
+            alert('Rejected leave request #' + leaveId + ' for: ' + reason);
+        }
     }
-}
 
-// Attendance Correction Actions
-function approveAttendanceCorrection(correctionId) {
-    if (confirm('Are you sure you want to approve this attendance correction?')) {
-        fetch(`/admin/attendance-corrections/${correctionId}/approve`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showNotification('Attendance correction approved successfully', 'success');
-                location.reload();
-            } else {
-                showNotification('Error approving attendance correction', 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showNotification('Error approving attendance correction', 'error');
-        });
+    // Attendance Correction Actions
+    function approveAttendanceCorrection(correctionId) {
+        if (confirm('Are you sure you want to approve this attendance correction?')) {
+            alert('Approved attendance correction #' + correctionId);
+        }
     }
-}
 
-function rejectAttendanceCorrection(correctionId) {
-    const reason = prompt('Please provide a reason for rejection:');
-    if (reason) {
-        fetch(`/admin/attendance-corrections/${correctionId}/reject`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({ rejection_reason: reason })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showNotification('Attendance correction rejected successfully', 'success');
-                location.reload();
-            } else {
-                showNotification('Error rejecting attendance correction', 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showNotification('Error rejecting attendance correction', 'error');
-        });
+    function rejectAttendanceCorrection(correctionId) {
+        const reason = prompt('Please provide a reason for rejection:');
+        if (reason) {
+            alert('Rejected attendance correction #' + correctionId + ' for: ' + reason);
+        }
     }
-}
 
-// Candidate Application Actions
-function approveCandidate(applicationId) {
-    if (confirm('Are you sure you want to approve this candidate application?')) {
-        fetch(`/admin/candidates/${applicationId}/approve`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showNotification('Candidate application approved successfully', 'success');
-                location.reload();
-            } else {
-                showNotification('Error approving candidate application', 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showNotification('Error approving candidate application', 'error');
-        });
+    // Candidate Application Actions
+    function approveCandidate(applicationId) {
+        if (confirm('Are you sure you want to approve this candidate application?')) {
+            alert('Approved candidate #' + applicationId);
+        }
     }
-}
 
-function rejectCandidate(applicationId) {
-    const reason = prompt('Please provide a reason for rejection:');
-    if (reason) {
-        fetch(`/admin/candidates/${applicationId}/reject`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({ rejection_reason: reason })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showNotification('Candidate application rejected successfully', 'success');
-                location.reload();
-            } else {
-                showNotification('Error rejecting candidate application', 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showNotification('Error rejecting candidate application', 'error');
-        });
+    function rejectCandidate(applicationId) {
+        const reason = prompt('Please provide a reason for rejection:');
+        if (reason) {
+            alert('Rejected candidate #' + applicationId + ' for: ' + reason);
+        }
     }
-}
-
-// Notification helper function
-function showNotification(message, type) {
-    // Create a simple notification toast
-    const toast = document.createElement('div');
-    toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white font-medium z-50 ${
-        type === 'success' ? 'bg-green-500' : 'bg-red-500'
-    }`;
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    
-    setTimeout(() => {
-        toast.remove();
-    }, 3000);
-}
-</script>
-
+    </script>
 </body>
 </html>

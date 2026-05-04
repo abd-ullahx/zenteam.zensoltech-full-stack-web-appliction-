@@ -11,81 +11,147 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Zen Teams | Admin Dashboard</title>
+    <title>Zen Teams | Roles & Permissions</title>
 </head>
 <body>
     @include('Admin.header')
 
-<main class="main-content p-3 p-lg-4">
-    <div class="container-fluid">
-  <div class="mb-8 flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900">Roles & Permissions</h1>
-      <p class="text-gray-500">Manage user roles and access control</p>
-    </div>
-    <button class="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
-      <span class="text-xl leading-none">+</span> Add Role
-    </button>
-  </div>
+    <main class="main-content p-3 p-lg-4">
+        <div class="container-fluid">
+            <!-- Header -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                <div>
+                    <h1 class="h3 fw-bold text-dark mb-1">Roles & Permissions</h1>
+                    <p class="text-secondary small mb-0">Manage user roles and access control</p>
+                </div>
+                <button class="btn btn-primary mt-2 mt-md-0">
+                    <i class="fas fa-plus me-2"></i>Add Role
+                </button>
+            </div>
 
-  <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-    
-    <div class="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div class="mb-4 flex items-start justify-between">
-        <div class="flex items-center gap-4">
-          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-lg font-bold text-gray-900 leading-tight">Super Admin</h2>
-            <p class="text-xs text-gray-400">2 users</p>
-          </div>
-        </div>
-        <div class="flex gap-2">
-          <button class="text-gray-400 hover:text-indigo-600"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
-          <button class="text-red-400 hover:text-red-600"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
-        </div>
-      </div>
-      <p class="mb-4 text-sm text-gray-500">Full system access and control</p>
-      <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-gray-900">Permissions:</h3>
-      <div class="flex flex-wrap gap-2">
-        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">All</span>
-      </div>
-    </div>
+            <!-- Roles Grid -->
+            <div class="row g-4">
+                <!-- Super Admin -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex gap-3">
+                                    <div class="p-2 bg-primary bg-opacity-10 rounded-3 text-primary">
+                                        <i class="fas fa-shield-alt fa-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="fw-bold mb-1">Super Admin</h5>
+                                        <p class="text-muted small mb-0">2 users</p>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-link text-primary p-0"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-link text-danger p-0"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <p class="text-secondary small mb-3">Full system access and control</p>
+                            <p class="fw-semibold small text-uppercase mb-2" style="font-size: 0.7rem;">Permissions:</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-primary bg-opacity-10 text-primary">All</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-    <div class="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div class="mb-4 flex items-start justify-between">
-        <div class="flex items-center gap-4">
-          <div class="flex h-12 w-12 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-lg font-bold text-gray-900 leading-tight">HR Manager</h2>
-            <p class="text-xs text-gray-400">5 users</p>
-          </div>
-        </div>
-        <div class="flex gap-2">
-          <button class="text-gray-400 hover:text-indigo-600"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
-          <button class="text-red-400 hover:text-red-600"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
-        </div>
-      </div>
-      <p class="mb-4 text-sm text-gray-500">Manage employees and candidates</p>
-      <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-gray-900">Permissions:</h3>
-      <div class="flex flex-wrap gap-2">
-        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">User Management</span>
-        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">Candidate Approval</span>
-        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">Leave Management</span>
-      </div>
-    </div>
+                <!-- HR Manager -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex gap-3">
+                                    <div class="p-2 bg-info bg-opacity-10 rounded-3 text-info">
+                                        <i class="fas fa-user-tie fa-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="fw-bold mb-1">HR Manager</h5>
+                                        <p class="text-muted small mb-0">5 users</p>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-link text-primary p-0"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-link text-danger p-0"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <p class="text-secondary small mb-3">Manage employees and candidates</p>
+                            <p class="fw-semibold small text-uppercase mb-2" style="font-size: 0.7rem;">Permissions:</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-info bg-opacity-10 text-info">User Management</span>
+                                <span class="badge bg-info bg-opacity-10 text-info">Candidate Approval</span>
+                                <span class="badge bg-info bg-opacity-10 text-info">Leave Management</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-    </div>
-</main>
+                <!-- Manager -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex gap-3">
+                                    <div class="p-2 bg-success bg-opacity-10 rounded-3 text-success">
+                                        <i class="fas fa-users fa-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="fw-bold mb-1">Manager</h5>
+                                        <p class="text-muted small mb-0">12 users</p>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-link text-primary p-0"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-link text-danger p-0"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <p class="text-secondary small mb-3">Manage team and projects</p>
+                            <p class="fw-semibold small text-uppercase mb-2" style="font-size: 0.7rem;">Permissions:</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-success bg-opacity-10 text-success">Team Management</span>
+                                <span class="badge bg-success bg-opacity-10 text-success">Project View</span>
+                                <span class="badge bg-success bg-opacity-10 text-success">Attendance</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+                <!-- Employee -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex gap-3">
+                                    <div class="p-2 bg-secondary bg-opacity-10 rounded-3 text-secondary">
+                                        <i class="fas fa-user fa-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="fw-bold mb-1">Employee</h5>
+                                        <p class="text-muted small mb-0">248 users</p>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-link text-primary p-0"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-link text-danger p-0"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <p class="text-secondary small mb-3">Basic employee access</p>
+                            <p class="fw-semibold small text-uppercase mb-2" style="font-size: 0.7rem;">Permissions:</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary">Self Profile</span>
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary">Apply Leave</span>
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary">Mark Attendance</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ use App\Models\LeaveRequest;
 use App\Models\AttendanceCorrection;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Models\JobApplication;
 use Illuminate\Http\Request;
 
 class AdminController extends Controller
@@ -26,7 +27,7 @@ class AdminController extends Controller
 
     public function candidates()
     {
-        $applications = JobApplication::with(['user', 'jobPosition'])->latest()->paginate(20);
+        $applications = JobApplication::with(['candidate', 'jobPosition'])->latest()->paginate(20);
         return view('Admin.condidates', compact('applications'));
     }
 
@@ -65,6 +66,11 @@ class AdminController extends Controller
     public function reports()
     {
         return view('Admin.reports');
+    }
+
+    public function setting()
+    {
+        return view('Admin.setting');
     }
 
     public function settings()
