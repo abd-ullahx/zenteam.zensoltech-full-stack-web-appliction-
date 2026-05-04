@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\VerificationController;
+use App\Http\Controllers\Employee\JobApplicationController;
 
 // Authentication Routes
 Route::middleware('throttle:5,1')->group(function () {
@@ -18,6 +19,17 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/logout', function() {
     return redirect()->route('login');
 });
+
+// API route to check authentication status (for back button prevention)
+Route::get('/api/check-auth', function() {
+    if (Auth::check()) {
+        return response()->json(['authenticated' => true], 200);
+    }
+    return response()->json(['authenticated' => false], 401);
+})->middleware('web');
+
+// Public Job Application Routes (for Zensol integration)
+Route::get('/jobs/{id}/apply', [JobApplicationController::class, 'showForm'])->name('jobs.apply');
 
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [RegisterController::class, 'register'])->name('register.submit');
@@ -246,30 +258,25 @@ Route::middleware(['auth', 'role:hr'])->prefix('hr')->name('hr.')->group(functio
 // Admin Routes
 Route::middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Admin\AdminController::class, 'dashboard'])->name('dashboard');
-    
     Route::get('/users', [App\Http\Controllers\Admin\UserController::class, 'index'])->name('users');
     Route::post('/users', [App\Http\Controllers\Admin\UserController::class, 'store'])->name('users.store');
     Route::get('/users/{id}/edit', [App\Http\Controllers\Admin\UserController::class, 'edit'])->name('users.edit');
     Route::put('/users/{id}', [App\Http\Controllers\Admin\UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{id}', [App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('users.destroy');
-    
-    Route::get('/roles', function () {
-        return view('Admin.role');
-    })->name('roles');
-    
-    Route::get('/approval', [App\Http\Controllers\Admin\AdminController::class, 'approval'])->name('approval');
-    Route::get('/attendance', [App\Http\Controllers\Admin\AdminController::class, 'attendance'])->name('attendance');
-    Route::get('/audit-logs', [App\Http\Controllers\Admin\AdminController::class, 'auditLogs'])->name('audit-logs');
-    
-    Route::get('/candidates', function () {
-        return view('Admin.condidates');
-    })->name('candidates');
-    
-    Route::get('/leaves', [App\Http\Controllers\Admin\AdminController::class, 'leaves'])->name('leaves');
-    Route::get('/reports', [App\Http\Controllers\Admin\AdminController::class, 'reports'])->name('reports');
     Route::get('/settings', [App\Http\Controllers\Admin\AdminController::class, 'settings'])->name('settings');
+    
+    // Additional admin routes based on sidebar
+    Route::get('/user', [App\Http\Controllers\Admin\UserController::class, 'index'])->name('user');
+    Route::get('/condidates', [App\Http\Controllers\Admin\AdminController::class, 'candidates'])->name('condidates');
+    Route::get('/approval', [App\Http\Controllers\Admin\AdminController::class, 'approval'])->name('approval');
     Route::get('/workflow', [App\Http\Controllers\Admin\AdminController::class, 'workflow'])->name('workflow');
+    Route::get('/attendance', [App\Http\Controllers\Admin\AdminController::class, 'attendance'])->name('attendance');
+    Route::get('/leavea', [App\Http\Controllers\Admin\AdminController::class, 'leavea'])->name('leavea');
+    Route::get('/reports', [App\Http\Controllers\Admin\AdminController::class, 'reports'])->name('reports');
+    Route::get('/auditlog', [App\Http\Controllers\Admin\AdminController::class, 'auditlog'])->name('auditlog');
+    Route::get('/setting', [App\Http\Controllers\Admin\AdminController::class, 'setting'])->name('setting');
 });
+
 
 // Additional Project Manager Routes
 Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('manager.')->group(function () {

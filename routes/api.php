@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\Auth\LoginController;
+use App\Http\Controllers\Api\PublicJobController;
 
 
 Route::post('/login', [LoginController::class, 'login']);
@@ -23,6 +24,25 @@ Route::get('/test', function () {
     return response()->json([
         'message' => 'API is working'
     ]);
+});
+
+// ===============================
+// 📌 Public Job API Routes (No Auth Required)
+// ===============================
+
+// Rate limited public job routes with CORS
+Route::middleware(['throttle:100,60', 'cors'])->prefix('public')->group(function () {
+    // ✅ Get all open jobs
+    Route::get('/jobs', [PublicJobController::class, 'index']);
+    
+    // ✅ Get single job details
+    Route::get('/jobs/{id}', [PublicJobController::class, 'show']);
+    
+    // ✅ Track apply click
+    Route::post('/jobs/{id}/apply-click', [PublicJobController::class, 'trackApplyClick']);
+    
+    // ✅ Handle apply redirect with tracking
+    Route::get('/jobs/{id}/apply-redirect/{tracking_id}', [PublicJobController::class, 'handleApplyRedirect']);
 });
 
 

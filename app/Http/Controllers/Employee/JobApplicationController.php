@@ -19,6 +19,46 @@ use Illuminate\Support\Facades\Storage;
 class JobApplicationController extends Controller
 {
     /**
+     * Show public job application form (for Zensol integration)
+     */
+    public function showForm($jobId)
+    {
+        $user = Auth::user();
+        
+        // Check if user is authenticated
+        if (!$user) {
+            return redirect()->route('login')
+                ->with('info', 'Please login or register to apply for this job');
+        }
+        
+        // Check if profile is complete
+        if (!$this->isProfileComplete($user)) {
+            return redirect()->route('employee.view-details')
+                ->with('info', 'Please complete your profile before applying for this job');
+        }
+        
+        $job = JobPosition::findOrFail($jobId);
+        
+        // Verify job is open
+        if ($job->status !== 'open') {
+            return redirect()->route('employee.available-jobs')
+                ->with('error', 'This job is no longer available.');
+        }
+        
+        // Check if already applied
+        $existingApplication = JobApplication::where('candidate_id', $user->id)
+            ->where('job_position_id', $jobId)
+            ->first();
+        
+        if ($existingApplication) {
+            return redirect()->route('employee.view-tracking')
+                ->with('info', 'You have already applied for this job.');
+        }
+        
+        return view('employee.apply-jobs', compact('job'));
+    }
+    
+    /**
      * Check if candidate profile is complete
      */
     private function isProfileComplete($user)

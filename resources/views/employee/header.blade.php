@@ -283,3 +283,21 @@
 <script src="{{ asset('js/shared/notifications.js') }}"></script>
 <!-- Employee Panel JS -->
 <script src="{{ asset('js/employee.js') }}"></script>
+
+<!-- Prevent Back Button After Logout -->
+<script>
+(function() {
+    if (window.history && window.history.pushState) {
+        window.history.pushState('forward', null, window.location.href);
+        window.onpopstate = function(event) {
+            fetch('/api/check-auth', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+            .then(response => {
+                if (!response.ok) { window.location.href = '/login'; }
+                else { window.history.pushState('forward', null, window.location.href); }
+            })
+            .catch(() => { window.location.href = '/login'; });
+        };
+    }
+    window.onpageshow = function(event) { if (event.persisted) { window.location.reload(); } };
+})();
+</script>

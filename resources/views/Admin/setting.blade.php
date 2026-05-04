@@ -3,63 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <!-- Prevent browser caching for authenticated pages -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Zen Teams | Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    <title>Zen Teams | Admin Settings</title>
 </head>
-<body>
-    @include('Admin.sidebar')
+<body class="bg-dashboard">
+    @include('Admin.header')
+    @include('Admin.partials.flash-messages')
     
-  <main class="pt-[90px] lg:ml-[280px] p-6 bg-slate-50 min-h-screen">
-  <div class="max-w-2xl mx-auto">
-    <header class="mb-6">
-      <h1 class="text-2xl font-bold text-gray-900">System Settings</h1>
-      <p class="text-sm text-gray-500">Configure system-wide settings and preferences</p>
-    </header>
+<main class="main-content p-3 p-lg-4">
+    <div class="container-fluid">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+                <div>
+                    <h1 class="fs-2 fw-bold text-dark mb-1">Settings</h1>
+                    <p class="text-muted mb-0">Configure system-wide settings and preferences</p>
+                </div>
+            </div>
 
-    <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-      <div class="flex items-center gap-2 mb-6">
-        <div class="p-2 bg-indigo-50 rounded-lg">
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-10V4m0 10V4m-4 6h4" />
-          </svg>
-        </div>
-        <h2 class="text-lg font-semibold">Organization Details</h2>
-      </div>
+            <!-- Settings Cards -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-4">
+                                <div class="p-2 bg-primary bg-opacity-10 rounded-3 me-3">
+                                    <i class="fas fa-building text-primary"></i>
+                                </div>
+                                <h5 class="card-title mb-0 fw-semibold">Organization Details</h5>
+                            </div>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-gray-700">Organization Name</label>
-          <input type="text" value="Acme Corporation" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-gray-700">Tax ID</label>
-          <input type="text" value="12-3456789" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div class="col-span-2 flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-gray-700">Address</label>
-          <input type="text" value="123 Business Street, City, State 12345" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-gray-700">Phone</label>
-          <input type="text" value="+1 (555) 123-4567" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-gray-700">Email</label>
-          <input type="email" value="info@acme.com" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      </div>
-    </section>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small text-uppercase">Organization Name</label>
+                                    <input type="text" value="ZenTeams" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small text-uppercase">Tax ID</label>
+                                    <input type="text" value="12-3456789" class="form-control" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold small text-uppercase">Address</label>
+                                    <input type="text" value="123 Business Street, City, State 12345" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small text-uppercase">Phone</label>
+                                    <input type="text" value="+1 (555) 123-4567" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small text-uppercase">Email</label>
+                                    <input type="email" value="info@zenteams.com" class="form-control" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-    <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <div class="flex items-center gap-2 mb-6">
-        <div class="p-2 bg-indigo-50 rounded-lg">
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-4">
+                                <div class="p-2 bg-success bg-opacity-10 rounded-3 me-3">
+                                    <i class="fas fa-clock text-success"></i>
+                                </div>
         <h2 class="text-lg font-semibold">Working Hours</h2>
       </div>
 
@@ -199,8 +212,7 @@
     
   </div>
 </main>
-</main>
 
-    
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

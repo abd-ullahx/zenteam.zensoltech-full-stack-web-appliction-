@@ -21,5 +21,6 @@ class Kernel extends HttpKernel
         'checkrole' => \App\Http\Middleware\CheckRole::class,
         'employee' => \App\Http\Middleware\EmployeeMiddleware::class,
         'hr' => \App\Http\Middleware\HRMiddleware::class,
+        'cors' => \App\Http\Middleware\CorsMiddleware::class,
     ];
 }

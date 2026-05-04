@@ -522,6 +522,24 @@ class ProfileController extends Controller
             }
         }
 
+        // Check for Zensol redirect session
+        if (session('zensol_redirect_job')) {
+            $jobId = session('zensol_redirect_job');
+            session()->forget('zensol_redirect_job'); // Clean session
+            
+            // Return JSON for AJAX requests
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Profile updated! Redirecting to application...',
+                    'redirect_url' => route('jobs.apply', $jobId)
+                ]);
+            }
+            
+            return redirect()->route('jobs.apply', $jobId)
+                ->with('success', 'Profile updated! Redirecting to application...');
+        }
+
         // Return JSON for AJAX requests
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([

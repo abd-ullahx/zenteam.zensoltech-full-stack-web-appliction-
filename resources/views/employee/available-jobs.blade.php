@@ -267,7 +267,7 @@
                                     </span>
                                 @else
                                     <a href="{{ route('employee.apply-jobs', $job->id) }}" class="btn btn-primary apply-btn">
-                                        Apply Now
+                                        View Details
                                     </a>
                                 @endif
                             </div>

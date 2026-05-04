@@ -259,8 +259,6 @@ document.addEventListener('click', function(event) {
 </script>
 
 <!-- Include admin.js for admin-specific functionality -->
-<script src="{{ asset('js/shared/notifications.js') }}"></script>
-<script src="{{ asset('js/admin.js') }}"></script>
 
 </body>
 </html>

@@ -13,7 +13,7 @@ class UserController extends Controller
     public function index()
     {
         $users = User::latest()->get();
-        return view('admin.user', compact('users'));
+        return view('Admin.user', compact('users'));
     }
 
     // ✅ Store user

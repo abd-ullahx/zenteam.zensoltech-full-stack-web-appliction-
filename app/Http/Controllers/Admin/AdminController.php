@@ -24,6 +24,12 @@ class AdminController extends Controller
         return view('Admin.dashboard', compact('stats'));
     }
 
+    public function candidates()
+    {
+        $applications = JobApplication::with(['user', 'jobPosition'])->latest()->paginate(20);
+        return view('Admin.condidates', compact('applications'));
+    }
+
     public function approval()
     {
         $leaveRequests = LeaveRequest::with(['user', 'leaveType'])->where('status', 'pending')->get();
@@ -44,7 +50,13 @@ class AdminController extends Controller
         return view('Admin.auditlog', compact('logs'));
     }
 
-    public function leaves()
+    public function auditlog()
+    {
+        $logs = AuditLog::with('user')->latest()->paginate(50);
+        return view('Admin.auditlog', compact('logs'));
+    }
+
+    public function leavea()
     {
         $leaves = LeaveRequest::with(['user', 'leaveType'])->latest()->paginate(20);
         return view('Admin.leavea', compact('leaves'));

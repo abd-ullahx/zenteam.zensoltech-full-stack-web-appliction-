@@ -187,6 +187,24 @@
 <!-- HR Panel JS -->
 <script src="{{ asset('js/hr.js') }}"></script>
 
+<!-- Prevent Back Button After Logout -->
+<script>
+(function() {
+    if (window.history && window.history.pushState) {
+        window.history.pushState('forward', null, window.location.href);
+        window.onpopstate = function(event) {
+            fetch('/api/check-auth', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+            .then(response => {
+                if (!response.ok) { window.location.href = '/login'; }
+                else { window.history.pushState('forward', null, window.location.href); }
+            })
+            .catch(() => { window.location.href = '/login'; });
+        };
+    }
+    window.onpageshow = function(event) { if (event.persisted) { window.location.reload(); } };
+})();
+</script>
+
 <!-- Mobile Sidebar Offcanvas -->
 <div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarOffcanvas" aria-labelledby="sidebarOffcanvasLabel" style="background: #0A1C2F; width: 280px;">
     <div class="offcanvas-header border-bottom border-secondary">

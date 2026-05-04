@@ -4,17 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <!-- Prevent browser caching for authenticated pages -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
     <title>Zen Teams | Admin Dashboard</title>
 </head>
 <body>
-    @include('Admin.sidebar')
-    
-  <main class="pt-[90px] lg:ml-[280px] p-6 bg-slate-50 min-h-screen">
- <main class="min-h-screen bg-gray-50 p-4 font-sans text-gray-900">
+    @include('Admin.header')
+
+<main class="main-content p-3 p-lg-4">
+    <div class="container-fluid">
   <header class="mb-6">
     <h1 class="text-2xl font-bold tracking-tight">Approvals</h1>
     <p class="text-sm text-gray-500">Review and approve pending requests</p>
@@ -156,9 +160,10 @@
       </div>
     </div>
   </section>
-</main>
+    </div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 // Leave Request Actions
 function approveLeave(leaveId) {
