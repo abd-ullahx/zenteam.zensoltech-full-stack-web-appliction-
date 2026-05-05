@@ -19,5 +19,6 @@ class VerifyCsrfToken extends Middleware
         '/login/complete',
         '/employee/notifications/mark-all-as-read',
         '/hr/notifications/mark-all-as-read',
+        '/api/public/*',
     ];
 }

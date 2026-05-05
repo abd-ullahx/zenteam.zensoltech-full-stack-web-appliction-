@@ -37,6 +37,7 @@
         <!-- Projects Grid -->
         <div class="row g-4">
             @foreach($projects as $project)
+            @if($project)
             <div class="col-12 col-md-6 col-lg-4 col-xl-3">
                 <div @click="selectedProject = {{ json_encode($project) }}; detailModal = true; activeTab = 'details'" 
                      class="card h-100 border-0 shadow-sm cursor-pointer hover-shadow transition-all">
@@ -67,6 +68,7 @@
                     </div>
                 </div>
             </div>
+            @endif
             @endforeach
         </div>
 

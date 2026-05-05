@@ -5,7 +5,6 @@ namespace App\Http\Controllers\ProjectManager;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Project;
-use App\Models\Task;
 use App\Models\LeaveRequest;
 use App\Models\AttendanceCorrection;
 use App\Models\User;
@@ -20,23 +19,34 @@ class DashboardController extends Controller
         $user = Auth::user();
         $userId = $user->id;
 
-        // Stats for the manager
+        // Get projects managed by this user (created by or team member with manager role)
+        $managedProjectIds = Project::where('created_by', $userId)
+            ->orWhereHas('teamMembers', function($q) use ($userId) {
+                $q->where('project_team_members.user_id', $userId)->where('project_team_members.role', 'manager');
+            })
+            ->pluck('id');
+
         $stats = [
-            'total_team_members' => User::where('role', 'employee')->count(), // Simplified for now, should be filtered by team
-            'active_projects' => Project::where('status', 'active')->count(),
-            'pending_leaves' => LeaveRequest::where('status', 'pending')->count(),
-            'attendance_today' => Attendance::whereDate('created_at', today())->count(),
+            'active_projects' => Project::whereIn('id', $managedProjectIds)
+                ->where('status', 'active')
+                ->count(),
+            'total_projects' => $managedProjectIds->count(),
         ];
+
+        // Project Progress Data
+        $projects = Project::whereIn('id', $managedProjectIds)
+            ->orderBy('created_at', 'desc')
+            ->take(4)
+            ->get();
 
         // Recent team activities
         $recentActivities = $this->getTeamActivities();
 
-        // Project progress
-        $projects = Project::withCount(['tasks', 'tasks as completed_tasks_count' => function($query) {
-            $query->where('status', 'completed');
-        }])->take(5)->get();
-
-        return view('Project_Manager.dashboard', compact('stats', 'recentActivities', 'projects'));
+        return view('Project_Manager.dashboard', compact(
+            'stats',
+            'projects',
+            'recentActivities'
+        ));
     }
 
     private function getTeamActivities()

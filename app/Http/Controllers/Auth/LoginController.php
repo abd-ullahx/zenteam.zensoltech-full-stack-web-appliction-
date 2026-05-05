@@ -61,6 +61,15 @@ class LoginController extends Controller
                     }
                 }
                 
+                // Check if user came from ZENSOL apply flow
+                $redirectJob = session()->get('zensol_redirect_job');
+                
+                if ($redirectJob) {
+                    // User came from job application, redirect to job apply page
+                    return redirect()->route('jobs.apply', $redirectJob)
+                        ->with('success', 'Welcome back! Please complete your job application.');
+                }
+                
                 return match($user->role) {
                     'admin' => redirect()->route('admin.dashboard'),
                     'hr' => redirect()->route('hr.dashboard'),

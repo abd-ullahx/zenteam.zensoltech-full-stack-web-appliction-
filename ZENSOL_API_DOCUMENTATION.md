@@ -7,7 +7,7 @@
 
 This API provides public access to ZenTeams job postings and handles job application redirects. No authentication required.
 
-**Base URL:** `http://192.168.1.6:8000/api/public` (Development)
+**Base URL:** `http://192.168.1.11:8000/api/public` (Development)
 **Production URL:** `https://zenteams.com/api/public` (When live)
 
 ---
@@ -23,48 +23,22 @@ GET /api/public/jobs
 ```json
 {
     "success": true,
-    "user_status": {
-        "authenticated": false,
-        "profile_complete": false,
-        "user_id": null
-    },
     "data": [
         {
             "id": 1,
-            "title": "Laravel Web Developer",
-            "department": "Engineering",
-            "location": "City Square, Khadim Ali Road, Sialkot.",
+            "job_type": "Software Development",
+            "title": "Senior Full Stack Developer",
             "employment_type": "full_time",
-            "salary": "30000.00",
-            "description": "We are looking for a passionate Laravel Developer...",
-            "requirements": "Basic to intermediate experience with Laravel...",
-            "posted_date": "2026-04-25",
-            "status": "open",
+            "posted_date": "May 2, 2026",
             "apply_action": {
-                "type": "conditional_redirect",
-                "method": "POST",
                 "endpoint": "/api/public/jobs/1/apply-click",
                 "button_text": "Apply Now"
-            },
-            "company_info": {
-                "name": "ZenTeams",
-                "logo": "https://zenteams.com/images/zenteams.png",
-                "website": "https://zenteams.com"
             }
         }
     ]
 }
 ```
 
-### 2. Get Single Job Details
-```http
-GET /api/public/jobs/{id}
-```
-
-**Parameters:**
-- `id` (integer) - Job ID
-
-**Response:** Same format as above but single job object
 
 ### 3. Track Apply Click
 ```http
@@ -91,7 +65,7 @@ X-Requested-With: XMLHttpRequest
         "profile_complete": false,
         "user_id": null
     },
-    "redirect_url": "http://192.168.1.6:8000/login?redirect=http%3A%2F%2F192.168.1.6%3A8000%2Fjobs%2F1%2Fapply",
+    "redirect_url": "http://192.168.1.8:8000/login?redirect=http%3A%2F%2F192.168.1.8%3A8000%2Fjobs%2F1%2Fapply",
     "message": "Please login or register to continue with your application",
     "tracking_id": "zensol_1_1714600000",
     "redirect_type": "login"
@@ -107,7 +81,7 @@ X-Requested-With: XMLHttpRequest
 async function fetchJobs() {
     try {
         // Development URL (change to production when ZenTeams goes live)
-        const response = await fetch('http://192.168.1.6:8000/api/public/jobs');
+const response = await fetch('http://192.168.1.11:8000/api/public/jobs');
         const data = await response.json();
         
         if (data.success) {
@@ -117,13 +91,25 @@ async function fetchJobs() {
         console.error('Failed to fetch jobs:', error);
     }
 }
+
+// Display jobs in Zensol UI format
+function displayJobs(jobs) {
+    jobs.forEach(job => {
+        console.log('Job ID:', job.id);                    // 1 (for apply tracking)
+        console.log('Job Type:', job.job_type);            // Software Development
+        console.log('Title:', job.title);                   // Senior Full Stack Developer
+        console.log('Employment:', job.employment_type);     // Full Time
+        console.log('Posted:', job.posted_date);            // May 2, 2026
+        console.log('Apply Endpoint:', job.apply_action.endpoint); // /api/public/jobs/1/apply-click
+    });
+}
 ```
 
 ### Step 2: Handle Apply Button Click
 ```javascript
 async function handleApplyClick(jobId, endpoint) {
     try {
-        const response = await fetch(`https://zenteams.com${endpoint}`, {
+        const response = await fetch(`http://192.168.1.11:8000${endpoint}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -171,7 +157,7 @@ async function handleApplyClick(jobId, endpoint) {
 ## 🌐 Environment Setup
 
 ### Development (Current)
-- **API URL:** `http://192.168.1.6:8000/api/public`
+- **API URL:** `http://192.168.1.11:8000/api/public`
 - **Server:** Local development machine
 - **Access:** Available during development hours
 
@@ -186,7 +172,7 @@ async function handleApplyClick(jobId, endpoint) {
 
 **Development Support:**
 - **Server Status:** Available when development server is running
-- **IP Address:** 192.168.1.6 (local network)
+- **IP Address:** 192.168.1.11 (local network)
 - **Contact:** [your-phone-number] for server status
 
 **Technical Questions:**

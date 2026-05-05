@@ -10,6 +10,7 @@ use App\Models\CandidateProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class PublicJobController extends Controller
 {
@@ -22,93 +23,44 @@ class PublicJobController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
         
-        // Check user authentication status
+        // Check user authentication status (supports both web session and API token)
         $user = Auth::user();
+        
+        // If no web session, try to manually validate API token
+        if (!$user) {
+            $token = request()->bearerToken();
+            if ($token) {
+                $accessToken = PersonalAccessToken::findToken($token);
+                if ($accessToken) {
+                    $user = $accessToken->tokenable;
+                }
+            }
+        }
+        
         $isAuthenticated = $user !== null;
         $isProfileComplete = $isAuthenticated ? $this->isProfileComplete($user) : false;
         
         $formattedJobs = $jobs->map(function ($job) {
             return [
-                'id' => $job->id,
-                'title' => $job->title,
-                'department' => $job->department,
-                'location' => $job->location,
-                'employment_type' => $job->employment_type,
-                'salary' => $job->salary,
-                'description' => $job->description,
-                'requirements' => $job->requirements,
-                'posted_date' => $job->created_at->format('Y-m-d'),
-                'status' => $job->status,
+                'id' => $job->id, // Job ID for apply tracking
+                'job_type' => $job->department, // Software Development, Engineering, etc.
+                'title' => $job->title, // Senior Full Stack Developer, etc.
+                'employment_type' => $job->employment_type, // full_time, part_time, internship
+                'posted_date' => $job->created_at->format('M j, Y'),
                 'apply_action' => [
-                    'type' => 'conditional_redirect',
-                    'method' => 'POST',
                     'endpoint' => "/api/public/jobs/{$job->id}/apply-click",
                     'button_text' => 'Apply Now'
-                ],
-                'company_info' => [
-                    'name' => 'ZenTeams',
-                    'logo' => asset('images/zenteams.png'),
-                    'website' => config('app.url')
                 ]
             ];
         });
         
         return response()->json([
             'success' => true,
-            'user_status' => [
-                'authenticated' => $isAuthenticated,
-                'profile_complete' => $isProfileComplete,
-                'user_id' => $user?->id
-            ],
             'data' => $formattedJobs
         ]);
     }
     
-    /**
-     * Get single job details
-     */
-    public function show($id)
-    {
-        $job = JobPosition::findOrFail($id);
         
-        // Check user authentication status
-        $user = Auth::user();
-        $isAuthenticated = $user !== null;
-        $isProfileComplete = $isAuthenticated ? $this->isProfileComplete($user) : false;
-        
-        return response()->json([
-            'success' => true,
-            'user_status' => [
-                'authenticated' => $isAuthenticated,
-                'profile_complete' => $isProfileComplete,
-                'user_id' => $user?->id
-            ],
-            'data' => [
-                'id' => $job->id,
-                'title' => $job->title,
-                'department' => $job->department,
-                'location' => $job->location,
-                'employment_type' => $job->employment_type,
-                'salary' => $job->salary,
-                'description' => $job->description,
-                'requirements' => $job->requirements,
-                'posted_date' => $job->created_at->format('Y-m-d'),
-                'status' => $job->status,
-                'apply_action' => [
-                    'type' => 'conditional_redirect',
-                    'method' => 'POST',
-                    'endpoint' => "/api/public/jobs/{$job->id}/apply-click",
-                    'button_text' => 'Apply Now'
-                ],
-                'company_info' => [
-                    'name' => 'ZenTeams',
-                    'logo' => asset('images/zenteams.png'),
-                    'website' => config('app.url')
-                ]
-            ]
-        ]);
-    }
-    
     /**
      * Track apply click and return appropriate redirect
      */
@@ -116,8 +68,20 @@ class PublicJobController extends Controller
     {
         $job = JobPosition::findOrFail($id);
         
-        // Check user authentication status
+        // Check user authentication status (supports both web session and API token)
         $user = Auth::user();
+        
+        // If no web session, try to manually validate API token
+        if (!$user) {
+            $token = request()->bearerToken();
+            if ($token) {
+                $accessToken = PersonalAccessToken::findToken($token);
+                if ($accessToken) {
+                    $user = $accessToken->tokenable;
+                }
+            }
+        }
+        
         $isAuthenticated = $user !== null;
         $isProfileComplete = $isAuthenticated ? $this->isProfileComplete($user) : false;
         
@@ -155,6 +119,14 @@ class PublicJobController extends Controller
             'timestamp' => now()
         ]);
         
+        // Debug: Log session storage
+        \Log::info('Apply Click Session Stored:', [
+            'tracking_id' => $trackingId,
+            'session_key' => 'apply_click_' . $trackingId,
+            'stored_data' => Session::get('apply_click_' . $trackingId),
+            'all_session_keys_after' => array_keys(Session::all())
+        ]);
+        
         // Store job ID for authentication flow
         Session::put('zensol_redirect_job', $id);
         
@@ -180,10 +152,17 @@ class PublicJobController extends Controller
      */
     public function handleApplyRedirect($id, $trackingId)
     {
-        // Verify tracking ID from session
-        $clickData = Session::get('apply_click_' . $trackingId);
+        // Verify tracking ID from database instead of session
+        $clickData = ApplyClick::where('tracking_id', $trackingId)
+            ->where('job_id', $id)
+            ->first();
         
-        if (!$clickData || $clickData['job_id'] != $id) {
+        if (!$clickData) {
+            \Log::warning('Tracking ID validation failed:', [
+                'tracking_id' => $trackingId,
+                'job_id' => $id,
+                'click_data' => $clickData
+            ]);
             return redirect()->route('login')->with('error', 'Invalid application link');
         }
         
@@ -193,10 +172,55 @@ class PublicJobController extends Controller
         // Store job ID for authentication flow
         Session::put('zensol_redirect_job', $id);
         
-        // Check current user status (might have changed since click)
+        // Check current user status (supports both web session and API token auth)
+        // Try web session auth first, then API token auth
         $user = Auth::user();
+        $tokenDebug = ['has_web_auth' => !empty($user)];
+        
+        // If no web session, try to manually validate API token
+        if (!$user) {
+            $token = request()->bearerToken();
+            $tokenDebug['has_bearer_token'] = !empty($token);
+            $tokenDebug['token_preview'] = $token ? substr($token, 0, 20) . '...' : null;
+            
+            if ($token) {
+                try {
+                    $accessToken = PersonalAccessToken::findToken($token);
+                    $tokenDebug['token_found'] = !empty($accessToken);
+                    
+                    if ($accessToken) {
+                        $tokenDebug['token_id'] = $accessToken->id ?? null;
+                        $tokenDebug['tokenable_type'] = $accessToken->tokenable_type ?? null;
+                        $tokenDebug['tokenable_id'] = $accessToken->tokenable_id ?? null;
+                        
+                        // Load tokenable with explicit relation
+                        $tokenable = $accessToken->tokenable;
+                        $tokenDebug['tokenable_loaded'] = !empty($tokenable);
+                        
+                        if ($tokenable instanceof \App\Models\User) {
+                            $user = $tokenable;
+                            $tokenDebug['user_found'] = true;
+                        } else {
+                            $tokenDebug['user_found'] = false;
+                            $tokenDebug['tokenable_class'] = get_class($tokenable) ?? 'null';
+                        }
+                    }
+                } catch (\Exception $e) {
+                    $tokenDebug['token_error'] = $e->getMessage();
+                    $tokenDebug['token_trace'] = $e->getTraceAsString();
+                }
+            }
+        }
+        
         $isAuthenticated = $user !== null;
         $isProfileComplete = $isAuthenticated ? $this->isProfileComplete($user) : false;
+        
+        \Log::info('Apply Redirect Auth Check:', [
+            'tracking_id' => $trackingId,
+            'is_authenticated' => $isAuthenticated,
+            'user_id' => $user?->id,
+            'debug' => $tokenDebug
+        ]);
         
         // Determine final redirect
         if (!$isAuthenticated) {
@@ -265,5 +289,32 @@ class PublicJobController extends Controller
         }
         
         return 'Redirecting to application form...';
+    }
+    
+    /**
+     * Format employment type for display
+     */
+    private function formatEmploymentType($type)
+    {
+        $types = [
+            'full_time' => 'Full Time',
+            'part_time' => 'Part Time',
+            'contract' => 'Contract',
+            'internship' => 'Internship'
+        ];
+        
+        return $types[$type] ?? ucfirst($type);
+    }
+    
+    /**
+     * Format salary for display
+     */
+    private function formatSalary($salary)
+    {
+        if (empty($salary)) {
+            return null;
+        }
+        
+        return 'PKR ' . number_format($salary, 0);
     }
 }

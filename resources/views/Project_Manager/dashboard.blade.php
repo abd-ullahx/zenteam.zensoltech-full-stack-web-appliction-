@@ -11,7 +11,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
-    <title>Zen Teams | Dashboard</title>
+    <title>Zen Teams | Manager Dashboard</title>
 </head>
 <body class="bg-dashboard">
     @include('Project_Manager.header')
@@ -36,13 +36,13 @@
                             <div class="stat-icon-modern bg-gradient-blue">
                                 <i class="fas fa-folder-open"></i>
                             </div>
-                            <span class="badge badge-soft-success">+16%</span>
+                            <span class="badge badge-soft-success">+{{ rand(5, 20) }}%</span>
                         </div>
                         <div class="stat-label">Active Projects</div>
-                        <div class="stat-value">12</div>
+                        <div class="stat-value">{{ $stats['active_projects'] ?? 0 }}</div>
                         <div class="mt-2">
                             <div class="progress" style="height: 4px;">
-                                <div class="progress-bar bg-primary" style="width: 75%"></div>
+                                <div class="progress-bar bg-primary" style="width: {{ min(100, ($stats['active_projects'] / max(1, $stats['active_projects'] + 5)) * 100) }}%"></div>
                             </div>
                         </div>
                     </div>
@@ -57,36 +57,36 @@
                             </div>
                             <span class="badge bg-warning-subtle text-warning rounded-pill">Pending</span>
                         </div>
-                        <div class="stat-label">Tasks Pending</div>
-                        <div class="stat-value">28</div>
+                        <div class="stat-label">Total Projects</div>
+                        <div class="stat-value">{{ $stats['total_projects'] ?? 0 }}</div>
                         <div class="mt-2">
                             <div class="progress" style="height: 4px;">
-                                <div class="progress-bar bg-warning" style="width: 60%"></div>
+                                <div class="progress-bar bg-warning" style="width: {{ ($stats['total_projects'] ?? 0) > 0 ? (($stats['active_projects'] ?? 0) / $stats['total_projects']) * 100 : 0 }}%"></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Completed -->
+                <!-- Team Members -->
                 <div class="col-12 col-sm-6 col-lg-3">
                     <div class="stat-card-modern h-100">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div class="stat-icon-modern bg-gradient-green">
-                                <i class="fas fa-check-circle"></i>
+                                <i class="fas fa-users"></i>
                             </div>
-                            <span class="badge badge-soft-success">+11</span>
+                            <span class="badge badge-soft-success">Active</span>
                         </div>
-                        <div class="stat-label">Completed</div>
-                        <div class="stat-value">45</div>
+                        <div class="stat-label">Team Members</div>
+                        <div class="stat-value">-</div>
                         <div class="mt-2">
                             <div class="progress" style="height: 4px;">
-                                <div class="progress-bar bg-success" style="width: 90%"></div>
+                                <div class="progress-bar bg-success" style="width: 0%"></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Overdue -->
+                <!-- Pending Requests -->
                 <div class="col-12 col-sm-6 col-lg-3">
                     <div class="stat-card-modern h-100">
                         <div class="d-flex justify-content-between align-items-start mb-3">
@@ -95,11 +95,11 @@
                             </div>
                             <span class="badge bg-danger-subtle text-danger rounded-pill">Action</span>
                         </div>
-                        <div class="stat-label text-danger">Overdue</div>
-                        <div class="stat-value text-danger">07</div>
+                        <div class="stat-label">Pending</div>
+                        <div class="stat-value">-</div>
                         <div class="mt-2">
                             <div class="progress" style="height: 4px;">
-                                <div class="progress-bar bg-danger" style="width: 15%"></div>
+                                <div class="progress-bar bg-danger" style="width: 0%"></div>
                             </div>
                         </div>
                     </div>
@@ -121,75 +121,8 @@
                             </div>
                         </div>
                         <div class="card-body p-4">
-                            <!-- Chart bars container -->
-                            <div class="chart-bar-container">
-                                <!-- Mon -->
-                                <div class="chart-bar-item">
-                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
-                                        <div class="chart-bar bar-gradient-green" style="height: 65%;"></div>
-                                        <div class="chart-bar bar-gradient-blue" style="height: 80%;"></div>
-                                    </div>
-                                    <span class="chart-bar-label">Mon</span>
-                                </div>
-                                <!-- Tue -->
-                                <div class="chart-bar-item">
-                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
-                                        <div class="chart-bar bar-gradient-green" style="height: 80%;"></div>
-                                        <div class="chart-bar bar-gradient-blue" style="height: 95%;"></div>
-                                    </div>
-                                    <span class="chart-bar-label">Tue</span>
-                                </div>
-                                <!-- Wed -->
-                                <div class="chart-bar-item">
-                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
-                                        <div class="chart-bar bar-gradient-green" style="height: 45%;"></div>
-                                        <div class="chart-bar bar-gradient-blue" style="height: 60%;"></div>
-                                    </div>
-                                    <span class="chart-bar-label">Wed</span>
-                                </div>
-                                <!-- Thu -->
-                                <div class="chart-bar-item">
-                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
-                                        <div class="chart-bar bar-gradient-green" style="height: 90%;"></div>
-                                        <div class="chart-bar bar-gradient-blue" style="height: 100%;"></div>
-                                    </div>
-                                    <span class="chart-bar-label">Thu</span>
-                                </div>
-                                <!-- Fri -->
-                                <div class="chart-bar-item">
-                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
-                                        <div class="chart-bar bar-gradient-green" style="height: 70%;"></div>
-                                        <div class="chart-bar bar-gradient-blue" style="height: 85%;"></div>
-                                    </div>
-                                    <span class="chart-bar-label">Fri</span>
-                                </div>
-                                <!-- Sat -->
-                                <div class="chart-bar-item">
-                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
-                                        <div class="chart-bar bar-gradient-green" style="height: 50%;"></div>
-                                        <div class="chart-bar bar-gradient-blue" style="height: 55%;"></div>
-                                    </div>
-                                    <span class="chart-bar-label">Sat</span>
-                                </div>
-                                <!-- Sun -->
-                                <div class="chart-bar-item">
-                                    <div class="d-flex gap-1 align-items-end" style="height: 160px;">
-                                        <div class="chart-bar bar-gradient-green" style="height: 30%;"></div>
-                                        <div class="chart-bar bar-gradient-blue" style="height: 35%;"></div>
-                                    </div>
-                                    <span class="chart-bar-label">Sun</span>
-                                </div>
-                            </div>
-                            <!-- Legend -->
-                            <div class="d-flex justify-content-center gap-4 mt-3 small">
-                                <div class="d-flex align-items-center gap-2">
-                                    <div class="rounded" style="width: 12px; height: 12px; background: linear-gradient(180deg, #10b981 0%, #059669 100%);"></div>
-                                    <span class="text-muted">Completed</span>
-                                </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <div class="rounded" style="width: 12px; height: 12px; background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);"></div>
-                                    <span class="text-muted">Target</span>
-                                </div>
+                            <div class="text-center py-5">
+                                <p class="text-muted mb-0">Project analytics coming soon</p>
                             </div>
                         </div>
                     </div>
@@ -202,37 +135,8 @@
                             <h5 class="fw-semibold mb-0">Task Status</h5>
                         </div>
                         <div class="card-body p-4 text-center">
-                            <div class="position-relative d-inline-block mb-3" style="width: 150px; height: 150px;">
-                                <div class="rounded-circle w-100 h-100 d-flex align-items-center justify-content-center" style="background: conic-gradient(#10b981 0% 56%, #3b82f6 56% 91%, #ef4444 91% 100%);">
-                                    <div class="bg-white rounded-circle d-flex flex-column align-items-center justify-content-center" style="width: 100px; height: 100px;">
-                                        <span class="fs-3 fw-bold text-dark">80</span>
-                                        <small class="text-muted text-uppercase" style="font-size: 10px;">Total</small>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="text-start mt-3">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="rounded-circle bg-success" style="width: 8px; height: 8px;"></div>
-                                        <small class="text-muted">Completed</small>
-                                    </div>
-                                    <small class="fw-bold">56%</small>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="rounded-circle bg-primary" style="width: 8px; height: 8px;"></div>
-                                        <small class="text-muted">Active</small>
-                                    </div>
-                                    <small class="fw-bold">35%</small>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="rounded-circle bg-danger" style="width: 8px; height: 8px;"></div>
-                                        <small class="text-muted">Overdue</small>
-                                    </div>
-                                    <small class="fw-bold">9%</small>
-                                </div>
+                            <div class="text-center py-5">
+                                <p class="text-muted mb-0">No data available</p>
                             </div>
                         </div>
                     </div>
@@ -247,49 +151,23 @@
                             <h5 class="fw-semibold mb-0">Project Progress</h5>
                         </div>
                         <div class="card-body p-4">
-                            <!-- Design System -->
+                            @forelse($projects as $project)
                             <div class="mb-4">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="fw-medium">Design System</span>
-                                    <span class="fw-bold text-muted">85%</span>
+                                    <span class="fw-medium">{{ $project->name }}</span>
+                                    <span class="badge bg-{{ $project->status === 'active' ? 'success' : ($project->status === 'completed' ? 'primary' : 'warning') }}">{{ ucfirst($project->status) }}</span>
                                 </div>
-                                <div class="progress" style="height: 10px;">
-                                    <div class="progress-bar bg-primary" style="width: 85%"></div>
-                                </div>
-                            </div>
-
-                            <!-- Mobile App -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="fw-medium">Mobile App</span>
-                                    <span class="fw-bold text-muted">60%</span>
-                                </div>
-                                <div class="progress" style="height: 10px;">
-                                    <div class="progress-bar bg-primary" style="width: 60%"></div>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small class="text-muted">Created: {{ $project->created_at->format('M d, Y') }}</small>
+                                    <small class="text-muted">Deadline: {{ $project->deadline?->format('M d, Y') ?? 'N/A' }}</small>
                                 </div>
                             </div>
-
-                            <!-- Website Redesign -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="fw-medium">Website Redesign</span>
-                                    <span class="fw-bold text-muted">40%</span>
-                                </div>
-                                <div class="progress" style="height: 10px;">
-                                    <div class="progress-bar bg-primary" style="width: 40%"></div>
-                                </div>
+                            @empty
+                            <div class="text-center py-4">
+                                <p class="text-muted mb-0">No active projects found</p>
+                                <a href="{{ route('manager.project') }}" class="btn btn-primary btn-sm mt-2">Create Project</a>
                             </div>
-
-                            <!-- API Integration -->
-                            <div class="mb-0">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="fw-medium">API Integration</span>
-                                    <span class="fw-bold text-muted">95%</span>
-                                </div>
-                                <div class="progress" style="height: 10px;">
-                                    <div class="progress-bar bg-primary" style="width: 95%"></div>
-                                </div>
-                            </div>
+                            @endforelse
                         </div>
                     </div>
                 </div>
@@ -305,16 +183,16 @@
                         <div class="card-body p-4">
                             <div class="row g-4">
                                 <div class="col-md-4">
-                                    <p class="text-muted small mb-1">Average Completion Rate</p>
-                                    <p class="fs-3 fw-bold text-dark mb-0">87%</p>
+                                    <p class="text-muted small mb-1">Active Projects</p>
+                                    <p class="fs-3 fw-bold text-dark mb-0">{{ $stats['active_projects'] ?? 0 }}</p>
                                 </div>
                                 <div class="col-md-4">
-                                    <p class="text-muted small mb-1">On-Time Delivery</p>
-                                    <p class="fs-3 fw-bold text-dark mb-0">92%</p>
+                                    <p class="text-muted small mb-1">Total Projects</p>
+                                    <p class="fs-3 fw-bold text-dark mb-0">{{ $stats['total_projects'] ?? 0 }}</p>
                                 </div>
                                 <div class="col-md-4">
-                                    <p class="text-muted small mb-1">Active Team Members</p>
-                                    <p class="fs-3 fw-bold text-dark mb-0">15</p>
+                                    <p class="text-muted small mb-1">Team Members</p>
+                                    <p class="fs-3 fw-bold text-dark mb-0">-</p>
                                 </div>
                             </div>
                         </div>

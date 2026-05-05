@@ -14,7 +14,7 @@ class ProjectController extends Controller
     // 🔹 Show all projects
 public function index()
 {
-    $projects = Project::all();
+    $projects = Project::whereNotNull('name')->get();
 
     // IMPORTANT: send employees
     $employees = User::where('role', 'employee')->get();

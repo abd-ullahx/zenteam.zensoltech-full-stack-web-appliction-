@@ -30,18 +30,15 @@ Route::get('/test', function () {
 // 📌 Public Job API Routes (No Auth Required)
 // ===============================
 
-// Rate limited public job routes with CORS
-Route::middleware(['throttle:100,60', 'cors'])->prefix('public')->group(function () {
+// Rate limited public job routes (API-only, no web middleware)
+Route::middleware('throttle:100,60')->prefix('public')->group(function () {
     // ✅ Get all open jobs
     Route::get('/jobs', [PublicJobController::class, 'index']);
-    
-    // ✅ Get single job details
-    Route::get('/jobs/{id}', [PublicJobController::class, 'show']);
     
     // ✅ Track apply click
     Route::post('/jobs/{id}/apply-click', [PublicJobController::class, 'trackApplyClick']);
     
-    // ✅ Handle apply redirect with tracking
+    // ✅ Handle apply redirect with tracking (supports both web and API auth)
     Route::get('/jobs/{id}/apply-redirect/{tracking_id}', [PublicJobController::class, 'handleApplyRedirect']);
 });
 
