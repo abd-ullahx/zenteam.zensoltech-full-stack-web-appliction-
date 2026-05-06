@@ -233,23 +233,28 @@ class NotificationController extends Controller
             ->take($limit)
             ->get()
             ->map(function ($notification) use ($hasIsRead) {
-                $data = json_decode($notification->data, true) ?: [];
-                
+                $data = is_array($notification->data) ? $notification->data : (json_decode($notification->data, true) ?: []);
+
                 return [
                     'id' => $notification->id,
                     'title' => $notification->title,
-                    'created_at' => $notification->created_at->format('Y-m-d H:i:s'),
-                    'sender_name' => $data['sender_name'] ?? 'System',
                     'message' => $notification->message,
                     'type' => $notification->type,
-                    'project_id' => $data['project_id'] ?? null,
-                    'project_name' => $data['project_name'] ?? null,
                     'is_read' => $hasIsRead ? $notification->is_read : ($notification->read_at !== null),
-                    'read_at' => $notification->read_at ? $notification->read_at->format('Y-m-d H:i:s') : null,
+                    'read_at' => $notification->read_at,
+                    'created_at' => $notification->created_at->diffForHumans(),
+                    'data' => $data,
                 ];
             });
-        
-        return response()->json($notifications);
+
+        $unreadCount = $hasIsRead
+            ? Notification::where('user_id', $user->id)->unread()->count()
+            : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
+
+        return response()->json([
+            'notifications' => $notifications,
+            'unread_count' => $unreadCount,
+        ]);
     }
     
     /**

@@ -13,117 +13,103 @@
     @include('Project_Manager.partials.flash-messages')
     <main class="main-content">
         <div class="container-fluid py-4">
-            <div class="row justify-content-center">
-                <div class="col-md-6 col-lg-4">
+            <!-- Page Header -->
+            <div class="mb-4">
+                <h1 class="fs-2 fw-bold text-dark mb-1">Mark Attendance</h1>
+                <p class="text-muted mb-0">Record attendance for your team members</p>
+            </div>
+
+            <div class="row">
+                <!-- Mark Attendance Form -->
+                <div class="col-md-6 col-lg-5">
                     <div class="card border-0 shadow">
                         <div class="card-body p-4">
-                            <div class="text-center mb-4">
-                                <div class="rounded-circle bg-info-subtle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 64px; height: 64px;">
-                                    <i class="far fa-calendar-check fa-2x text-info"></i>
-                                </div>
-                                <h4 class="fw-bold text-dark">Manual Attendance Entry</h4>
-                                <p class="text-muted small mb-0">For missed check-ins or corrections</p>
-                            </div>
+                            <h5 class="fw-bold mb-4">Mark Attendance</h5>
 
-                            <form>
+                            <form id="attendanceForm">
+                                @csrf
                                 <div class="mb-3">
-                                    <label class="form-label small text-uppercase fw-bold">Date</label>
-                                    <input type="date" class="form-control" />
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label small text-uppercase fw-bold">Check In Time</label>
-                                    <input type="time" class="form-control" />
+                                    <label class="form-label">Select Employee</label>
+                                    <select name="user_id" class="form-select" required>
+                                        <option value="">Choose employee...</option>
+                                        @foreach($employees as $employee)
+                                            <option value="{{ $employee->id }}">
+                                                {{ $employee->name }} - {{ $employee->employeeProfile?->department ?? 'N/A' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small text-uppercase fw-bold">Check Out Time</label>
-                                    <input type="time" class="form-control" />
+                                    <label class="form-label">Date</label>
+                                    <input type="date" name="date" class="form-control" value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}" required>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label">Check In</label>
+                                        <input type="time" name="check_in" class="form-control">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Check Out</label>
+                                        <input type="time" name="check_out" class="form-control">
+                                    </div>
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label small text-uppercase fw-bold">Reason</label>
-                                    <textarea rows="3" placeholder="Enter reason for manual entry" class="form-control"></textarea>
+                                    <label class="form-label">Status</label>
+                                    <select name="status" class="form-select" required>
+                                        <option value="present">Present</option>
+                                        <option value="late">Late</option>
+                                        <option value="absent">Absent</option>
+                                        <option value="half_day">Half Day</option>
+                                        <option value="leave">Leave</option>
+                                    </select>
                                 </div>
 
-                                <button type="submit" class="btn btn-info w-100 text-white fw-semibold mb-3">
-                                    Submit Manual Entry
-                                </button>
+                                <div class="mb-4">
+                                    <label class="form-label">Notes (Optional)</label>
+                                    <textarea name="notes" rows="3" class="form-control" placeholder="Add any notes about this attendance record..."></textarea>
+                                </div>
 
-                                <div class="alert alert-warning py-2 text-center mb-0">
-                                    <small class="fst-italic">
-                                        Manual entries require manager approval
-                                    </small>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary flex-fill">
+                                        <i class="fas fa-check me-2"></i>Mark Attendance
+                                    </button>
+                                    <a href="{{ route('manager.attendance.index') }}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
                                 </div>
                             </form>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Recent Attendance Table -->
-            <div class="row mt-4">
-                <div class="col-12">
+                <!-- Recent Attendance -->
+                <div class="col-md-6 col-lg-7">
                     <div class="card border-0 shadow-sm">
                         <div class="card-header bg-white border-bottom py-3">
-                            <h5 class="fw-bold mb-0">Recent Attendance</h5>
+                            <h5 class="fw-bold mb-0">Today's Attendance</h5>
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-hover mb-0">
                                     <thead class="bg-light text-muted text-uppercase small">
                                         <tr>
-                                            <th class="py-3 px-4">Date</th>
+                                            <th class="py-3 px-4">Employee</th>
                                             <th class="py-3 px-4">Check In</th>
                                             <th class="py-3 px-4">Check Out</th>
-                                            <th class="py-3 px-4">Total Hours</th>
-                                            <th class="py-3 px-4 text-end">Type</th>
+                                            <th class="py-3 px-4">Status</th>
+                                            <th class="py-3 px-4">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="todayAttendance">
+                                        <!-- Will be populated via AJAX -->
                                         <tr>
-                                            <td class="py-3 px-4 fw-medium">Today</td>
-                                            <td class="py-3 px-4 text-muted">--</td>
-                                            <td class="py-3 px-4 text-muted">--</td>
-                                            <td class="py-3 px-4 text-muted">--</td>
-                                            <td class="py-3 px-4 text-end">
-                                                <span class="badge bg-info-subtle text-info rounded-pill">Auto</span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="py-3 px-4">
-                                                <div class="fw-medium">Mon</div>
-                                                <small class="text-muted">Mar 24</small>
-                                            </td>
-                                            <td class="py-3 px-4">
-                                                <div>09:00</div>
-                                                <small class="text-primary fw-bold">AM</small>
-                                            </td>
-                                            <td class="py-3 px-4">
-                                                <div>06:00</div>
-                                                <small class="text-primary fw-bold">PM</small>
-                                            </td>
-                                            <td class="py-3 px-4 text-warning fw-medium">9.0 hrs</td>
-                                            <td class="py-3 px-4 text-end">
-                                                <span class="badge bg-info-subtle text-info rounded-pill">Auto</span>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="py-3 px-4">
-                                                <div class="fw-medium">Fri</div>
-                                                <small class="text-muted">Mar 21</small>
-                                            </td>
-                                            <td class="py-3 px-4">
-                                                <div>09:30</div>
-                                                <small class="text-primary fw-bold">AM</small>
-                                            </td>
-                                            <td class="py-3 px-4">
-                                                <div>06:15</div>
-                                                <small class="text-primary fw-bold">PM</small>
-                                            </td>
-                                            <td class="py-3 px-4 text-warning fw-medium">8.8 hrs</td>
-                                            <td class="py-3 px-4 text-end">
-                                                <span class="badge bg-info-subtle text-info rounded-pill">Manual</span>
+                                            <td colspan="5" class="text-center py-4">
+                                                <div class="spinner-border text-primary" role="status">
+                                                    <span class="visually-hidden">Loading...</span>
+                                                </div>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -137,5 +123,94 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load today's attendance
+        function loadTodayAttendance() {
+            fetch('/project_manager/attendance?start_date={{ now()->format("Y-m-d") }}&end_date={{ now()->format("Y-m-d") }}')
+                .then(response => response.text())
+                .then(html => {
+                    // Extract table data from the response (this is a simplified approach)
+                    // In production, you'd want a dedicated API endpoint
+                    console.log('Attendance data loaded');
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        // Handle form submission
+        document.getElementById('attendanceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Marking...';
+            
+            fetch('/project_manager/attendance/store', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json'
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                    alertDiv.innerHTML = `
+                        <i class="fas fa-check-circle me-2"></i>${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    
+                    this.parentElement.insertBefore(alertDiv, this);
+                    this.reset();
+                    
+                    // Reload today's attendance
+                    setTimeout(() => loadTodayAttendance(), 1000);
+                    
+                    // Remove alert after 5 seconds
+                    setTimeout(() => alertDiv.remove(), 5000);
+                } else {
+                    // Show error message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                    alertDiv.innerHTML = `
+                        <i class="fas fa-exclamation-circle me-2"></i>${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    
+                    this.parentElement.insertBefore(alertDiv, this);
+                    
+                    // Remove alert after 5 seconds
+                    setTimeout(() => alertDiv.remove(), 5000);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    <i class="fas fa-exclamation-circle me-2"></i>An error occurred. Please try again.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                this.parentElement.insertBefore(alertDiv, this);
+                
+                // Remove alert after 5 seconds
+                setTimeout(() => alertDiv.remove(), 5000);
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            });
+        });
+
+        // Load attendance on page load
+        document.addEventListener('DOMContentLoaded', loadTodayAttendance);
+    </script>
 </body>
 </html>

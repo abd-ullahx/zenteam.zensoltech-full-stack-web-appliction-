@@ -25,7 +25,7 @@ class NotificationSent implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return [
-            new Channel('user.' . $this->userId),
+            new Channel('App.Models.User.' . $this->userId),
         ];
     }
 

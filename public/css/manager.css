@@ -8,6 +8,29 @@ body {
     overflow-x: hidden; /* Prevent horizontal scroll bounce */
 }
 
+/* Flash Messages Container */
+.flash-messages-container {
+    position: fixed;
+    top: 90px;
+    left: 0;
+    right: 0;
+    z-index: 1050;
+    pointer-events: none;
+}
+
+.flash-messages-container .alert {
+    pointer-events: auto;
+    max-width: 600px;
+    margin: 0 auto 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+@media (min-width: 992px) {
+    .flash-messages-container {
+        left: 280px; /* Account for sidebar width */
+    }
+}
+
 html {
     overscroll-behavior: none; /* Prevent bounce on html element */
 }
@@ -100,16 +123,42 @@ html {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
-.bg-gradient-orange {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
-.bg-gradient-green {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+.bg-gradient-purple {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.bg-gradient-info {
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+}
+
+.bg-gradient-success {
+    background: linear-gradient(135deg, #28a745 0%, #218838 100%);
 }
 
 .bg-gradient-warning {
-    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+    background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+}
+
+.text-purple {
+    color: #667eea !important;
+}
+
+.text-info {
+    color: #17a2b8 !important;
+}
+
+.text-warning {
+    color: #ffc107 !important;
+}
+
+/* Header styling */
+.bg-gradient-primary {
+    background-color: #ffffff;
+    color: #000000;
 }
 
 .stat-label {
@@ -1318,8 +1367,232 @@ h5.fw-semibold::before {
 .mark-all-read-btn:hover {
     background: #3b82f6;
     color: white;
-    border-color: #3b82f6;
 }
+
+/* ===== DYNAMIC MODAL VIEWPORT ADJUSTMENT ===== */
+/* Dynamic viewport detection for dev tools */
+
+/* Base modal styles */
+.modal-dialog {
+    margin: 1.75rem auto;
+    max-width: 700px;
+    width: 90%;
+    transition: all 0.3s ease;
+}
+
+.modal-content {
+    max-height: 90vh;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.modal-body {
+    max-height: calc(90vh - 140px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: all 0.3s ease;
+}
+
+/* Chat content responsive */
+#projectChatContent {
+    max-height: 600px;
+    min-height: 500px;
+    transition: all 0.3s ease;
+}
+
+#chatMessages {
+    height: 400px;
+    max-height: 450px;
+    transition: all 0.3s ease;
+}
+
+/* Dynamic viewport classes */
+.modal-dialog.viewport-reduced {
+    margin: 10px auto !important;
+    max-height: calc(100vh - 40px) !important;
+    max-width: 600px !important;
+    width: 95% !important;
+}
+
+.modal-dialog.viewport-reduced .modal-content {
+    max-height: calc(100vh - 40px) !important;
+}
+
+.modal-dialog.viewport-reduced .modal-body {
+    max-height: calc(100vh - 180px) !important;
+}
+
+.modal-dialog.viewport-reduced #projectChatContent {
+    max-height: 400px !important;
+    min-height: 300px !important;
+}
+
+.modal-dialog.viewport-reduced #chatMessages {
+    height: 300px !important;
+    max-height: 350px !important;
+}
+
+.modal-dialog.viewport-very-small {
+    margin: 5px auto !important;
+    max-height: calc(100vh - 20px) !important;
+    max-width: 100% !important;
+    width: 100% !important;
+}
+
+.modal-dialog.viewport-very-small .modal-content {
+    max-height: calc(100vh - 20px) !important;
+}
+
+.modal-dialog.viewport-very-small .modal-body {
+    max-height: calc(100vh - 140px) !important;
+    padding: 10px !important;
+}
+
+.modal-dialog.viewport-very-small #projectChatContent {
+    max-height: 250px !important;
+    min-height: 200px !important;
+}
+
+.modal-dialog.viewport-very-small #chatMessages {
+    height: 200px !important;
+    max-height: 250px !important;
+}
+
+/* Large screens (1200px and up) */
+@media (min-width: 1200px) {
+    .modal-dialog {
+        max-width: 800px;
+        width: 80%;
+    }
+    
+    .modal-content {
+        max-height: 85vh;
+    }
+    
+    .modal-body {
+        max-height: calc(85vh - 140px);
+    }
+}
+
+/* Desktop screens (992px to 1199px) */
+@media (min-width: 992px) and (max-width: 1199px) {
+    .modal-dialog {
+        max-width: 700px;
+        width: 85%;
+    }
+}
+
+/* Tablet screens (768px to 991px) */
+@media (min-width: 768px) and (max-width: 991px) {
+    .modal-dialog {
+        max-width: 600px;
+        width: 90%;
+        margin: 1rem auto;
+    }
+    
+    .modal-content {
+        max-height: 88vh;
+    }
+    
+    .modal-body {
+        max-height: calc(88vh - 140px);
+        padding: 0.75rem;
+    }
+    
+    #projectChatContent {
+        max-height: 55vh;
+        min-height: 350px;
+    }
+    
+    #chatMessages {
+        height: 40vh;
+        max-height: 45vh;
+        min-height: 250px;
+    }
+}
+
+/* Mobile landscape (576px to 767px) */
+@media (min-width: 576px) and (max-width: 767px) and (orientation: landscape) {
+    .modal-dialog {
+        max-width: 95%;
+        width: 95%;
+        margin: 0.5rem auto;
+    }
+    
+    .modal-content {
+        max-height: 95vh;
+    }
+    
+    .modal-body {
+        max-height: calc(95vh - 140px);
+        padding: 0.5rem;
+    }
+    
+    #projectChatContent {
+        max-height: 50vh;
+        min-height: 300px;
+    }
+    
+    #chatMessages {
+        height: 35vh;
+        max-height: 40vh;
+        min-height: 200px;
+    }
+}
+
+/* Mobile portrait (576px and below) */
+@media (max-width: 575px) {
+    .modal-dialog {
+        max-width: 100%;
+        width: 100%;
+        margin: 0;
+        height: 100vh;
+    }
+    
+    .modal-content {
+        max-height: 100vh;
+        height: 100vh;
+    }
+    
+    .modal-body {
+        max-height: calc(100vh - 120px);
+        padding: 0.5rem;
+    }
+    
+    #projectChatContent {
+        max-height: 45vh;
+        min-height: 250px;
+    }
+    
+    #chatMessages {
+        height: 30vh;
+        max-height: 35vh;
+        min-height: 200px;
+    }
+}
+
+/* Small mobile (375px and below) */
+@media (max-width: 375px) {
+    .modal-header {
+        padding: 0.75rem 1rem;
+    }
+    
+    .modal-body {
+        padding: 0.5rem;
+    }
+    
+    .chat-input-area {
+        gap: 0.5rem;
+    }
+    
+    #chatInput {
+        font-size: 14px;
+        padding: 0.5rem;
+    }
+}
+    .mark-all-read-btn {
+        border-color: #3b82f6;
+    }
 
 .mark-all-read-btn i {
     font-size: 11px;
@@ -1571,6 +1844,143 @@ h5.fw-semibold::before {
     -webkit-overflow-scrolling: touch;
 }
 
+/* Message Attachments - Enhanced Styles (Global) */
+.message-attachments {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+/* Image Preview Styles */
+.attachment-preview.image-preview {
+    position: relative;
+    max-width: 200px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f0f0f0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.attachment-preview.image-preview a {
+    display: block;
+    text-decoration: none;
+}
+
+.attachment-preview.image-preview img {
+    max-width: 200px;
+    max-height: 150px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.attachment-preview.image-preview:hover img {
+    transform: scale(1.05);
+}
+
+.attachment-preview .image-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.attachment-preview.image-preview:hover .image-overlay {
+    opacity: 1;
+}
+
+.attachment-preview .image-overlay i {
+    color: white;
+    font-size: 1.5rem;
+}
+
+/* File Attachment Card Styles */
+.attachment-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: white;
+    border-radius: 10px;
+    text-decoration: none;
+    color: #334155;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    transition: all 0.2s ease;
+    max-width: 300px;
+    border: 1px solid #e2e8f0;
+}
+
+.attachment-file:hover {
+    background: #f8fafc;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    transform: translateY(-1px);
+}
+
+.attachment-file .attachment-icon {
+    width: 40px;
+    height: 40px;
+    background: #3b82f6;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.attachment-file .attachment-icon i {
+    color: white;
+    font-size: 1.2rem;
+}
+
+.attachment-file .attachment-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.attachment-file .attachment-name {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.attachment-file .attachment-size {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.attachment-file .attachment-download {
+    width: 32px;
+    height: 32px;
+    background: #f1f5f9;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #3b82f6;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.attachment-file:hover .attachment-download {
+    background: #3b82f6;
+    color: white;
+}
+
 /* Tablet/iPad: lock background scroll and keep modal shell fixed, only chat container scrolls */
 @media (max-width: 1024px) {
     body.modal-open {
@@ -1755,6 +2165,143 @@ h5.fw-semibold::before {
     
     .attachment-message img {
         max-height: 150px;
+    }
+    
+    /* Message Attachments - Enhanced Styles */
+    .message-attachments {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+    }
+    
+    /* Image Preview Styles */
+    .attachment-preview.image-preview {
+        position: relative;
+        max-width: 200px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #f0f0f0;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .attachment-preview.image-preview a {
+        display: block;
+        text-decoration: none;
+    }
+    
+    .attachment-preview.image-preview img {
+        max-width: 200px;
+        max-height: 150px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+        transition: transform 0.3s ease;
+    }
+    
+    .attachment-preview.image-preview:hover img {
+        transform: scale(1.05);
+    }
+    
+    .attachment-preview .image-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .attachment-preview.image-preview:hover .image-overlay {
+        opacity: 1;
+    }
+    
+    .attachment-preview .image-overlay i {
+        color: white;
+        font-size: 1.5rem;
+    }
+    
+    /* File Attachment Card Styles */
+    .attachment-file {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: white;
+        border-radius: 10px;
+        text-decoration: none;
+        color: #334155;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        transition: all 0.2s ease;
+        max-width: 300px;
+        border: 1px solid #e2e8f0;
+    }
+    
+    .attachment-file:hover {
+        background: #f8fafc;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        transform: translateY(-1px);
+    }
+    
+    .attachment-file .attachment-icon {
+        width: 40px;
+        height: 40px;
+        background: #3b82f6;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .attachment-file .attachment-icon i {
+        color: white;
+        font-size: 1.2rem;
+    }
+    
+    .attachment-file .attachment-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .attachment-file .attachment-name {
+        font-weight: 500;
+        font-size: 0.9rem;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .attachment-file .attachment-size {
+        font-size: 0.75rem;
+        color: #64748b;
+    }
+    
+    .attachment-file .attachment-download {
+        width: 32px;
+        height: 32px;
+        background: #f1f5f9;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #3b82f6;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+    
+    .attachment-file:hover .attachment-download {
+        background: #3b82f6;
+        color: white;
     }
     
     .chat-message {
@@ -2257,4 +2804,229 @@ h5.fw-semibold::before {
 /* Card hover shadow effect */
 .hover-shadow:hover {
     box-shadow: 0 8px 25px rgba(0,0,0,0.12) !important;
+}
+
+/* ============================================
+   TEAM MANAGEMENT PAGE STYLES
+   ============================================ */
+
+/* Team Cards */
+.team-card { 
+    transition: transform 0.2s ease, box-shadow 0.2s ease; 
+}
+.team-card:hover { 
+    transform: translateY(-2px); 
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important; 
+}
+
+/* Workload Progress Bars */
+.workload-bar { 
+    height: 8px; 
+    border-radius: 4px; 
+}
+.workload-low { 
+    background: linear-gradient(90deg, #28a745, #34ce57); 
+}
+.workload-medium { 
+    background: linear-gradient(90deg, #ffc107, #ffda6a); 
+}
+.workload-high { 
+    background: linear-gradient(90deg, #fd7e14, #ff9f43); 
+}
+.workload-critical { 
+    background: linear-gradient(90deg, #dc3545, #f44); 
+}
+
+/* Attendance Status Badges */
+.status-badge { 
+    font-size: 0.75rem; 
+    padding: 0.25rem 0.5rem; 
+    border-radius: 20px; 
+}
+.status-present { 
+    background: #d4edda; 
+    color: #155724; 
+}
+.status-late { 
+    background: #fff3cd; 
+    color: #856404; 
+}
+.status-absent { 
+    background: #f8d7da; 
+    color: #721c24; 
+}
+.status-leave { 
+    background: #cce5ff; 
+    color: #004085; 
+}
+
+/* Statistics Cards with Left Border */
+.stat-card { 
+    border-left: 4px solid; 
+}
+.stat-card.primary { 
+    border-left-color: #0d6efd; 
+}
+.stat-card.success { 
+    border-left-color: #198754; 
+}
+.stat-card.warning { 
+    border-left-color: #ffc107; 
+}
+.stat-card.danger { 
+    border-left-color: #dc3545; 
+}
+.stat-card.info { 
+    border-left-color: #0dcaf0; 
+}
+
+/* Filter Section */
+.filter-section { 
+    background: #f8f9fa; 
+    border-radius: 8px; 
+    padding: 1rem; 
+}
+
+/* Skeleton Loading Animation */
+.skeleton { 
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); 
+    background-size: 200% 100%; 
+    animation: shimmer 1.5s infinite; 
+}
+@keyframes shimmer { 
+    0% { background-position: 200% 0; } 
+    100% { background-position: -200% 0; } 
+}
+
+/* Member Avatars */
+.member-avatar { 
+    width: 56px; 
+    height: 56px; 
+    border-radius: 50%; 
+    object-fit: cover; 
+}
+.avatar-placeholder { 
+    width: 56px; 
+    height: 56px; 
+    border-radius: 50%; 
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+    color: white; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    font-weight: bold; 
+    font-size: 1.25rem; 
+}
+
+/* ============================================
+   TEAM MEMBER DETAIL PAGE STYLES
+   ============================================ */
+
+/* Profile Header with Gradient */
+.profile-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+/* Activity Timeline */
+.activity-timeline { 
+    position: relative; 
+    padding-left: 2rem; 
+}
+.activity-timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.5rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e9ecef;
+}
+.activity-item {
+    position: relative;
+    padding-bottom: 1.5rem;
+}
+.activity-item::before {
+    content: '';
+    position: absolute;
+    left: -1.6rem;
+    top: 0.25rem;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #0d6efd;
+    border: 2px solid white;
+    box-shadow: 0 0 0 2px #0d6efd;
+}
+
+/* Task Priority Badges */
+.task-priority { 
+    font-size: 0.75rem; 
+    padding: 0.25rem 0.5rem; 
+    border-radius: 4px; 
+}
+.priority-high { 
+    background: #fee2e2; 
+    color: #991b1b; 
+}
+.priority-medium { 
+    background: #fef3c7; 
+    color: #92400e; 
+}
+.priority-low { 
+    background: #d1fae5; 
+    color: #065f46; 
+}
+
+/* Project Cards */
+.project-card { 
+    transition: all 0.2s ease; 
+}
+.project-card:hover { 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+}
+
+/* Attendance Calendar Grid */
+.attendance-calendar { 
+    display: grid; 
+    grid-template-columns: repeat(7, 1fr); 
+    gap: 0.5rem; 
+}
+.calendar-day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+.day-present { 
+    background: #d1fae5; 
+    color: #065f46; 
+}
+.day-late { 
+    background: #fef3c7; 
+    color: #92400e; 
+}
+.day-absent { 
+    background: #fee2e2; 
+    color: #991b1b; 
+}
+.day-leave { 
+    background: #dbeafe; 
+    color: #1e40af; 
+}
+.day-weekend { 
+    background: #f3f4f6; 
+    color: #6b7280; 
+}
+
+/* Circular Chart for Attendance */
+.circular-chart {
+    display: block;
+    margin: 0 auto;
 }

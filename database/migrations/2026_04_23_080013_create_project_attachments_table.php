@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('project_attachments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('project_id')->constrained()->onDelete('cascade');
+            $table->foreignId('message_id')->nullable()->constrained('project_updates')->onDelete('cascade');
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('uploaded_by')->nullable()->constrained('users')->onDelete('cascade');
             $table->string('filename');
@@ -23,6 +24,8 @@ return new class extends Migration
             $table->string('mime_type');
             $table->text('description')->nullable();
             $table->timestamps();
+
+            $table->index('message_id');
         });
     }
 

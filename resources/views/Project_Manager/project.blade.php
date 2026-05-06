@@ -5,301 +5,463 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="user-id" content="{{ Auth::id() }}">
     <!-- Prevent browser caching for authenticated pages -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Content Security Policy for scripts -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://js.pusher.com https://unpkg.com https://js.pusher.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https: blob:; connect-src 'self' * ws://* wss://* http://* https://*; script-src-elem 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://js.pusher.com https://unpkg.com; worker-src 'self' blob:;">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
     <title>Zen Teams | Projects</title>
+    
+    <!-- Dynamic Modal Viewport Adjustment -->
+    <script src="{{ asset('js/modal-viewport.js') }}"></script>
 </head>
 
 <body class="bg-dashboard">
     @include('Project_Manager.header')
-    @include('Project_Manager.partials.flash-messages')
-    <main class="main-content" x-data="{ createModal: false, detailModal: false, selectedProject: null, activeTab: 'details' }">
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <div class="flash-messages-container">
+        @include('Project_Manager.partials.flash-messages')
+    </div>
+    <main class="main-content">
 
     <div class="container-fluid py-4">
         <!-- Page Header -->
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
-            <div>
-                <h1 class="fs-2 fw-bold text-dark mb-1">Projects</h1>
-                <p class="text-muted mb-0">Manage and track all your active initiatives</p>
+        <div class="bg-white text-dark p-4 rounded-3 mb-4" style="background-color: white !important; color: black !important;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="fs-2 fw-bold mb-1 text-dark">Projects</h1>
+                    <p class="mb-0 text-dark">Project Management Dashboard</p>
+                </div>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+                    <i class="fas fa-plus me-2"></i>New Project
+                </button>
             </div>
-
-            <button @click="createModal = true" class="btn btn-primary">
-                <i class="fas fa-plus me-2"></i>New Project
-            </button>
         </div>
 
-        <!-- Projects Grid -->
-        <div class="row g-4">
-            @foreach($projects as $project)
-            @if($project)
-            <div class="col-12 col-md-6 col-lg-4 col-xl-3">
-                <div @click="selectedProject = {{ json_encode($project) }}; detailModal = true; activeTab = 'details'" 
-                     class="card h-100 border-0 shadow-sm cursor-pointer hover-shadow transition-all">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <h5 class="card-title fw-bold text-dark mb-0">{{ $project->name }}</h5>
-                            <span class="badge 
-                                @if($project->status == 'active') bg-success-subtle text-success
-                                @elseif($project->status == 'on_hold') bg-warning-subtle text-warning
-                                @elseif($project->status == 'completed') bg-primary-subtle text-primary
-                                @else bg-secondary-subtle text-secondary
-                                @endif">
-                                {{ strtoupper($project->status) }}
-                            </span>
-                        </div>
-
-                        <p class="card-text text-muted mb-4">
-                            {{ Str::limit($project->description, 100) }}
-                        </p>
-
-                        <div class="d-flex justify-content-between align-items-center text-muted small">
-                            <span>
-                                <i class="far fa-calendar-alt me-1"></i>
-                                {{ $project->start_date }}
-                            </span>
-                            <span>{{ $project->team_size }} members</span>
-                        </div>
+        <!-- Summary Cards Section -->
+        <div class="row g-3 mb-5">
+            <!-- Total Projects -->
+            <div class="col-6 col-lg-3">
+                <div class="stat-card-modern text-center">
+                    <div class="stat-icon-modern bg-gradient-purple mx-auto mb-3">
+                        <i class="fas fa-folder"></i>
                     </div>
+                    <div class="stat-value text-purple">{{ $projects->count() ?? 0 }}</div>
+                    <div class="stat-label text-muted">Total Projects</div>
                 </div>
             </div>
-            @endif
-            @endforeach
-        </div>
-
-        <div x-show="detailModal" 
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"
-             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
             
-            <div @click.away="detailModal = false" 
-                 class="bg-white rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                
-                <div class="p-6 flex justify-between items-start border-b border-slate-100 bg-white z-10">
-                    <div>
-                        <h2 class="text-xl font-bold text-slate-800" x-text="selectedProject?.name">Design System</h2>
-                        <p class="text-sm text-slate-400" x-text="(selectedProject?.team_size || 0) + ' total team members'"></p>
+            <!-- Active -->
+            <div class="col-6 col-lg-3">
+                <div class="stat-card-modern text-center">
+                    <div class="stat-icon-modern bg-gradient-info mx-auto mb-3">
+                        <i class="fas fa-play-circle"></i>
                     </div>
-                    <button @click="detailModal = false" class="text-slate-400 hover:text-slate-600 p-1 hover:bg-slate-50 rounded-lg transition-all">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </button>
+                    <div class="stat-value text-info">{{ $projects->where('status', 'active')->count() ?? 0 }}</div>
+                    <div class="stat-label text-muted">Active</div>
                 </div>
-
-                <div class="flex border-b border-slate-100 bg-white shrink-0">
-                    <button @click="activeTab = 'details'" 
-                            :class="activeTab === 'details' ? 'border-blue-600 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-400 hover:text-slate-600'"
-                            class="flex-1 py-4 text-sm font-bold border-b-2 transition-all">
-                        Project Details
-                    </button>
-                    <button @click="activeTab = 'updates'" 
-                            :class="activeTab === 'updates' ? 'border-blue-600 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-400 hover:text-slate-600'"
-                            class="flex-1 py-4 text-sm font-bold border-b-2 transition-all flex items-center justify-center gap-2">
-                        Project Updates
-                        <span class="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-full">6</span>
-                    </button>
+            </div>
+            
+            <!-- Completed -->
+            <div class="col-6 col-lg-3">
+                <div class="stat-card-modern text-center">
+                    <div class="stat-icon-modern bg-gradient-success mx-auto mb-3">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-value text-success">{{ $projects->where('status', 'completed')->count() ?? 0 }}</div>
+                    <div class="stat-label text-muted">Completed</div>
                 </div>
+            </div>
+            
+            <!-- Avg Progress -->
+            <div class="col-6 col-lg-3">
+                <div class="stat-card-modern text-center">
+                    <div class="stat-icon-modern bg-gradient-warning mx-auto mb-3">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-value text-warning">0%</div>
+                    <div class="stat-label text-muted">Avg Progress</div>
+                </div>
+            </div>
+        </div>
 
-                <div class="flex-1 overflow-y-auto">
+        <!-- Projects List -->
+        <div class="row">
+            <div class="col-12">
+                @foreach($projects as $project)
+                @if($project)
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-center mb-2">
+                                    <h5 class="fw-bold text-dark mb-0 me-3">{{ $project->name }}</h5>
+                                    <span class="badge 
+                                        @if($project->status == 'active') bg-primary
+                                        @elseif($project->status == 'completed') bg-success
+                                        @elseif($project->status == 'on_hold') bg-warning
+                                        @else bg-secondary
+                                        @endif">
+                                        {{ ucfirst($project->status) }}
+                                    </span>
+                                </div>
+                                <p class="text-muted mb-3">{{ $project->description ?? 'No description available' }}</p>
+                                
+                                <div class="row g-3">
+                                    @if($project->manager_name)
+                                    <div class="col-auto">
+                                        <small class="text-muted d-block">Project Manager</small>
+                                        <strong>{{ $project->manager_name }}</strong>
+                                    </div>
+                                    @endif
+                                    
+                                    @if($project->start_date)
+                                    <div class="col-auto">
+                                        <small class="text-muted d-block">Start Date</small>
+                                        <strong>{{ \Carbon\Carbon::parse($project->start_date)->format('M d, Y') }}</strong>
+                                    </div>
+                                    @endif
+                                    
+                                    @if($project->end_date)
+                                    <div class="col-auto">
+                                        <small class="text-muted d-block">End Date</small>
+                                        <strong>{{ \Carbon\Carbon::parse($project->end_date)->format('M d, Y') }}</strong>
+                                    </div>
+                                    @endif
+                                    
+                                    @if(isset($project->team_members) && count($project->team_members) > 0)
+                                    <div class="col-12">
+                                        <small class="text-muted d-block">Team Members</small>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach($project->team_members as $member)
+                                                <span class="badge bg-light text-dark me-1">{{ $member->name }}</span>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    @else
+                                    <div class="col-auto">
+                                        <small class="text-muted d-block">Team Members</small>
+                                        <strong>{{ $project->team_size ?? 0 }} members</strong>
+                                    </div>
+                                    @endif
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                <div class="d-flex gap-2 justify-content-md-end">
+                                    <button type="button" class="btn btn-success" onclick="openProjectChat({{ $project->id }}, '{{ $project->name }}')">
+                                        <i class="fas fa-comments me-2"></i>Chat
+                                    </button>
+        
+                                    <button type="button" class="btn btn-outline-secondary" onclick="openEditModal({{ json_encode($project) }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Create Project Modal -->
+        <div class="modal fade" id="createProjectModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-fullscreen-sm-down modal-lg modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+                    <!-- Modal Header -->
+                    <div class="modal-header border-0 text-white p-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <div class="d-flex align-items-center gap-2 flex-grow-1">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: rgba(255,255,255,0.2);">
+                                <i class="fas fa-plus text-white"></i>
+                            </div>
+                            <div class="min-width-0">
+                                <h5 class="modal-title fw-bold mb-0">Create New Project</h5>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
                     
-                    <div x-show="activeTab === 'details'" class="p-8 space-y-8">
-                        <div>
-                            <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">Project Status</label>
-                            <span class="bg-emerald-50 text-emerald-600 text-xs font-bold px-4 py-2 rounded-xl border border-emerald-100 inline-flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                On Track
-                            </span>
-                        </div>
+                    <!-- Modal Body -->
+                    <div class="modal-body p-4" style="max-height: 70vh; overflow-y: auto;">
+                        <form method="POST" action="{{ route('manager.project.store') }}" id="createProjectForm">
+                            @csrf
 
-                        <div>
-                            <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-2">About Project</label>
-                            <p class="text-slate-600 leading-relaxed" x-text="selectedProject?.description"></p>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between items-end mb-3">
-                                <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Execution Progress</label>
-                                <span class="text-sm font-black text-slate-800">85%</span>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Project Name *</label>
+                                <input name="name" type="text" placeholder="e.g. E-commerce Platform" required
+                                    class="form-control">
                             </div>
-                            <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden p-0.5 border border-slate-50">
-                                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full" style="width: 85%"></div>
-                            </div>
-                        </div>
 
-                        <div>
-                            <label class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-4">Assigned Team</label>
-                            <div class="flex items-center gap-3">
-                                <div class="flex -space-x-3">
-                                    <template x-for="(init, index) in ['SJ', 'MC', 'ER', 'DL', 'JM']">
-                                        <div :class="`w-10 h-10 rounded-full border-2 border-white flex items-center justify-center text-[11px] font-bold text-white uppercase shadow-sm
-                                            ${index % 3 == 0 ? 'bg-blue-500' : (index % 3 == 1 ? 'bg-indigo-500' : 'bg-purple-500')}`" 
-                                            x-text="init"></div>
-                                    </template>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Description *</label>
+                                <textarea name="description" placeholder="Project description..." rows="3" required
+                                    class="form-control"></textarea>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Start Date *</label>
+                                    <input name="start_date" type="date" required
+                                        class="form-control">
                                 </div>
-                                <button class="w-10 h-10 rounded-full border-2 border-dashed border-slate-200 flex items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50 transition-all active:scale-90">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                                </button>
+                                
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">End Date</label>
+                                    <input name="end_date" type="date"
+                                        class="form-control">
+                                </div>
                             </div>
-                        </div>
 
-                        <div class="grid grid-cols-2 gap-8 pt-4 border-t border-slate-50">
-                            <div class="space-y-1">
-                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Timeline End</span>
-                                <p class="font-bold text-slate-700" x-text="selectedProject?.end_date || 'Apr 15, 2026'"></p>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Status</label>
+                                <select name="status" class="form-select">
+                                    <option value="planning">Planning</option>
+                                    <option value="active">Active</option>
+                                    <option value="on_hold">On Hold</option>
+                                    <option value="completed">Completed</option>
+                                </select>
                             </div>
-                            <div class="space-y-1">
-                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Total Resource</span>
-                                <p class="font-bold text-blue-600" x-text="(selectedProject?.team_size || 0) + ' Developers'"></p>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Team Size</label>
+                                <input name="team_size" type="number" value="1" min="1" readonly
+                                    class="form-control" id="teamSizeInput">
                             </div>
-                        </div>
-                    </div>
 
-                    <div x-show="activeTab === 'updates'" class="bg-white min-h-full">
-                        <div class="p-6 space-y-8">
-                            <div class="flex gap-4 group/msg">
-                                <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-200">SJ</div>
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <span class="font-bold text-sm text-slate-800">Sarah Johnson</span>
-                                        <span class="text-[10px] text-slate-400">10:30 AM</span>
-                                        <span class="bg-emerald-100 text-emerald-700 text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter">Update</span>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Select Team Members</label>
+                                
+                                <!-- Search Bar -->
+                                <div class="mb-3">
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                        <input type="text" id="employeeSearch" placeholder="Search employees..." class="form-control">
                                     </div>
-                                    <p class="text-sm text-slate-600 leading-relaxed">Just completed the authentication module. Working on the payment integration next. Should be done by end of week.</p>
                                 </div>
-                            </div>
-
-                            <div class="flex gap-4 group/msg">
-                                <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0 border border-indigo-200">MC</div>
-                                <div class="space-y-1">
-                                    <div class="flex items-center gap-2">
-                                        <span class="font-bold text-sm text-slate-800">Michael Chen</span>
-                                        <span class="text-[10px] text-slate-400">9:15 AM</span>
-                                        <span class="bg-emerald-100 text-emerald-700 text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter">Update</span>
+                                
+                                <!-- Employee Selection Cards -->
+                                <div class="border rounded-lg p-3">
+                                    <div class="row g-2" id="employeeList" style="display: none;">
+                                        @if(isset($employees))
+                                            @foreach($employees as $employee)
+                                                <div class="col-12 employee-item" data-name="{{ strtolower($employee->name) }}" data-department="{{ strtolower($employee->department ?? '') }}" data-id="{{ $employee->id }}" data-emp-name="{{ $employee->name }}">
+                                                    <div class="card border p-2">
+                                                        <div class="d-flex align-items-center">
+                                                            <input type="checkbox" name="team_members[]" value="{{ $employee->id }}" 
+                                                                   class="form-check-input me-2" id="emp_{{ $employee->id }}">
+                                                            <label class="form-check-label flex-grow-1 d-flex align-items-center" for="emp_{{ $employee->id }}">
+                                                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" 
+                                                                     style="width: 32px; height: 32px; font-size: 12px;">
+                                                                    {{ strtoupper(substr($employee->name, 0, 1)) }}
+                                                                </div>
+                                                                <div class="flex-grow-1">
+                                                                    <div class="fw-bold small">{{ $employee->name }}</div>
+                                                                    <div class="text-muted" style="font-size: 11px;">
+                                                                        <i class="fas fa-building me-1"></i>{{ $employee->department ?? 'N/A' }}
+                                                                        @if($employee->position)
+                                                                            <span class="ms-2"><i class="fas fa-briefcase me-1"></i>{{ $employee->position }}</span>
+                                                                        @endif
+                                                                    </div>
+                                                                </div>
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        @endif
                                     </div>
-                                    <p class="text-sm text-slate-600 leading-relaxed">API endpoints for user management are ready. Documentation is updated in Swagger. Frontend team can start integration.</p>
+                                </div>
+                                
+                                <!-- Selected Employees Display -->
+                                <div class="mt-3" id="selectedEmployeesContainer">
+                                    <h6 class="text-muted">Selected Team Members:</h6>
+                                    <div id="selectedEmployeesList" class="d-flex flex-wrap gap-2">
+                                        <!-- Selected members will be displayed here -->
+                                    </div>
+                                </div>
+                                
+                                <!-- Selected Count -->
+                                <div class="mt-2 d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <span id="selectedCount">0</span> members selected
+                                    </small>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearSelection()">
+                                        Clear All
+                                    </button>
                                 </div>
                             </div>
-                        </div>
+                        </form>
                     </div>
-                </div>
-
-                <div class="border-t border-slate-100 shrink-0">
-                    <div x-show="activeTab === 'updates'" class="p-4 bg-slate-50/50">
-                        <div class="relative flex items-center">
-                            <input type="text" placeholder="Share your progress update..." 
-                                   class="w-full py-3.5 pl-5 pr-28 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none shadow-sm transition-all">
-                            <button class="absolute right-2 bg-blue-600 text-white px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-blue-700 transition-all active:scale-95 shadow-lg shadow-blue-200">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                                Send
-                            </button>
-                        </div>
-                    </div>
-
-                    <div x-show="activeTab === 'details'" class="p-6 bg-slate-50/50 flex gap-3">
-                        <button class="flex-1 bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 active:scale-[0.98]">Edit Project</button>
-                        <button @click="detailModal = false" class="flex-1 bg-white text-slate-600 border border-slate-200 font-bold py-3 rounded-xl hover:bg-slate-50 transition-colors">Close Details</button>
+                    
+                    <!-- Modal Footer -->
+                    <div class="modal-footer border-top p-3">
+                        <button type="submit" form="createProjectForm" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Create Project
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div x-show="createModal" 
-     x-transition:enter="transition ease-out duration-200"
-     x-transition:enter-start="scale-95 opacity-0"
-     class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <!-- Edit Project Modal -->
+        <div class="modal fade" id="editProjectModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-fullscreen-sm-down modal-lg modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+                    <!-- Modal Header -->
+                    <div class="modal-header border-0 text-white p-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <div class="d-flex align-items-center gap-2 flex-grow-1">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: rgba(255,255,255,0.2);">
+                                <i class="fas fa-edit text-white"></i>
+                            </div>
+                            <div class="min-width-0">
+                                <h5 class="modal-title fw-bold mb-0">Edit Project</h5>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    
+                    <!-- Modal Body -->
+                    <div class="modal-body p-4" style="max-height: 70vh; overflow-y: auto;">
+                        <form method="POST" id="editProjectForm" action="">
+                            @csrf
+                            <input type="hidden" name="_method" value="PUT">
+                            <input type="hidden" name="project_id" id="editProjectId">
 
-    <div @click.away="createModal = false"
-         class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl"
-         x-data="{ showMembers: false }">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Project Name *</label>
+                                <input name="name" type="text" id="editProjectName" required
+                                    class="form-control">
+                            </div>
 
-        <h3 class="text-2xl font-black text-slate-800 mb-6 tracking-tight">
-            New Project
-        </h3>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Description</label>
+                                <textarea name="description" id="editProjectDescription" rows="3"
+                                    class="form-control"></textarea>
+                            </div>
 
-        <form method="POST" action="{{ route('manager.project.store') }}" class="space-y-4">
-            @csrf
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Start Date *</label>
+                                    <input name="start_date" type="date" id="editStartDate" required
+                                        class="form-control">
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">End Date</label>
+                                    <input name="end_date" type="date" id="editEndDate"
+                                        class="form-control">
+                                </div>
+                            </div>
 
-            <!-- Project Title -->
-            <div>
-                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">
-                    Project Title
-                </label>
-                <input name="name" type="text" placeholder="e.g. Mobile App Redesign" required
-                    class="w-full p-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all">
-            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Status</label>
+                                <select name="status" id="editStatus" class="form-select">
+                                    <option value="planning">Planning</option>
+                                    <option value="active">Active</option>
+                                    <option value="on_hold">On Hold</option>
+                                    <option value="completed">Completed</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Team Size</label>
+                                <input name="team_size" type="number" value="1" min="1" readonly
+                                    class="form-control" id="editTeamSizeInput">
+                            </div>
 
-            <!-- Description -->
-            <div>
-                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">
-                    Brief Description
-                </label>
-                <textarea name="description" placeholder="Project goals and scope..." rows="3"
-                    class="w-full p-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"></textarea>
-            </div>
-
-            <!-- Dates -->
-            <div class="grid grid-cols-2 gap-4">
-                <input name="start_date" type="date" required
-                    class="p-3.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500">
-
-                <input name="end_date" type="date"
-                    class="p-3.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500">
-            </div>
-
-            <!-- ADD TEAM MEMBER BUTTON -->
-            <div>
-                <button type="button"
-                    @click="showMembers = !showMembers"
-                    class="w-full border border-slate-200 px-4 py-3.5 rounded-xl font-bold text-slate-700 hover:bg-slate-50 transition-all">
-                    + Add Team Member
-                </button>
-
-                <!-- Dropdown -->
-                <div x-show="showMembers" class="mt-3">
-                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 block">
-                        Select Employees
-                    </label>
-
-                    <select name="team_members[]" multiple
-                        class="w-full p-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
-
-                  @foreach($employees as $employee)
-    <option value="{{ $employee->id }}">
-        {{ $employee->name }}
-    </option>
-@endforeach
-
-                    </select>
-
-                    <p class="text-xs text-slate-400 mt-1">
-                        Hold CTRL (Windows) / CMD (Mac) for multiple selection
-                    </p>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Update Team Members</label>
+                                <small class="text-muted d-block">Current team members will be replaced with new selection</small>
+                                
+                                <!-- Search Bar -->
+                                <div class="mb-3">
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                        <input type="text" id="employeeSearchEdit" placeholder="Search employees..." class="form-control">
+                                    </div>
+                                </div>
+                                
+                                <!-- Employee Selection Cards -->
+                                <div class="border rounded-lg p-3">
+                                    <div class="row g-2" id="employeeListEdit" style="display: none;">
+                                        @if(isset($employees))
+                                            @foreach($employees as $employee)
+                                                <div class="col-12 employee-item-edit" data-name="{{ strtolower($employee->name) }}" data-department="{{ strtolower($employee->department ?? '') }}" data-id="{{ $employee->id }}" data-emp-name="{{ $employee->name }}">
+                                                    <div class="card border p-2">
+                                                        <div class="d-flex align-items-center">
+                                                            <input type="checkbox" name="team_members[]" value="{{ $employee->id }}" 
+                                                                   class="form-check-input me-2" id="emp_edit_{{ $employee->id }}">
+                                                            <label class="form-check-label flex-grow-1 d-flex align-items-center" for="emp_edit_{{ $employee->id }}">
+                                                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" 
+                                                                     style="width: 32px; height: 32px; font-size: 12px;">
+                                                                    {{ strtoupper(substr($employee->name, 0, 1)) }}
+                                                                </div>
+                                                                <div class="flex-grow-1">
+                                                                    <div class="fw-bold small">{{ $employee->name }}</div>
+                                                                    <div class="text-muted" style="font-size: 11px;">
+                                                                        <i class="fas fa-building me-1"></i>{{ $employee->department ?? 'N/A' }}
+                                                                        @if($employee->position)
+                                                                            <span class="ms-2"><i class="fas fa-briefcase me-1"></i>{{ $employee->position }}</span>
+                                                                        @endif
+                                                                    </div>
+                                                                </div>
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        @endif
+                                    </div>
+                                </div>
+                                
+                                <!-- Selected Employees Display -->
+                                <div class="mt-3" id="selectedEmployeesContainerEdit">
+                                    <h6 class="text-muted">Selected Team Members:</h6>
+                                    <div id="selectedEmployeesListEdit" class="d-flex flex-wrap gap-2">
+                                        <!-- Selected members will be displayed here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Modal Footer -->
+                    <div class="modal-footer border-top p-3" style="background: #f8fafc;">
+                        <button type="submit" form="editProjectForm" class="btn btn-primary" id="saveProjectBtn">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    </div>
                 </div>
             </div>
-
-            <!-- Buttons -->
-            <div class="flex gap-3 pt-4">
-                <button class="flex-1 bg-blue-600 text-white px-4 py-3.5 rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all">
-                    Create Project
-                </button>
-
-                <button type="button"
-                    @click="createModal=false"
-                    class="flex-1 border border-slate-200 px-4 py-3.5 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all">
-                    Cancel
-                </button>
-            </div>
-
-        </form>
-    </div>
-</div>
+        </div>
     </div>
 </main>
-    </main>
+
+    <script src="{{ asset('js/manager.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios@1.11.0/dist/axios.min.js"></script>
+<script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.js"></script>
+<script>
+    // Reverb configuration
+    window.reverbKey = '{{ env('REVERB_APP_KEY', 'reverb-key') }}';
+    window.reverbHost = '{{ env('REVERB_HOST', 'localhost') }}';
+    window.reverbPort = '{{ env('REVERB_PORT', 8080) }}';
+    window.reverbScheme = '{{ env('REVERB_SCHEME', 'http') }}';
+</script>
+<script src="{{ asset('js/shared/chat.js') }}"></script>
+
+<!-- Include Chat Modal -->
+@include('partials.project-chat-modal')
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

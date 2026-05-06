@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="user-id" content="{{ Auth::id() }}">
     <!-- Prevent browser caching for authenticated pages -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -11,6 +12,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <title>Zen Teams | Manager Dashboard</title>
 </head>
 <body class="bg-dashboard">
@@ -121,9 +123,7 @@
                             </div>
                         </div>
                         <div class="card-body p-4">
-                            <div class="text-center py-5">
-                                <p class="text-muted mb-0">Project analytics coming soon</p>
-                            </div>
+                            <canvas id="completionChart" height="250"></canvas>
                         </div>
                     </div>
                 </div>
@@ -135,9 +135,7 @@
                             <h5 class="fw-semibold mb-0">Task Status</h5>
                         </div>
                         <div class="card-body p-4 text-center">
-                            <div class="text-center py-5">
-                                <p class="text-muted mb-0">No data available</p>
-                            </div>
+                            <canvas id="taskStatusChart" height="200"></canvas>
                         </div>
                     </div>
                 </div>
@@ -203,5 +201,75 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Manager Dashboard Charts
+        document.addEventListener('DOMContentLoaded', function() {
+            // Completion Rate Chart
+            const completionCtx = document.getElementById('completionChart');
+            if (completionCtx) {
+                new Chart(completionCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Tasks Completed',
+                            data: [12, 19, 15, 25, 22, 30, 28],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }, {
+                            label: 'Tasks Created',
+                            data: [8, 15, 12, 20, 18, 25, 22],
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Task Status Chart
+            const taskStatusCtx = document.getElementById('taskStatusChart');
+            if (taskStatusCtx) {
+                new Chart(taskStatusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Active', 'Completed', 'Pending', 'On Hold'],
+                        datasets: [{
+                            data: [{{ $stats['active_projects'] ?? 0 }}, {{ $stats['completed_projects'] ?? 0 }}, {{ $stats['pending_projects'] ?? 0 }}, {{ $stats['on_hold_projects'] ?? 0 }}],
+                            backgroundColor: ['#3B82F6', '#10B981', '#F59E0B', '#6B7280'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
 </body>
 </html>

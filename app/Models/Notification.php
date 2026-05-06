@@ -220,6 +220,17 @@ class Notification extends Model
         );
     }
 
+    public static function notifyProjectUpdated($userId, $project, $updatedBy)
+    {
+        return self::createNotification(
+            $userId,
+            'Project Updated',
+            "'{$project->name}' has been updated by {$updatedBy->name}",
+            'project',
+            ['project_id' => $project->id, 'updated_by' => $updatedBy->id]
+        );
+    }
+
     public static function notifyProjectDeadlineApproaching($userId, $project, $daysLeft)
     {
         $dayText = $daysLeft == 1 ? 'day' : 'days';

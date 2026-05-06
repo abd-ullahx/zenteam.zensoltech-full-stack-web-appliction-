@@ -66,13 +66,6 @@ Route::middleware(['auth', 'role:employee,candidate'])->prefix('employee')->name
     Route::get('/my-leaves', [App\Http\Controllers\Employee\LeaveController::class, 'index'])->name('my-leaves');
     Route::get('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'create'])->name('apply-leave');
     Route::get('/projects', [App\Http\Controllers\Employee\ProjectController::class, 'index'])->name('projects');
-    Route::get('/projects/{project}/updates', [App\Http\Controllers\Employee\ProjectController::class, 'getUpdates'])->name('projects.updates');
-    Route::post('/projects/{project}/updates', [App\Http\Controllers\Employee\ProjectController::class, 'storeUpdate'])->name('projects.updates.store');
-    Route::put('/projects/{project}/updates/{update}', [App\Http\Controllers\Employee\ProjectController::class, 'updateMessage'])->name('projects.updates.update');
-    Route::delete('/projects/{project}/updates/{update}', [App\Http\Controllers\Employee\ProjectController::class, 'deleteMessage'])->name('projects.updates.delete');
-    Route::post('/projects/{project}/attachments', [App\Http\Controllers\Employee\ProjectController::class, 'uploadAttachments'])->name('projects.attachments.store');
-    Route::get('/projects/{project}/attachments/{attachment}/download', [App\Http\Controllers\Employee\ProjectController::class, 'downloadAttachment'])->name('projects.attachments.download');
-    Route::delete('/projects/{project}/attachments/{attachment}', [App\Http\Controllers\Employee\ProjectController::class, 'deleteAttachment'])->name('projects.attachments.delete');
     Route::post('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('apply-leave.store');
     Route::get('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'index'])->name('daily-updates');
     Route::post('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'store'])->name('daily-updates.store');
@@ -137,6 +130,12 @@ Route::middleware(['auth', 'role:employee,candidate'])->prefix('employee')->name
     Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\Employee\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
     Route::get('/notifications/unread-count', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     Route::get('/notifications/unread', [App\Http\Controllers\Employee\NotificationController::class, 'unreadCount'])->name('notifications.unread');
+    
+    // Chat Routes
+    Route::get('/chat/{projectId}/messages', [App\Http\Controllers\ProjectChatController::class, 'getMessages'])->name('chat.messages');
+    Route::post('/chat/{projectId}/send', [App\Http\Controllers\ProjectChatController::class, 'sendMessage'])->name('chat.send');
+    Route::post('/chat/{projectId}/upload', [App\Http\Controllers\ProjectChatController::class, 'uploadAttachment'])->name('chat.upload');
+    Route::post('/chat/{projectId}/typing', [App\Http\Controllers\ProjectChatController::class, 'sendTyping'])->name('chat.typing');
 });
 
 // Manager Routes
@@ -150,10 +149,17 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     
     // Attendance Routes
     Route::prefix('attendance')->name('attendance.')->group(function () {
+        Route::get('/', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'index'])->name('index');
         Route::get('/history', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'index'])->name('history');
         Route::get('/calendar', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'calendar'])->name('calendar');
-        Route::post('/mark', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark');
+        Route::get('/calendar/data', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'getCalendarData'])->name('calendar.data');
+        Route::get('/mark', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark');
+        Route::post('/store', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'store'])->name('store');
         Route::post('/check-out', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'checkOut'])->name('check-out');
+        Route::get('/corrections', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'corrections'])->name('corrections');
+        Route::post('/corrections/{correction}/approve', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'approveCorrection'])->name('corrections.approve');
+        Route::post('/corrections/{correction}/reject', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'rejectCorrection'])->name('corrections.reject');
+        Route::get('/export', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'export'])->name('export');
     });
     
     // Projects Routes
@@ -278,6 +284,53 @@ Route::middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'
 });
 
 
+// Test notification endpoint for debugging
+Route::middleware(['auth'])->post('/test-notification', function () {
+    $user = Auth::user();
+    
+    // Create a test notification
+    $notification = \App\Models\Notification::create([
+        'user_id' => $user->id,
+        'title' => 'Test Notification',
+        'message' => 'This is a test notification at ' . now()->format('H:i:s'),
+        'type' => 'info',
+        'data' => ['test' => true]
+    ]);
+    
+    // Broadcast it
+    broadcast(new \App\Events\NotificationSent($user->id, $notification));
+    
+    return response()->json([
+        'success' => true,
+        'notification_id' => $notification->id,
+        'message' => 'Test notification created and broadcast'
+    ]);
+})->name('test.notification');
+
+// Debug endpoint to check project team members
+Route::middleware(['auth'])->get('/debug-project/{projectId}', function ($projectId) {
+    $project = \App\Models\Project::find($projectId);
+    $teamMembers = \App\Models\ProjectTeamMember::where('project_id', $projectId)->get();
+    $currentUser = Auth::user();
+    
+    return response()->json([
+        'project_id' => $projectId,
+        'project_name' => $project?->name,
+        'current_user_id' => $currentUser->id,
+        'current_user_name' => $currentUser->name,
+        'team_members_count' => $teamMembers->count(),
+        'team_members' => $teamMembers->map(function($tm) {
+            return [
+                'id' => $tm->id,
+                'user_id' => $tm->user_id,
+                'role' => $tm->role,
+                'user_name' => $tm->user?->name
+            ];
+        }),
+        'is_current_user_in_team' => $teamMembers->contains('user_id', $currentUser->id)
+    ]);
+})->name('debug.project');
+
 // Additional Project Manager Routes
 Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('manager.')->group(function () {
     Route::get('/project', [App\Http\Controllers\ProjectManager\ProjectController::class, 'index'])->name('project');
@@ -287,12 +340,37 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     Route::put('/project/{id}', [App\Http\Controllers\ProjectManager\ProjectController::class, 'update'])->name('project.update');
     Route::delete('/project/{id}', [App\Http\Controllers\ProjectManager\ProjectController::class, 'destroy'])->name('project.destroy');
     
+    
     Route::get('/team', [App\Http\Controllers\ProjectManager\TeamController::class, 'index'])->name('team');
+    Route::get('/team/members', [App\Http\Controllers\ProjectManager\TeamController::class, 'getTeamMembersData'])->name('team.members.data');
+    Route::get('/team/statistics', [App\Http\Controllers\ProjectManager\TeamController::class, 'getTeamStatisticsData'])->name('team.statistics');
+    Route::get('/team/{id}', [App\Http\Controllers\ProjectManager\TeamController::class, 'show'])->name('team.show');
+    Route::get('/team/{id}/details', [App\Http\Controllers\ProjectManager\TeamController::class, 'getMemberDetails'])->name('team.member.details');
+    Route::put('/team/{id}', [App\Http\Controllers\ProjectManager\TeamController::class, 'update'])->name('team.update');
+    
+    // Project Team Member Routes
+    Route::get('/project-team-members/{projectId}', [App\Http\Controllers\ProjectManager\ProjectTeamMemberController::class, 'index'])->name('project.team_members.index');
+    Route::post('/project-team-members', [App\Http\Controllers\ProjectManager\ProjectTeamMemberController::class, 'store'])->name('project.team_members.store');
+    Route::put('/project-team-members/{id}', [App\Http\Controllers\ProjectManager\ProjectTeamMemberController::class, 'update'])->name('project.team_members.update');
+    Route::delete('/project-team-members/{id}', [App\Http\Controllers\ProjectManager\ProjectTeamMemberController::class, 'destroy'])->name('project.team_members.destroy');
+    Route::get('/project-team-members/employees', [App\Http\Controllers\ProjectManager\ProjectTeamMemberController::class, 'getEmployees'])->name('project.team_members.employees');
+    
+    // Chat Routes
+    Route::get('/chat/{projectId}/messages', [App\Http\Controllers\ProjectChatController::class, 'getMessages'])->name('chat.messages');
+    Route::post('/chat/{projectId}/send', [App\Http\Controllers\ProjectChatController::class, 'sendMessage'])->name('chat.send');
+    Route::post('/chat/{projectId}/upload', [App\Http\Controllers\ProjectChatController::class, 'uploadAttachment'])->name('chat.upload');
+    Route::post('/chat/{projectId}/typing', [App\Http\Controllers\ProjectChatController::class, 'sendTyping'])->name('chat.typing');
     
     Route::get('/mark-attendance', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark-attendance');
     
     Route::get('/report', [App\Http\Controllers\ProjectManager\ReportController::class, 'index'])->name('report');
 });
+
+// Broadcast authentication route
+Route::middleware(['auth'])->post('/broadcasting/auth', [App\Http\Controllers\BroadcastAuthController::class, 'authenticate'])->name('broadcasting.auth');
+
+// Attachment download route (accessible by both managers and employees)
+Route::middleware(['auth'])->get('/project/attachment/{attachmentId}/download', [App\Http\Controllers\ProjectChatController::class, 'downloadAttachment'])->name('project.attachment.download');
 
 // Default route
 Route::get('/', function () {

@@ -5,8 +5,11 @@
 
 // Prevent re-declaration if already loaded
 if (typeof window.NotificationManager !== 'undefined') {
+    console.log('NotificationManager already defined, skipping reload');
     // Already loaded, skip
 } else {
+
+console.log('Loading NotificationManager...');
 
 class NotificationManager {
     constructor(options) {
@@ -28,16 +31,35 @@ class NotificationManager {
         const storedShownIds = localStorage.getItem('shownNotificationIds');
         this.shownNotificationIds = storedShownIds ? new Set(JSON.parse(storedShownIds)) : new Set();
         
+        // Track viewed chat messages to prevent duplicate notifications
+        const storedViewedMessages = localStorage.getItem('viewedChatMessages');
+        this.viewedChatMessages = storedViewedMessages ? new Set(JSON.parse(storedViewedMessages)) : new Set();
+        
+        console.log('NotificationManager constructor - localStorage loading:', {
+            storedShownIds: storedShownIds,
+            storedViewedMessages: storedViewedMessages,
+            parsedShownIds: storedShownIds ? JSON.parse(storedShownIds) : null,
+            parsedViewedMessages: storedViewedMessages ? JSON.parse(storedViewedMessages) : null,
+            finalShownIds: Array.from(this.shownNotificationIds),
+            finalViewedMessages: Array.from(this.viewedChatMessages)
+        });
+        
         window.notificationManagerInstance = this;
+        
+        // Note: Both shownNotificationIds and viewedChatMessages should persist across page refreshes
+        // This prevents duplicate notifications for messages already viewed in previous session
+        
         this.init();
     }
     
     init() {
         // Prevent duplicate initialization
         if (this.initialized) {
+            console.log('NotificationManager already initialized');
             return;
         }
         this.initialized = true;
+        console.log('NotificationManager initializing...', { endpoints: this.apiEndpoints });
         
         if (this.markAllBtn) {
             // Remove any existing listeners to prevent duplicates
@@ -51,12 +73,13 @@ class NotificationManager {
         // Initialize WebSocket for real-time updates
         this.initWebSocket();
         
-        // Auto-refresh every 30 seconds as fallback (only when page is visible)
+        // Auto-refresh every 5 seconds as fallback (only when page is visible)
+        // This ensures notifications appear even if WebSocket fails
         setInterval(() => {
             if (!document.hidden) {
                 this.fetchNotifications();
             }
-        }, 30000);
+        }, 5000);
         
         // Refresh immediately when page becomes visible
         document.addEventListener('visibilitychange', () => {
@@ -72,20 +95,32 @@ class NotificationManager {
     initWebSocket() {
         // Prevent double subscription
         if (this.webSocketSubscribed) {
+            console.log('WebSocket already subscribed, skipping');
             return;
         }
+        
+        console.log('Initializing WebSocket...');
         
         // Wait for Echo to be available
         const checkAndSubscribe = () => {
             if (this.webSocketSubscribed) return; // Double-check
             
+            console.log('Checking Echo availability:', typeof window.Echo, 'Echo.socketId:', window.Echo?.socketId);
+            
             if (typeof window.Echo !== 'undefined' && window.Echo.socketId) {
+                console.log('Echo available with socketId, subscribing to notifications');
                 this.subscribeToNotifications();
+            } else if (typeof window.Echo !== 'undefined' && !window.Echo.socketId) {
+                console.log('Echo available but not initialized, initializing now...');
+                // Echo library loaded but instance not created, initialize it
+                this.initializeEcho();
             } else if (typeof window.Pusher !== 'undefined') {
-                // Echo not initialized yet, try to initialize it
+                console.log('Pusher available, initializing Echo');
+                // Fallback to Pusher if Echo library not loaded
                 this.initializeEcho();
             } else {
-                // Pusher not loaded yet, retry after delay
+                console.log('Echo/Pusher not available, retrying in 1s...');
+                // Libraries not loaded yet, retry after delay
                 setTimeout(checkAndSubscribe, 1000);
             }
         };
@@ -100,27 +135,51 @@ class NotificationManager {
     }
     
     /**
-     * Initialize Laravel Echo with Pusher
+     * Initialize Laravel Echo with Reverb (same as chat.js)
      */
     initializeEcho() {
         try {
-            const wsHost = window.location.hostname;
-            const wsPort = 8080;
+            const wsHost = window.reverbHost || window.location.hostname;
+            const wsPort = window.reverbPort || 8080;
+            const wsKey = window.reverbKey || 'reverb-key';
             
+            console.log('Initializing Echo with Reverb:', { wsHost, wsPort, wsKey });
+            
+            // Configure Echo to use Pusher broadcaster but connect to Reverb server
             window.Echo = new Echo({
                 broadcaster: 'pusher',
-                key: 'local',
+                key: wsKey,
                 cluster: 'mt1',
                 wsHost: wsHost,
                 wsPort: wsPort,
                 wssPort: wsPort,
                 forceTLS: false,
                 disableStats: true,
-                enabledTransports: ['ws', 'wss']
+                enabledTransports: ['ws', 'wss'],
+                authEndpoint: '/broadcasting/auth',
+                auth: {
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    }
+                }
+            });
+            
+            // Add connection state listeners
+            window.Echo.connector.pusher.connection.bind('connected', () => {
+                console.log('WebSocket connected successfully');
+            });
+            
+            window.Echo.connector.pusher.connection.bind('disconnected', () => {
+                console.log('WebSocket disconnected');
+            });
+            
+            window.Echo.connector.pusher.connection.bind('error', (error) => {
+                console.error('WebSocket connection error:', error);
             });
             
             this.subscribeToNotifications();
         } catch (error) {
+            console.error('Error initializing Echo:', error);
             // Silent fail - fallback to polling will handle notifications
         }
     }
@@ -130,28 +189,85 @@ class NotificationManager {
      */
     subscribeToNotifications() {
         if (this.webSocketSubscribed) {
+            console.log('Already subscribed to notifications');
             return;
         }
         
         const currentUserId = this.getCurrentUserId();
+        console.log('Subscribing to notifications for user:', currentUserId);
+        
         if (!currentUserId) {
+            console.error('No user ID found for WebSocket subscription');
             return;
         }
         
         this.webSocketSubscribed = true;
+        console.log('Subscribing to channel: App.Models.User.' + currentUserId);
         
         // Subscribe to private user channel
-        window.Echo.private(`App.Models.User.${currentUserId}`)
-            .notification((notification) => {
+        const channel = window.Echo.private(`App.Models.User.${currentUserId}`);
+        
+        // Add error handler for subscription
+        channel.error((error) => {
+            console.error('Channel subscription error:', error);
+        });
+        
+        channel
+            .listen('.notification.sent', (e) => {
+                console.log('WebSocket notification.sent received:', e);
+                // The notification data is wrapped in 'notification' key
+                const notification = e.notification || e;
                 this.handleRealTimeNotification(notification);
             })
             .listen('.notification.read', (e) => {
+                console.log('Notification read event:', e);
                 this.fetchNotifications();
             })
             .listen('.notification.read-all', (e) => {
+                console.log('Notification read-all event:', e);
                 this.updateBadge(0);
                 this.render([]);
             });
+        
+        console.log('WebSocket subscription complete');
+        
+        // Also listen for project chat messages to show toast when modal is closed
+        this.initChatMessageListener();
+    }
+    
+    /**
+     * Listen for chat messages and show toast notifications when chat modal is closed
+     */
+    initChatMessageListener() {
+        // Listen for project chat events
+        if (typeof window.Echo !== 'undefined') {
+            console.log('Setting up chat message listener for all projects');
+            
+            // We'll subscribe to project channels dynamically when needed
+            // For now, listen on a global channel or check active projects
+            window.addEventListener('projectChatMessageReceived', (event) => {
+                console.log('Chat message received event:', event.detail);
+                
+                // Only show toast if chat modal is closed
+                if (!this.isAnyModalOpen()) {
+                    const message = event.detail;
+                    const notification = {
+                        id: 'chat-' + message.id,
+                        title: 'New message from ' + message.sender_name,
+                        message: message.message,
+                        type: 'chat',
+                        data: {
+                            project_id: message.project_id,
+                            sender_name: message.sender_name,
+                            message_id: message.id
+                        }
+                    };
+                    this.handleRealTimeNotification(notification);
+                } else {
+                    console.log('Chat message suppressed: modal is open');
+                }
+            });
+        }
     }
     
     /**
@@ -181,8 +297,37 @@ class NotificationManager {
             return;
         }
         
+        // Debug logging
+        console.log('Notification received:', notification);
+        console.log('Modal open check:', this.isAnyModalOpen());
+        console.log('Notification context:', window.notificationContext);
+        
+        // Check if this is a chat notification and message has been viewed
+        if (notification.type === 'chat' && notification.data?.message_id) {
+            const messageId = String(notification.data.message_id);
+            const storedViewedMessages = localStorage.getItem('viewedChatMessages');
+            const parsedViewedMessages = storedViewedMessages ? JSON.parse(storedViewedMessages) : [];
+            
+            console.log('Chat notification check:', {
+                messageId: messageId,
+                viewedMessages: Array.from(this.viewedChatMessages),
+                storedViewedMessages: parsedViewedMessages,
+                isViewed: this.viewedChatMessages.has(messageId),
+                isInStored: parsedViewedMessages.includes(messageId),
+                notificationId: notification.id,
+                notificationType: notification.type,
+                notificationData: notification.data
+            });
+            
+            if (this.viewedChatMessages.has(messageId)) {
+                console.log('Chat notification suppressed: message already viewed in modal');
+                return;
+            }
+        }
+        
         // Simple check: if any modal is open, don't show notifications
         if (this.isAnyModalOpen()) {
+            console.log('Notification suppressed: modal is open');
             return; // User sees messages directly in modal
         }
 
@@ -191,7 +336,9 @@ class NotificationManager {
             ? String(window.notificationContext.id)
             : null;
         const notifProjectId = this.getProjectIdFromNotification(notification);
+        console.log('Active project ID:', activeProjectId, 'Notification project ID:', notifProjectId);
         if (activeProjectId && notifProjectId && String(notifProjectId) === activeProjectId) {
+            console.log('Notification suppressed: project chat is active for this notification');
             return;
         }
         
@@ -210,12 +357,18 @@ class NotificationManager {
         }
         
         // Show toast notification with type-based styling (only if not already shown)
+        console.log('handleRealTimeNotification: checking shownNotificationIds for', notification.id, 'has:', this.shownNotificationIds.has(notification.id));
         if (!this.shownNotificationIds.has(notification.id)) {
             // Modal might have opened after the event was received
-            if (this.isAnyModalOpen()) return;
+            if (this.isAnyModalOpen()) {
+                console.log('handleRealTimeNotification: modal opened during processing, suppressing toast');
+                return;
+            }
             this.shownNotificationIds.add(notification.id);
             // Save to localStorage
             localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
+            
+            console.log('handleRealTimeNotification: showing toast via WebSocket');
             
             if (window.uiManager && window.uiManager.showToast) {
                 const toastType = this.getToastType(notification.type);
@@ -227,6 +380,8 @@ class NotificationManager {
                 // Fallback: create simple toast if uiManager not available
                 this.showFallbackToast(notification);
             }
+        } else {
+            console.log('handleRealTimeNotification: notification already shown, skipping toast');
         }
     }
     
@@ -234,8 +389,16 @@ class NotificationManager {
      * Simple check if any modal is open
      */
     isAnyModalOpen() {
-        // Check for any open modal (Bootstrap modals have .show class)
+        // Check for any open modal (Bootstrap modals have .show class and display style)
         const openModals = document.querySelectorAll('.modal.show');
+        // Also check specifically for chat modal using computed style
+        const chatModal = document.getElementById('projectChatModal');
+        if (chatModal) {
+            const style = window.getComputedStyle(chatModal);
+            const isVisible = style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
+            const hasShowClass = chatModal.classList.contains('show');
+            console.log('Chat modal check - has show class:', hasShowClass, 'is visible:', isVisible);
+        }
         return openModals.length > 0;
     }
     
@@ -455,14 +618,20 @@ class NotificationManager {
         try {
             // Simple check: if any modal is open, don't update notifications
             if (this.isAnyModalOpen()) {
+                console.log('fetchNotifications: suppressed due to open modal');
                 return; // User sees messages directly in modal
             }
+            
+            console.log('fetchNotifications: checking for new notifications...');
             
             const dropdown = document.getElementById('notificationDropdown');
             const isOpen = dropdown?.getAttribute('aria-expanded') === 'true';
             
             // Don't update UI if dropdown is open (avoid disruption)
-            if (isOpen) return;
+            if (isOpen) {
+                console.log('fetchNotifications: suppressed due to open dropdown');
+                return;
+            }
             
             const response = await fetch(this.apiEndpoints.list);
             
@@ -480,12 +649,42 @@ class NotificationManager {
             const currentCount = parseInt(this.badgeElement?.textContent || '0');
             const newCount = data.unread_count;
             
+            console.log('fetchNotifications: current count:', currentCount, 'new count:', newCount, 'notifications:', data.notifications?.length);
+            
             // Show toast for new notifications if count increased and we have notifications
             if (newCount > currentCount && data.notifications?.length > 0) {
                 const latestNotif = data.notifications[0]; // Most recent
+                console.log('fetchNotifications: latest notification:', latestNotif, 'already shown:', this.shownNotificationIds.has(latestNotif.id));
                 
-                // Only show toast if this notification hasn't been shown yet
-                if (!this.shownNotificationIds.has(latestNotif.id)) {
+                // Check if this is a chat notification and if the message has been viewed
+                let shouldSuppress = false;
+                console.log('fetchNotifications: analyzing notification:', {
+                    id: latestNotif.id,
+                    type: latestNotif.type,
+                    data: latestNotif.data,
+                    hasMessageId: !!(latestNotif.data?.message_id),
+                    isChatType: latestNotif.type === 'chat'
+                });
+                
+                if (latestNotif.type === 'chat' && latestNotif.data?.message_id) {
+                    const messageId = String(latestNotif.data.message_id);
+                    console.log('fetchNotifications: checking chat message suppression:', {
+                        messageId: messageId,
+                        viewedMessages: Array.from(this.viewedChatMessages),
+                        isViewed: this.viewedChatMessages.has(messageId),
+                        viewedMessagesCount: this.viewedChatMessages.size
+                    });
+                    
+                    if (this.viewedChatMessages.has(messageId)) {
+                        shouldSuppress = true;
+                        console.log('fetchNotifications: suppressing chat notification - message already viewed');
+                    }
+                } else {
+                    console.log('fetchNotifications: not a chat notification or missing message_id');
+                }
+                
+                // Only show toast if this notification hasn't been shown yet and not suppressed
+                if (!this.shownNotificationIds.has(latestNotif.id) && !shouldSuppress) {
                     // Modal might have opened while the fetch was in flight
                     if (this.isAnyModalOpen()) {
                         this.updateBadge(data.unread_count);
@@ -508,16 +707,22 @@ class NotificationManager {
                     // Save to localStorage
                     localStorage.setItem('shownNotificationIds', JSON.stringify([...this.shownNotificationIds]));
                     
+                    console.log('fetchNotifications: showing toast for notification', latestNotif.id);
+                    
                     if (window.uiManager && window.uiManager.showToast) {
                         const toastType = this.getToastType(latestNotif.type);
+                        console.log('fetchNotifications: using uiManager.showToast');
                         window.uiManager.showToast(latestNotif.message || 'You have a new notification', toastType, {
                             title: latestNotif.title || 'New Notification',
                             duration: 5000
                         });
                     } else {
                         // Fallback toast
+                        console.log('fetchNotifications: using fallback toast');
                         this.showFallbackToast(latestNotif);
                     }
+                } else if (shouldSuppress) {
+                    console.log('fetchNotifications: chat notification suppressed due to viewed message');
                 }
             }
             
@@ -685,5 +890,225 @@ class NotificationManager {
 
 // Export for use in panel-specific files
 window.NotificationManager = NotificationManager;
+
+// Manual test function - call from console: testNotificationToast()
+window.testNotificationToast = function() {
+    console.log('Testing notification toast...');
+    const testNotification = {
+        id: 'test-' + Date.now(),
+        title: 'Test Notification',
+        message: 'This is a test notification toast',
+        type: 'info'
+    };
+    
+    if (window.notificationManagerInstance) {
+        window.notificationManagerInstance.handleRealTimeNotification(testNotification);
+    } else {
+        console.error('NotificationManager not initialized');
+    }
+};
+
+// Clear shown notification IDs for testing - call: clearShownNotifications()
+window.clearShownNotifications = function() {
+    localStorage.removeItem('shownNotificationIds');
+    if (window.notificationManagerInstance) {
+        window.notificationManagerInstance.shownNotificationIds.clear();
+    }
+    console.log('Cleared shown notification IDs');
+};
+
+// Test WebSocket connection - call: testWebSocketConnection()
+window.testWebSocketConnection = function() {
+    console.log('Testing WebSocket connection...');
+    console.log('Echo available:', typeof window.Echo !== 'undefined');
+    console.log('Echo socketId:', window.Echo?.socketId);
+    console.log('Echo connector:', window.Echo?.connector);
+    
+    const currentUserId = document.querySelector('meta[name="user-id"]')?.getAttribute('content');
+    console.log('Current user ID:', currentUserId);
+    
+    if (window.Echo && currentUserId) {
+        console.log('Attempting to subscribe to test channel...');
+        
+        // Subscribe to a public channel first to test connectivity
+        window.Echo.channel('test-channel')
+            .listen('.test.event', (e) => {
+                console.log('Test event received:', e);
+            });
+        
+        // Try the private user channel
+        window.Echo.private(`App.Models.User.${currentUserId}`)
+            .listen('.notification.sent', (e) => {
+                console.log('Test notification.sent received:', e);
+            });
+        
+        console.log('Test subscriptions created. Check Network tab for WebSocket frames.');
+    }
+};
+
+// Force show a notification toast - call: forceNotificationToast()
+window.forceNotificationToast = function() {
+    console.log('Forcing notification toast...');
+    const testNotification = {
+        id: 'force-' + Date.now(),
+        title: 'Test Toast',
+        message: 'This is a forced test notification toast at ' + new Date().toLocaleTimeString(),
+        type: 'info',
+        data: {}
+    };
+    
+    if (window.notificationManagerInstance) {
+        console.log('Calling handleRealTimeNotification...');
+        window.notificationManagerInstance.handleRealTimeNotification(testNotification);
+        console.log('Toast should appear now');
+    } else {
+        console.error('NotificationManager not initialized');
+    }
+};
+
+// Debug localStorage and notification state - call: debugNotificationState()
+window.debugNotificationState = function() {
+    console.log('=== NOTIFICATION DEBUG STATE ===');
+    
+    // Check localStorage
+    const shownIds = localStorage.getItem('shownNotificationIds');
+    const viewedMessages = localStorage.getItem('viewedChatMessages');
+    
+    console.log('localStorage state:');
+    console.log('  shownNotificationIds:', shownIds ? JSON.parse(shownIds) : 'null');
+    console.log('  viewedChatMessages:', viewedMessages ? JSON.parse(viewedMessages) : 'null');
+    
+    // Check notification manager state
+    if (window.notificationManagerInstance) {
+        console.log('NotificationManager state:');
+        console.log('  shownNotificationIds:', Array.from(window.notificationManagerInstance.shownNotificationIds));
+        console.log('  viewedChatMessages:', Array.from(window.notificationManagerInstance.viewedChatMessages));
+        console.log('  initialized:', window.notificationManagerInstance.initialized);
+    } else {
+        console.log('NotificationManager: NOT INITIALIZED');
+    }
+    
+    // Check chat system state
+    console.log('Chat system state:');
+    console.log('  currentUserId:', window.currentUserId);
+    console.log('  notificationContext:', window.notificationContext);
+    
+    console.log('=== END DEBUG STATE ===');
+};
+
+// Test chat notification suppression - call: testChatNotificationSuppression(messageId)
+window.testChatNotificationSuppression = function(messageId) {
+    console.log('Testing chat notification suppression for message ID:', messageId);
+    
+    if (!window.notificationManagerInstance) {
+        console.error('NotificationManager not initialized');
+        return;
+    }
+    
+    const testNotification = {
+        id: 'chat-test-' + Date.now(),
+        title: 'Test Chat Message',
+        message: 'This is a test chat notification',
+        type: 'chat',
+        data: {
+            project_id: 1,
+            sender_name: 'Test User',
+            message_id: messageId
+        }
+    };
+    
+    console.log('Before test - viewed messages:', Array.from(window.notificationManagerInstance.viewedChatMessages));
+    
+    window.notificationManagerInstance.handleRealTimeNotification(testNotification);
+};
+
+// Quick test - add message ID 157 to viewed messages and test suppression
+window.quickTestSuppression = function() {
+    if (!window.notificationManagerInstance) {
+        console.error('NotificationManager not initialized');
+        return;
+    }
+    
+    // Add message ID 157 to viewed messages
+    window.notificationManagerInstance.viewedChatMessages.add('157');
+    localStorage.setItem('viewedChatMessages', JSON.stringify([...window.notificationManagerInstance.viewedChatMessages]));
+    
+    console.log('=== QUICK TEST ===');
+    console.log('Added message ID 157 to viewed messages');
+    console.log('Current viewed messages:', Array.from(window.notificationManagerInstance.viewedChatMessages));
+    
+    // Now test if notification gets suppressed
+    const testNotification = {
+        id: 'test-' + Date.now(),
+        title: 'Test Chat Message',
+        message: 'This should be suppressed',
+        type: 'chat',
+        data: {
+            project_id: 1,
+            sender_name: 'Test User',
+            message_id: 157
+        }
+    };
+    
+    console.log('Testing suppression with message ID 157...');
+    window.notificationManagerInstance.handleRealTimeNotification(testNotification);
+    console.log('=== END QUICK TEST ===');
+};
+
+// Immediate test - run this to test suppression logic
+console.log('IMMEDIATE TEST: Adding message 157 to viewedChatMessages...');
+if (window.notificationManagerInstance) {
+    window.notificationManagerInstance.viewedChatMessages.add('157');
+    localStorage.setItem('viewedChatMessages', JSON.stringify([...window.notificationManagerInstance.viewedChatMessages]));
+    console.log('IMMEDIATE TEST: Message 157 added to viewed messages');
+    console.log('IMMEDIATE TEST: Current viewed messages:', Array.from(window.notificationManagerInstance.viewedChatMessages));
+}
+
+// Check current notification and test suppression - call: checkCurrentNotification()
+window.checkCurrentNotification = function() {
+    if (!window.notificationManagerInstance) {
+        console.error('NotificationManager not initialized');
+        return;
+    }
+    
+    console.log('=== CURRENT NOTIFICATION CHECK ===');
+    console.log('viewedChatMessages:', Array.from(window.notificationManagerInstance.viewedChatMessages));
+    console.log('shownNotificationIds:', Array.from(window.notificationManagerInstance.shownNotificationIds));
+    
+    // Get the latest notification from the page
+    fetch(window.notificationManagerInstance.apiEndpoints.list)
+        .then(response => response.json())
+        .then(data => {
+            if (data.notifications && data.notifications.length > 0) {
+                const latest = data.notifications[0];
+                console.log('Latest notification from API:', latest);
+                console.log('Is chat type:', latest.type === 'chat');
+                console.log('Has message_id:', !!(latest.data && latest.data.message_id));
+                console.log('Message ID:', latest.data && latest.data.message_id);
+                console.log('Is in viewed messages:', window.notificationManagerInstance.viewedChatMessages.has(String(latest.data.message_id)));
+            }
+        })
+        .catch(error => console.error('Error fetching notifications:', error));
+    
+    console.log('=== END CHECK ===');
+};
+
+// Manually add message ID to viewed messages for testing - call: addViewedMessage(messageId)
+window.addViewedMessage = function(messageId) {
+    if (!window.notificationManagerInstance) {
+        console.error('NotificationManager not initialized');
+        return;
+    }
+    
+    const messageIdStr = String(messageId);
+    window.notificationManagerInstance.viewedChatMessages.add(messageIdStr);
+    localStorage.setItem('viewedChatMessages', JSON.stringify([...window.notificationManagerInstance.viewedChatMessages]));
+    
+    console.log('Added message to viewed:', {
+        messageId: messageIdStr,
+        viewedMessages: Array.from(window.notificationManagerInstance.viewedChatMessages),
+        totalViewed: window.notificationManagerInstance.viewedChatMessages.size
+    });
+};
 
 } // End of else block for preventing re-declaration

@@ -24,4 +24,9 @@ class ProjectUpdate extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function attachments()
+    {
+        return $this->hasMany(ProjectAttachment::class, 'message_id');
+    }
 }

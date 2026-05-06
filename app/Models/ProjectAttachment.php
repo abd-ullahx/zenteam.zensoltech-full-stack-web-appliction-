@@ -8,6 +8,7 @@ class ProjectAttachment extends Model
 {
     protected $fillable = [
         'project_id',
+        'message_id',
         'user_id',
         'uploaded_by',
         'filename',
@@ -31,5 +32,10 @@ class ProjectAttachment extends Model
     public function uploadedBy()
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    public function message()
+    {
+        return $this->belongsTo(ProjectUpdate::class, 'message_id');
     }
 }
