@@ -1572,6 +1572,35 @@ h5.fw-semibold::before {
     color: white;
     font-size: 18px;
     flex-shrink: 0;
+    transition: all 0.3s ease;
+}
+
+.notification-item-icon.leave {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.notification-item-icon.attendance, .notification-item-icon.manual_attendance {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.notification-item-icon.alert, .notification-item-icon.warning {
+    background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%);
+}
+
+.notification-item-icon.success, .notification-item-icon.application {
+    background: linear-gradient(135deg, #1D976C 0%, #93F9B9 100%);
+}
+
+.notification-item-icon.info, .notification-item-icon.task {
+    background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+}
+
+.notification-item-icon.interview {
+    background: linear-gradient(135deg, #8E2DE2 0%, #4A00E0 100%);
+}
+
+.notification-item-icon.candidate {
+    background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
 }
 
 .notification-item-content {

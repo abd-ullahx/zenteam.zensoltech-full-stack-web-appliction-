@@ -44,32 +44,32 @@ class Attendance extends Model
     // Accessors
     public function getTotalHoursAttribute()
     {
-        if ($this->check_in_time && $this->check_out_time) {
-            return $this->check_in_time->diffInHours($this->check_out_time);
+        if ($this->check_in && $this->check_out) {
+            return $this->check_in->diffInHours($this->check_out);
         }
         return 0;
     }
 
     public function getIsLateAttribute()
     {
-        if ($this->check_in_time) {
-            return $this->check_in_time->format('H:i') > '09:15';
+        if ($this->check_in) {
+            return $this->check_in->format('H:i') > '09:15';
         }
         return false;
     }
 
     public function getIsOvertimeAttribute()
     {
-        if ($this->check_out_time) {
-            return $this->check_out_time->format('H:i') > '18:00';
+        if ($this->check_out) {
+            return $this->check_out->format('H:i') > '18:00';
         }
         return false;
     }
 
     public function getOvertimeHoursAttribute()
     {
-        if ($this->check_in_time && $this->check_out_time) {
-            $checkoutTime = $this->check_out_time->copy();
+        if ($this->check_in && $this->check_out) {
+            $checkoutTime = $this->check_out->copy();
             $regularEnd = $checkoutTime->copy()->setTime(18, 0, 0);
             
             if ($checkoutTime > $regularEnd) {
@@ -82,38 +82,38 @@ class Attendance extends Model
     // Scopes
     public function scopeToday($query)
     {
-        return $query->whereDate('created_at', today());
+        return $query->whereDate('date', today());
     }
 
     public function scopeThisWeek($query)
     {
-        return $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
+        return $query->whereBetween('date', [now()->startOfWeek(), now()->endOfWeek()]);
     }
 
     public function scopeThisMonth($query)
     {
-        return $query->whereMonth('created_at', now()->month)
-                    ->whereYear('created_at', now()->year);
+        return $query->whereMonth('date', now()->month)
+                    ->whereYear('date', now()->year);
     }
 
     public function scopeByDateRange($query, $startDate, $endDate)
     {
-        return $query->whereBetween('created_at', [$startDate, $endDate]);
+        return $query->whereBetween('date', [$startDate, $endDate]);
     }
 
     public function scopePresent($query)
     {
-        return $query->whereNotNull('check_in_time');
+        return $query->whereNotNull('check_in');
     }
 
     public function scopeAbsent($query)
     {
-        return $query->whereNull('check_in_time');
+        return $query->whereNull('check_in');
     }
 
     public function scopeLate($query)
     {
-        return $query->whereTime('check_in_time', '>', '09:15:00');
+        return $query->whereTime('check_in', '>', '09:15:00');
     }
 
     public function scopeOnSite($query)
@@ -129,23 +129,23 @@ class Attendance extends Model
     // Methods
     public function isCheckedOut()
     {
-        return !is_null($this->check_out_time);
+        return !is_null($this->check_out);
     }
 
     public function canCheckOut()
     {
-        return !is_null($this->check_in_time) && is_null($this->check_out_time);
+        return !is_null($this->check_in) && is_null($this->check_out);
     }
 
     public function markCheckOut()
     {
-        $this->update(['check_out_time' => now()]);
+        $this->update(['check_out' => now()]);
     }
 
     public function getDuration()
     {
-        if ($this->check_in_time && $this->check_out_time) {
-            return $this->check_in_time->diffForHumans($this->check_out_time, true);
+        if ($this->check_in && $this->check_out) {
+            return $this->check_in->diffForHumans($this->check_out, true);
         }
         return 'N/A';
     }

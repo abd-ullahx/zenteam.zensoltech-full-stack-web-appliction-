@@ -403,11 +403,39 @@
                     <a class="page-link" href="#" data-page="${pagination.current_page - 1}">Previous</a>
                 </li>`;
                 
-                // Page numbers
-                for (let i = 1; i <= pagination.last_page; i++) {
-                    html += `<li class="page-item ${i === pagination.current_page ? 'active' : ''}">
-                        <a class="page-link" href="#" data-page="${i}">${i}</a>
-                    </li>`;
+                const last = pagination.last_page;
+                const current = pagination.current_page;
+                const delta = 1;
+                const range = [];
+                const rangeWithDots = [];
+                let l;
+
+                for (let i = 1; i <= last; i++) {
+                    if (i === 1 || i === last || (i >= current - delta && i <= current + delta)) {
+                        range.push(i);
+                    }
+                }
+
+                for (let i of range) {
+                    if (l) {
+                        if (i - l === 2) {
+                            rangeWithDots.push(l + 1);
+                        } else if (i - l !== 1) {
+                            rangeWithDots.push('...');
+                        }
+                    }
+                    rangeWithDots.push(i);
+                    l = i;
+                }
+
+                for (let i of rangeWithDots) {
+                    if (i === '...') {
+                        html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                    } else {
+                        html += `<li class="page-item ${i === current ? 'active' : ''}">
+                            <a class="page-link" href="#" data-page="${i}">${i}</a>
+                        </li>`;
+                    }
                 }
                 
                 // Next button

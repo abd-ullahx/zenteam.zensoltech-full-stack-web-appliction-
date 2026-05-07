@@ -117,25 +117,14 @@
 
             <!-- Charts Section -->
             <div class="row g-3 mb-4">
-                <div class="col-lg-8">
+                <div class="col-lg-12">
                     <div class="card chart-card h-100">
                         <div class="card-header bg-transparent border-0 pt-4 pb-0 px-4">
                             <h5 class="fw-bold mb-0">Monthly Attendance Overview</h5>
                             <small class="text-muted">Your attendance pattern for the last 6 months</small>
                         </div>
                         <div class="card-body px-4 pb-4">
-                            <canvas id="attendanceChart" height="250"></canvas>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4">
-                    <div class="card chart-card h-100">
-                        <div class="card-header bg-transparent border-0 pt-4 pb-0 px-4">
-                            <h5 class="fw-bold mb-0">Task Distribution</h5>
-                            <small class="text-muted">By project status</small>
-                        </div>
-                        <div class="card-body px-4 pb-4 d-flex align-items-center justify-content-center">
-                            <canvas id="taskChart" height="200"></canvas>
+                            <canvas id="attendanceChart" height="100"></canvas>
                         </div>
                     </div>
                 </div>
@@ -223,7 +212,6 @@
         window.employeeAttendanceLabels = @json($chartData['attendance']['labels']);
         window.employeeAttendancePresent = @json($chartData['attendance']['present']);
         window.employeeAttendanceAbsent = @json($chartData['attendance']['absent']);
-        window.employeeTasksData = @json(array_values($chartData['tasks']));
         window.employeeLeaveLabels = @json($chartData['leave']['labels']);
         window.employeeLeaveAvailable = @json($chartData['leave']['available']);
         window.employeeLeaveUsed = @json($chartData['leave']['used']);

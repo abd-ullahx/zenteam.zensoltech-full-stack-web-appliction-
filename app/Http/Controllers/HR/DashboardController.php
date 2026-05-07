@@ -457,16 +457,9 @@ class DashboardController extends Controller
             ]);
         }
         
-        // Notify employee
+        // Notify employee/manager
         try {
-            $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
-            Notification::createNotification(
-                $attendanceCorrection->user_id,
-                'Attendance Correction Approved',
-                'Your attendance correction request for ' . $dateStr . ' has been approved.',
-                'attendance',
-                ['attendance_correction_id' => $attendanceCorrection->id]
-            );
+            Notification::notifyAttendanceCorrection($attendanceCorrection->user_id, $attendanceCorrection);
         } catch (\Exception $e) {
             \Log::error('Failed to send notification: ' . $e->getMessage());
         }
@@ -485,16 +478,9 @@ class DashboardController extends Controller
             'rejected_at' => now(),
         ]);
         
-        // Notify employee
+        // Notify employee/manager
         try {
-            $dateStr = $attendanceCorrection->request_date ? $attendanceCorrection->request_date->format('M d, Y') : 'the requested date';
-            Notification::createNotification(
-                $attendanceCorrection->user_id,
-                'Attendance Correction Rejected',
-                'Your attendance correction request for ' . $dateStr . ' has been rejected.',
-                'attendance',
-                ['attendance_correction_id' => $attendanceCorrection->id]
-            );
+            Notification::notifyAttendanceCorrection($attendanceCorrection->user_id, $attendanceCorrection);
         } catch (\Exception $e) {
             \Log::error('Failed to send notification: ' . $e->getMessage());
         }

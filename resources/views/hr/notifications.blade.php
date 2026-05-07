@@ -446,12 +446,41 @@
                     </button>
                 `;
                 
-                for (let i = 1; i <= pagination.total_pages; i++) {
-                    html += `
-                        <button class="pagination-btn ${i === pagination.current_page ? 'active' : ''}" onclick="loadNotifications(${i})">
-                            ${i}
-                        </button>
-                    `;
+                const last = pagination.total_pages;
+                const current = pagination.current_page;
+                const delta = 1;
+                const range = [];
+                const rangeWithDots = [];
+                let l;
+
+                for (let i = 1; i <= last; i++) {
+                    if (i === 1 || i === last || (i >= current - delta && i <= current + delta)) {
+                        range.push(i);
+                    }
+                }
+
+                for (let i of range) {
+                    if (l) {
+                        if (i - l === 2) {
+                            rangeWithDots.push(l + 1);
+                        } else if (i - l !== 1) {
+                            rangeWithDots.push('...');
+                        }
+                    }
+                    rangeWithDots.push(i);
+                    l = i;
+                }
+
+                for (let i of rangeWithDots) {
+                    if (i === '...') {
+                        html += `<button class="pagination-btn border-0 bg-transparent text-muted" disabled style="cursor: default;">...</button>`;
+                    } else {
+                        html += `
+                            <button class="pagination-btn ${i === current ? 'active' : ''}" onclick="loadNotifications(${i})">
+                                ${i}
+                            </button>
+                        `;
+                    }
                 }
                 
                 html += `
@@ -519,6 +548,9 @@
                     console.error('Error updating badge:', error);
                 }
             }
+            
+            // Expose to global scope for inline onclick handlers
+            window.loadNotifications = loadNotifications;
             
             // Initial load
             loadNotifications();

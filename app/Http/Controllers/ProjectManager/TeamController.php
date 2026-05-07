@@ -40,10 +40,7 @@ class TeamController extends Controller
             ->get();
 
         // Get departments for filter dropdown
-        $departments = DB::table('employee_profiles')
-            ->whereNotNull('department')
-            ->distinct()
-            ->pluck('department');
+        $departments = \App\Models\Department::pluck('department_name');
 
         return view('Project_Manager.Team', compact(
             'teamMembers',
@@ -370,11 +367,13 @@ class TeamController extends Controller
         }
 
         $activeMembers = $teamMembers->where('status', 'active')->count();
+        $totalWorkload = $teamMembers->sum('active_projects');
+        $avgWorkload = $totalMembers > 0 ? round($totalWorkload / $totalMembers, 1) : 0;
 
         return [
             'total_members' => $totalMembers,
             'active_members' => $activeMembers,
-            'avg_workload' => 0
+            'avg_workload' => $avgWorkload
         ];
     }
 

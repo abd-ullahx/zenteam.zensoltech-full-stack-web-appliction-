@@ -118,12 +118,12 @@
                         <tbody>
                             @php
                                 $employees = [
-                                    ['name' => 'Alice Johnson', 'email' => 'alice.j@company.com', 'initials' => 'AJ', 'color' => '#8b5cf6', 'id' => 'EMP001', 'department' => 'Engineering', 'position' => 'Senior Software Engineer', 'join_date' => '2024-03-15', 'status' => 'active'],
+                                    ['name' => 'Alice Johnson', 'email' => 'alice.j@company.com', 'initials' => 'AJ', 'color' => '#8b5cf6', 'id' => 'EMP001', 'department' => 'Software Development', 'position' => 'Senior Software Engineer', 'join_date' => '2024-03-15', 'status' => 'active'],
                                     ['name' => 'Bob Smith', 'email' => 'bob.s@company.com', 'initials' => 'BS', 'color' => '#3b82f6', 'id' => 'EMP002', 'department' => 'Marketing', 'position' => 'Marketing Manager', 'join_date' => '2023-08-20', 'status' => 'active'],
-                                    ['name' => 'Carol Williams', 'email' => 'carol.w@company.com', 'initials' => 'CW', 'color' => '#10b981', 'id' => 'EMP003', 'department' => 'Sales', 'position' => 'Sales Executive', 'join_date' => '2025-01-10', 'status' => 'active'],
-                                    ['name' => 'David Brown', 'email' => 'david.b@company.com', 'initials' => 'DB', 'color' => '#f59e0b', 'id' => 'EMP004', 'department' => 'Engineering', 'position' => 'DevOps Engineer', 'join_date' => '2024-06-01', 'status' => 'active'],
+                                    ['name' => 'Carol Williams', 'email' => 'carol.w@company.com', 'initials' => 'CW', 'color' => '#10b981', 'id' => 'EMP003', 'department' => 'HR', 'position' => 'HR Executive', 'join_date' => '2025-01-10', 'status' => 'active'],
+                                    ['name' => 'David Brown', 'email' => 'david.b@company.com', 'initials' => 'DB', 'color' => '#f59e0b', 'id' => 'EMP004', 'department' => 'Software Development', 'position' => 'DevOps Engineer', 'join_date' => '2024-06-01', 'status' => 'active'],
                                     ['name' => 'Emma Davis', 'email' => 'emma.d@company.com', 'initials' => 'ED', 'color' => '#6366f1', 'id' => 'EMP005', 'department' => 'HR', 'position' => 'HR Specialist', 'join_date' => '2023-11-15', 'status' => 'on-leave'],
-                                    ['name' => 'Frank Miller', 'email' => 'frank.m@company.com', 'initials' => 'FM', 'color' => '#ef4444', 'id' => 'EMP006', 'department' => 'Finance', 'position' => 'Financial Analyst', 'join_date' => '2024-02-01', 'status' => 'inactive'],
+                                    ['name' => 'Frank Miller', 'email' => 'frank.m@company.com', 'initials' => 'FM', 'color' => '#ef4444', 'id' => 'EMP006', 'department' => 'Artificial Intelligence', 'position' => 'AI Engineer', 'join_date' => '2024-02-01', 'status' => 'inactive'],
                                 ];
                             @endphp
 

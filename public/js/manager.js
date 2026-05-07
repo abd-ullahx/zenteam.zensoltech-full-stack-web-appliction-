@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     initManagerProjects();
+    initProjectPortfolio();
     initCreateModalTeamMembers();
     initManagerNotifications();
     
@@ -500,69 +501,61 @@ function initTeamManagement() {
         
         if (members.length === 0) {
             container.innerHTML = `
-                <div class="col-12">
-                    <div class="text-center py-5">
-                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
-                        <h5 class="text-muted">No members found</h5>
-                        <p class="text-muted small">Try adjusting your filters.</p>
-                    </div>
-                </div>
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <i class="fas fa-search fa-2x text-muted mb-3 d-block"></i>
+                        <h6 class="text-muted">No members found matching your search</h6>
+                    </td>
+                </tr>
             `;
             return;
         }
 
         container.innerHTML = members.map(member => `
-            <div class="col-md-6 col-xl-4 team-member-card" data-member-id="${member.id}">
-                <div class="card team-card h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <div class="d-flex align-items-start gap-3 mb-3">
-                            ${member.avatar ? 
-                                `<img src="${member.avatar}" alt="${member.name}" class="member-avatar">` :
-                                `<div class="avatar-placeholder">${member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}</div>`
-                            }
-                            <div class="flex-grow-1 min-w-0">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <h5 class="fw-bold text-dark mb-1 text-truncate">${member.name}</h5>
-                                        <p class="text-muted small mb-0">${member.position}</p>
-                                    </div>
-                                    ${getStatusBadge(member)}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="d-flex align-items-center gap-2 text-muted small mb-2">
-                                <i class="far fa-envelope fa-fw"></i>
-                                <span class="text-truncate">${member.email}</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2 text-muted small mb-2">
-                                <i class="fas fa-building fa-fw"></i>
-                                <span>${member.department}</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2 text-muted small mb-2">
-                                <i class="far fa-folder fa-fw"></i>
-                                <span>${member.active_projects} active projects</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2 text-muted small">
-                                <i class="fas fa-check-circle fa-fw text-success"></i>
-                                <span>Active team member</span>
-                            </div>
-                        </div>
-
-
-
-                        <div class="d-flex gap-2">
-                            <a href="/project_manager/team/${member.id}" class="btn btn-outline-primary btn-sm flex-fill">
-                                <i class="fas fa-eye me-1"></i>View
-                            </a>
-                            <button class="btn btn-outline-secondary btn-sm" onclick="showMemberDetails(${member.id})" data-bs-toggle="modal" data-bs-target="#memberModal">
-                                <i class="fas fa-chart-bar"></i>
-                            </button>
+            <tr class="team-member-row animate-pro" data-member-id="${member.id}">
+                <td>
+                    <div class="d-flex align-items-center gap-3">
+                        ${member.avatar ? 
+                            `<img src="${member.avatar}" alt="${member.name}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">` :
+                            `<div class="rounded-circle bg-light text-primary d-flex align-items-center justify-content-center fw-bold smaller" style="width: 32px; height: 32px;">
+                                ${member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                            </div>`
+                        }
+                        <div>
+                            <div class="fw-bold text-dark">${member.name}</div>
+                            <div class="pro-text-muted smaller">UID: ${member.employee_id}</div>
                         </div>
                     </div>
-                </div>
-            </div>
+                </td>
+                <td>
+                    <div class="fw-bold text-dark smaller">${member.position}</div>
+                    <div class="pro-text-muted smaller">${member.department}</div>
+                </td>
+                <td>
+                    <span class="status-chip ${member.status === 'active' ? 'chip-active' : 'chip-planning'}">
+                        ${ucfirst(member.status)}
+                    </span>
+                </td>
+                <td>
+                    <div class="fw-bold text-dark smaller">${member.active_projects} Initiatives</div>
+                </td>
+                <td>
+                    <div class="d-flex align-items-center smaller fw-bold">
+                        <span class="status-dot ${member.on_leave ? 'dot-late' : (member.attendance_today ? 'dot-active' : 'dot-inactive')} me-2"></span>
+                        <span class="text-dark">${member.on_leave ? 'On Leave' : (member.attendance_today ? ucfirst(member.attendance_today.status) : 'Offline')}</span>
+                    </div>
+                </td>
+                <td class="text-end">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="/project_manager/team/${member.id}" class="btn btn-sm btn-outline-secondary" title="View Profile">
+                            <i class="fas fa-user-circle"></i>
+                        </a>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="showMemberDetails(${member.id})" data-bs-toggle="modal" data-bs-target="#memberModal" title="Analytics">
+                            <i class="fas fa-chart-bar"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
         `).join('');
     }
 
@@ -594,7 +587,13 @@ function initTeamManagement() {
     }
 
     // Event listeners
-    searchInput.addEventListener('input', debounce(fetchTeamMembers, 300));
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            fetchTeamMembers();
+        }
+    });
+    
     projectFilter.addEventListener('change', fetchTeamMembers);
     departmentFilter.addEventListener('change', fetchTeamMembers);
     statusFilter.addEventListener('change', fetchTeamMembers);
@@ -692,4 +691,90 @@ async function showMemberDetails(memberId) {
             </div>
         `;
     }
+}
+
+/**
+ * Project Portfolio Management
+ */
+function initProjectPortfolio() {
+    const searchInput = document.getElementById('projectSearch');
+    const statusFilter = document.getElementById('statusFilter');
+    const sortOrder = document.getElementById('sortOrder');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const projectsContainer = document.getElementById('projectsContainer');
+    
+    if (!searchInput || !statusFilter || !projectsContainer) return;
+
+    function filterAndSort() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const statusValue = statusFilter.value;
+        const sortValue = sortOrder.value;
+        const rows = Array.from(projectsContainer.querySelectorAll('tr.project-container'));
+        
+        // 1. Filtering
+        let visibleCount = 0;
+        rows.forEach(row => {
+            const name = row.getAttribute('data-name');
+            const status = row.getAttribute('data-status');
+            
+            const matchesSearch = name.includes(searchTerm);
+            const matchesStatus = statusValue === '' || status === statusValue;
+            
+            if (matchesSearch && matchesStatus) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // 2. Sorting (on visible + hidden rows, then re-append)
+        rows.sort((a, b) => {
+            const nameA = a.getAttribute('data-name');
+            const nameB = b.getAttribute('data-name');
+            return sortValue === 'asc' 
+                ? nameA.localeCompare(nameB) 
+                : nameB.localeCompare(nameA);
+        });
+
+        // Re-append sorted rows
+        rows.forEach(row => projectsContainer.appendChild(row));
+
+        // 3. Handle No Results
+        let noResultsRow = document.getElementById('noResultsRow');
+        if (visibleCount === 0) {
+            if (!noResultsRow) {
+                noResultsRow = document.createElement('tr');
+                noResultsRow.id = 'noResultsRow';
+                noResultsRow.innerHTML = `
+                    <td colspan="5" class="text-center py-5">
+                        <div class="text-muted">
+                            <i class="fas fa-search fa-2x mb-3 d-block opacity-25"></i>
+                            <h6 class="fw-bold mb-1">No initiatives match your criteria</h6>
+                            <p class="smaller mb-0">Try adjusting your filters or search term</p>
+                        </div>
+                    </td>
+                `;
+                projectsContainer.appendChild(noResultsRow);
+            }
+        } else if (noResultsRow) {
+            noResultsRow.remove();
+        }
+    }
+
+    // Event Listeners
+    searchInput.addEventListener('input', filterAndSort);
+    statusFilter.addEventListener('change', filterAndSort);
+    sortOrder.addEventListener('change', filterAndSort);
+    
+    refreshBtn.addEventListener('click', function() {
+        this.classList.add('fa-spin');
+        searchInput.value = '';
+        statusFilter.value = '';
+        sortOrder.value = 'asc';
+        filterAndSort();
+        setTimeout(() => this.classList.remove('fa-spin'), 600);
+    });
+
+    console.log('Project Portfolio intelligence initialized');
 }

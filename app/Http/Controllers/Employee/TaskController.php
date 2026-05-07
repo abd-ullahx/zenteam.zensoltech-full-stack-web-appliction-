@@ -324,7 +324,7 @@ class TaskController extends Controller
             $activities[] = [
                 'type' => 'task',
                 'title' => 'New Task Assigned',
-                'description' => $task->title . ($task->project ? ' (' . $task->project->title . ')' : ''),
+                'description' => $task->title . ($task->project ? ' (' . $task->project->name . ')' : ''),
                 'time' => $task->created_at,
                 'icon' => 'fa-clipboard-list',
                 'badge_class' => 'badge-soft-primary'

@@ -215,9 +215,8 @@ class NotificationManager {
         channel
             .listen('.notification.sent', (e) => {
                 console.log('WebSocket notification.sent received:', e);
-                // The notification data is wrapped in 'notification' key
                 const notification = e.notification || e;
-                this.handleRealTimeNotification(notification);
+                this.handleRealTimeNotification(notification, e.unread_count);
             })
             .listen('.notification.read', (e) => {
                 console.log('Notification read event:', e);
@@ -291,7 +290,7 @@ class NotificationManager {
     /**
      * Handle real-time notification from WebSocket
      */
-    handleRealTimeNotification(notification) {
+    handleRealTimeNotification(notification, unreadCount = null) {
         // Validate notification data
         if (!notification || !notification.id) {
             return;
@@ -343,8 +342,12 @@ class NotificationManager {
         }
         
         // Update badge count
-        const currentCount = parseInt(this.badgeElement?.textContent || '0');
-        this.updateBadge(currentCount + 1);
+        if (typeof unreadCount === 'number') {
+            this.updateBadge(unreadCount);
+        } else {
+            const currentCount = parseInt(this.badgeElement?.textContent || '0');
+            this.updateBadge(currentCount + 1);
+        }
         
         // Add notification to top of list
         this.addNotificationToTop(notification);
@@ -598,6 +601,7 @@ class NotificationManager {
             'warning': 'fa-exclamation-triangle',
             'error': 'fa-times-circle',
             'manual_attendance': 'fa-edit',
+            'alert': 'fa-exclamation-circle',
             'candidate': 'fa-user-plus'
         };
         return icons[type] || 'fa-bell';

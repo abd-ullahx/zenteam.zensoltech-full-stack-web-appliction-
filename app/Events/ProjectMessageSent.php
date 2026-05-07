@@ -66,6 +66,16 @@ class ProjectMessageSent implements ShouldBroadcast
             'sender_name' => $this->senderName,
             'sender_role' => $this->senderRole,
             'formatted_time' => $this->projectUpdate->created_at->format('M d, Y h:i A'),
+            'attachments' => $this->projectUpdate->attachments->map(function ($attachment) {
+                return [
+                    'id' => $attachment->id,
+                    'filename' => $attachment->original_filename,
+                    'file_size' => $attachment->file_size,
+                    'mime_type' => $attachment->mime_type,
+                    'download_url' => route('project.attachment.download', $attachment->id),
+                    'is_image' => str_starts_with($attachment->mime_type, 'image/'),
+                ];
+            })->toArray(),
         ];
     }
 }

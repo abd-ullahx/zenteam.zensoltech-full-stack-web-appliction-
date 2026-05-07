@@ -59,7 +59,7 @@ class JobPostingController extends Controller
         // Get filter options - use departments from the departments table
         $departments = Department::pluck('department_name')->toArray();
         if (empty($departments)) {
-            $departments = ['Engineering', 'Product', 'Design', 'Marketing', 'Sales', 'HR', 'Finance', 'Operations'];
+            $departments = ['Software Development', 'Artificial Intelligence', 'Marketing', 'HR'];
         }
         
         $employmentTypes = [

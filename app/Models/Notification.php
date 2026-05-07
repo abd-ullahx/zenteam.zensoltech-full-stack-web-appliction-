@@ -153,10 +153,12 @@ class Notification extends Model
     public static function notifyAttendanceCorrection($userId, $correction)
     {
         $statusText = ucfirst($correction->status);
+        $date = $correction->attendance ? $correction->attendance->created_at->format('M j, Y') : ($correction->request_date ? $correction->request_date->format('M j, Y') : 'requested date');
+        
         return self::createNotification(
             $userId,
-            "Correction {$statusText}",
-            "Your attendance correction for {$correction->attendance->created_at->format('M j, Y')} was {$statusText}",
+            "Attendance Correction {$statusText}",
+            "Your attendance correction for {$date} was {$statusText}",
             $correction->status === 'approved' ? 'success' : 'warning',
             ['correction_id' => $correction->id]
         );
@@ -240,6 +242,17 @@ class Notification extends Model
             "'{$project->name}' is due soon",
             'warning',
             ['project_id' => $project->id, 'days_left' => $daysLeft]
+        );
+    }
+
+    public static function notifyProjectOverdue($userId, $project)
+    {
+        return self::createNotification(
+            $userId,
+            "Project Overdue: {$project->name}",
+            "The project deadline was exceeded on " . ($project->end_date ? $project->end_date->format('M d, Y') : 'the target date') . ". Please update the status or timeline.",
+            'error',
+            ['project_id' => $project->id, 'type' => 'project_overdue']
         );
     }
 
@@ -399,10 +412,11 @@ class Notification extends Model
 
     public static function notifyNewAttendanceCorrection($adminId, $correction, $employee)
     {
+        $date = $correction->attendance ? $correction->attendance->created_at->format('M j, Y') : $correction->request_date->format('M j, Y');
         return self::createNotification(
             $adminId,
             "Attendance Correction: {$employee->name}",
-            "Correction request for {$correction->attendance->created_at->format('M j, Y')} pending review",
+            "Correction request for {$date} pending review",
             'alert',
             ['correction_id' => $correction->id, 'employee_id' => $employee->id]
         );

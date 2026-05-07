@@ -200,6 +200,9 @@ class ProjectChatController extends Controller
             $attachment->message_id = $attachmentMessage->id;
             $attachment->save();
             
+            // Explicitly load attachments relationship for broadcasting
+            $attachmentMessage->load('attachments');
+            
             // Get project name for broadcasting
             $project = Project::find($projectId);
             

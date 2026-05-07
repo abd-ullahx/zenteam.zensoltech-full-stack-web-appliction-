@@ -138,7 +138,7 @@ function subscribeToProjectChannel(projectId) {
 /**
  * Load messages for a project
  */
-async function loadMessages(projectId) {
+async function loadMessages(projectId, isPolling = false) {
     try {
         const response = await axios.get(getChatRoute('messages', projectId));
         const messages = response.data;
@@ -146,23 +146,43 @@ async function loadMessages(projectId) {
         const messagesContainer = document.getElementById('chatMessages');
         
         if (messages.length === 0) {
-            messagesContainer.innerHTML = `
-                <div class="text-center text-muted p-4">
-                    <i class="fas fa-comments mb-2" style="font-size: 2rem;"></i>
-                    <p>No messages yet. Start the conversation!</p>
-                </div>
-            `;
+            if (!isPolling) {
+                messagesContainer.innerHTML = `
+                    <div class="text-center text-muted p-4">
+                        <i class="fas fa-comments mb-2" style="font-size: 2rem;"></i>
+                        <p>No messages yet. Start the conversation!</p>
+                    </div>
+                `;
+            }
             return;
         }
         
-        messagesContainer.innerHTML = '';
+        // Find new messages if polling
+        const newMessages = isPolling 
+            ? messages.filter(m => !displayedMessageIds.has(m.id))
+            : messages;
+            
+        if (isPolling && newMessages.length === 0) {
+            return; // No new messages to display, prevent re-rendering
+        }
         
-        // Clear displayed message IDs for fresh load
-        displayedMessageIds.clear();
+        if (!isPolling) {
+            messagesContainer.innerHTML = '';
+            // Clear displayed message IDs for fresh load
+            displayedMessageIds.clear();
+        }
+        
+        // Get last date to continue grouping
+        let lastDate = null;
+        if (isPolling && displayedMessageIds.size > 0) {
+            const lastDisplayedMessage = messages.slice().reverse().find(m => displayedMessageIds.has(m.id));
+            if (lastDisplayedMessage) {
+                lastDate = new Date(lastDisplayedMessage.created_at).toDateString();
+            }
+        }
         
         // Group messages by date
-        let lastDate = null;
-        messages.forEach(message => {
+        newMessages.forEach(message => {
             const messageDate = new Date(message.created_at).toDateString();
             
             if (messageDate !== lastDate) {
@@ -173,8 +193,10 @@ async function loadMessages(projectId) {
             displayMessage(message, false);
         });
         
-        // Scroll to bottom
-        scrollToBottom();
+        // Scroll to bottom is handled inside displayMessage, but we can ensure it happens here too
+        if (!isPolling) {
+            scrollToBottom();
+        }
         
     } catch (error) {
         console.error('Failed to load messages:', error);
@@ -192,73 +214,19 @@ async function loadMessages(projectId) {
  * Display a message in the chat
  */
 function displayMessage(message, prepend = false) {
-    console.log('=== DISPLAY MESSAGE CALLED ===');
-    console.log('Displaying message:', message);
-    console.log('Current user ID:', window.currentUserId);
-    console.log('Message user ID:', message.user_id);
-    console.log('Is own message:', message.user_id == window.currentUserId);
-    console.log('NotificationManager available:', !!window.notificationManager);
-    console.log('viewedChatMessages available:', !!(window.notificationManager && window.notificationManager.viewedChatMessages));
-    
     // Check if message already displayed to prevent duplicates
     if (displayedMessageIds.has(message.id)) {
-        console.log('Message already displayed, skipping');
         return;
     }
     
-    // Mark message as displayed
     displayedMessageIds.add(message.id);
     
-    // Mark message as viewed in notification system to prevent duplicate notifications
-    // Add small delay to ensure this completes before notification processing
+    // Mark message as viewed in notification system
     setTimeout(() => {
         if (window.notificationManager && window.notificationManager.viewedChatMessages) {
-            const messageId = String(message.id);
-            window.notificationManager.viewedChatMessages.add(messageId);
-            // Save to localStorage
-            const viewedArray = [...window.notificationManager.viewedChatMessages];
-            localStorage.setItem('viewedChatMessages', JSON.stringify(viewedArray));
-            
-            // Verify it was saved
-            const stored = localStorage.getItem('viewedChatMessages');
-            const parsed = stored ? JSON.parse(stored) : [];
-            
-            console.log('Chat displayMessage - Marked message as viewed:', {
-                messageId: messageId,
-                currentViewedMessages: Array.from(window.notificationManager.viewedChatMessages),
-                totalViewedCount: window.notificationManager.viewedChatMessages.size,
-                savedToStorage: viewedArray,
-                verifiedInStorage: parsed,
-                isSavedCorrectly: parsed.includes(messageId)
-            });
-        } else {
-            console.log('Chat displayMessage - notificationManager not available:', {
-                hasNotificationManager: !!window.notificationManager,
-                hasViewedChatMessages: !!(window.notificationManager && window.notificationManager.viewedChatMessages)
-            });
-            
-            // Retry mechanism - try again later if NotificationManager isn't ready
-            setTimeout(() => {
-                if (window.notificationManager && window.notificationManager.viewedChatMessages) {
-                    const messageId = String(message.id);
-                    window.notificationManager.viewedChatMessages.add(messageId);
-                    // Save to localStorage
-                    const viewedArray = [...window.notificationManager.viewedChatMessages];
-                    localStorage.setItem('viewedChatMessages', JSON.stringify(viewedArray));
-                    
-                    console.log('Chat displayMessage - RETRY: Marked message as viewed:', {
-                        messageId: messageId,
-                        currentViewedMessages: Array.from(window.notificationManager.viewedChatMessages),
-                        totalViewedCount: window.notificationManager.viewedChatMessages.size,
-                        savedToStorage: viewedArray,
-                        isSavedCorrectly: true
-                    });
-                } else {
-                    console.log('Chat displayMessage - RETRY FAILED: notificationManager still not available');
-                }
-            }, 500); // Retry after 500ms
+            window.notificationManager.viewedChatMessages.add(String(message.id));
         }
-    }, 100); // 100ms delay to ensure message is marked as viewed
+    }, 100);
     
     const messagesContainer = document.getElementById('chatMessages');
     const isOwnMessage = message.user_id == window.currentUserId;
@@ -266,61 +234,43 @@ function displayMessage(message, prepend = false) {
     const messageElement = document.createElement('div');
     messageElement.className = `chat-message ${isOwnMessage ? 'sent' : 'received'}`;
     
-    // Get user initials for avatar
     const initials = getUserInitials(message.sender_name);
     
     let attachmentsHtml = '';
     if (message.attachments && message.attachments.length > 0) {
         attachmentsHtml = `
-            <div class="message-attachments">
+            <div class="message-attachments mt-2">
                 ${message.attachments.map(attachment => {
                     const isImage = attachment.mime_type && attachment.mime_type.startsWith('image/');
-                    if (isImage) {
-                        return `
-                            <div class="attachment-preview image-preview">
-                                <a href="${attachment.download_url}" target="_blank" download="${attachment.filename}">
-                                    <img src="${attachment.download_url}" alt="${attachment.filename}" loading="lazy">
-                                    <div class="image-overlay">
-                                        <i class="fas fa-download"></i>
-                                    </div>
-                                </a>
-                            </div>
-                        `;
-                    } else {
-                        return `
-                            <a href="${attachment.download_url}" 
-                               class="attachment-file" 
-                               target="_blank"
-                               download="${attachment.filename}"
-                               title="Download ${attachment.filename}">
-                                <div class="attachment-icon">
-                                    <i class="fas ${getFileIcon(attachment.mime_type)}"></i>
-                                </div>
-                                <div class="attachment-info">
-                                    <span class="attachment-name">${attachment.filename}</span>
-                                    <small class="attachment-size">${formatFileSize(attachment.file_size)}</small>
-                                </div>
-                                <div class="attachment-download">
-                                    <i class="fas fa-download"></i>
-                                </div>
+                    return isImage ? `
+                        <div class="attachment-preview mb-2">
+                            <a href="${attachment.download_url}" target="_blank">
+                                <img src="${attachment.download_url}" class="rounded-3 shadow-sm" style="max-width: 100%; height: auto;">
                             </a>
-                        `;
-                    }
+                        </div>
+                    ` : `
+                        <a href="${attachment.download_url}" class="attachment-item d-flex align-items-center gap-2 p-2 bg-black bg-opacity-5 rounded-3 text-decoration-none text-inherit">
+                            <i class="fas ${getFileIcon(attachment.mime_type)}"></i>
+                            <span class="smaller fw-semibold text-truncate" style="max-width: 150px;">${attachment.filename}</span>
+                        </a>
+                    `;
                 }).join('')}
             </div>
         `;
     }
     
     messageElement.innerHTML = `
-        <div class="chat-avatar ${isOwnMessage ? 'sent' : 'received'}">
+        <div class="chat-avatar">
             ${initials}
-            ${isOnline(message.user_id) ? '<div class="online-indicator"></div>' : ''}
         </div>
-        <div class="message-content">
-            <div class="message-text">${escapeHtml(message.message)}</div>
-            ${attachmentsHtml}
-            <div class="message-info">
-                <strong>${escapeHtml(message.sender_name)}</strong> • ${message.formatted_time}
+        <div class="message-body">
+            <div class="message-meta mb-1">
+                <span class="sender-name text-dark fw-bold smaller">${isOwnMessage ? 'You' : escapeHtml(message.sender_name)}</span>
+                <span class="message-time text-muted ms-2" style="font-size: 0.7rem;">${message.formatted_time || new Date(message.created_at).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</span>
+            </div>
+            <div class="message-bubble shadow-sm">
+                <div class="message-text">${escapeHtml(message.message)}</div>
+                ${attachmentsHtml}
             </div>
         </div>
     `;
@@ -331,7 +281,18 @@ function displayMessage(message, prepend = false) {
         messagesContainer.appendChild(messageElement);
     }
     
-    scrollToBottom();
+    // Only auto-scroll if user is near the bottom or if it's their own message
+    const isNearBottom = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight < 150;
+    if (isOwnMessage || isNearBottom) {
+        scrollToBottom();
+    }
+}
+
+function addDateSeparator(container, date) {
+    const separator = document.createElement('div');
+    separator.className = 'chat-date-sep';
+    separator.innerHTML = `<span>${new Date(date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</span>`;
+    container.appendChild(separator);
 }
 
 /**

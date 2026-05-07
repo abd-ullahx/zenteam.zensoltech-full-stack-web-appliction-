@@ -241,9 +241,9 @@ function startEmployeePolling(projectId) {
             stopEmployeePolling(projectId);
             return;
         }
-        // Use shared loadMessages function
+        // Use shared loadMessages function with isPolling=true
         if (typeof loadMessages === 'function') {
-            loadMessages(projectId);
+            loadMessages(projectId, true);
         }
     }, 5000);
 }

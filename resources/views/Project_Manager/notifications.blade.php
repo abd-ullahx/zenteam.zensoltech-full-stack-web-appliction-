@@ -4,23 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="user-id" content="{{ Auth::id() }}">
     <title>Notifications | Project Manager</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
     <style>
-        .main-content {
-            margin-left: 280px;
-            margin-top: 84px;
-            padding: 24px;
-            min-height: calc(100vh - 84px);
-        }
-        
-        @media (max-width: 991px) {
-            .main-content {
-                margin-left: 0;
-                padding: 16px;
-            }
-        }
         
         .notifications-container {
             max-width: 1000px;
@@ -220,12 +209,12 @@
         }
     </style>
 </head>
-<body>
+<body class="bg-dashboard">
     @include('Project_Manager.header')
     @include('Project_Manager.partials.flash-messages')
     
     <main class="main-content">
-        <div class="container-fluid">
+        <div class="container-fluid animate-pro">
             <div class="notifications-container">
                 <!-- Header -->
                 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -386,12 +375,41 @@
                     </button>
                 `;
                 
-                for (let i = 1; i <= pagination.last_page; i++) {
-                    html += `
-                        <button class="pagination-btn ${i === pagination.current_page ? 'active' : ''}" onclick="loadNotifications(${i})">
-                            ${i}
-                        </button>
-                    `;
+                const last = pagination.last_page;
+                const current = pagination.current_page;
+                const delta = 1;
+                const range = [];
+                const rangeWithDots = [];
+                let l;
+
+                for (let i = 1; i <= last; i++) {
+                    if (i === 1 || i === last || (i >= current - delta && i <= current + delta)) {
+                        range.push(i);
+                    }
+                }
+
+                for (let i of range) {
+                    if (l) {
+                        if (i - l === 2) {
+                            rangeWithDots.push(l + 1);
+                        } else if (i - l !== 1) {
+                            rangeWithDots.push('...');
+                        }
+                    }
+                    rangeWithDots.push(i);
+                    l = i;
+                }
+
+                for (let i of rangeWithDots) {
+                    if (i === '...') {
+                        html += `<button class="pagination-btn border-0 bg-transparent text-muted" disabled style="cursor: default;">...</button>`;
+                    } else {
+                        html += `
+                            <button class="pagination-btn ${i === current ? 'active' : ''}" onclick="loadNotifications(${i})">
+                                ${i}
+                            </button>
+                        `;
+                    }
                 }
                 
                 html += `
@@ -425,7 +443,13 @@
             
             // Mark all as read
             document.getElementById('markAllReadBtn')?.addEventListener('click', async function() {
+                const btn = this;
+                const originalText = btn.innerHTML;
+                
                 try {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Marking...';
+                    
                     const response = await fetch('/project_manager/notifications/mark-all-as-read', {
                         method: 'POST',
                         headers: {
@@ -435,11 +459,26 @@
                     });
                     
                     if (response.ok) {
+                        // Update all items in DOM to read state immediately
+                        document.querySelectorAll('.notification-item').forEach(item => {
+                            item.classList.remove('unread');
+                            const actions = item.querySelector('.notification-actions');
+                            if (actions) actions.remove();
+                        });
+                        
                         loadNotifications(currentPage);
                         updateNotificationBadge();
+                        
+                        btn.innerHTML = '<i class="fas fa-check me-1"></i> Marked!';
                     }
                 } catch (error) {
                     console.error('Error marking all as read:', error);
+                    btn.innerHTML = '<i class="fas fa-times me-1"></i> Failed';
+                } finally {
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    }, 1500);
                 }
             });
             
@@ -458,6 +497,9 @@
                     console.error('Error updating badge:', error);
                 }
             }
+            
+            // Expose to global scope for inline onclick handlers
+            window.loadNotifications = loadNotifications;
             
             // Initial load
             loadNotifications();

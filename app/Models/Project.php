@@ -30,10 +30,7 @@ class Project extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function tasks()
-    {
-        return $this->hasMany(Task::class);
-    }
+
 
     public function teamMembers()
     {
@@ -42,24 +39,12 @@ class Project extends Model
             ->withTimestamps();
     }
 
-    public function completedTasks()
-    {
-        return $this->tasks()->where('status', 'completed');
-    }
 
-    public function activeTasks()
-    {
-        return $this->tasks()->where('status', '!=', 'completed');
-    }
 
     // Accessors
     public function getProgressPercentageAttribute()
     {
-        $totalTasks = $this->tasks()->count();
-        if ($totalTasks === 0) return 0;
-        
-        $completedTasks = $this->tasks()->where('status', 'completed')->count();
-        return round(($completedTasks / $totalTasks) * 100, 2);
+        return 0; // Tasks removed
     }
 
     public function getDaysRemainingAttribute()
@@ -127,7 +112,7 @@ class Project extends Model
     // Methods
     public function canBeDeleted()
     {
-        return $this->tasks()->count() === 0;
+        return true;
     }
 
     public function getTeamSize()
@@ -135,15 +120,5 @@ class Project extends Model
         return $this->teamMembers()->count();
     }
 
-    public function getTaskStatistics()
-    {
-        $total = $this->tasks()->count();
-        $completed = $this->tasks()->where('status', 'completed')->count();
-        $inProgress = $this->tasks()->where('status', 'in_progress')->count();
-        $pending = $this->tasks()->where('status', 'pending')->count();
-        $overdue = $this->tasks()->where('deadline', '<', today())
-                           ->where('status', '!=', 'completed')->count();
 
-        return compact('total', 'completed', 'inProgress', 'pending', 'overdue');
-    }
 }

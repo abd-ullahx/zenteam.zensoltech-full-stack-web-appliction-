@@ -4,225 +4,250 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <!-- Prevent browser caching for authenticated pages -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
-    <title>Zen Teams | Reports</title>
+    <title>Zen Teams | Management Reports</title>
+    <style>
+        .report-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .report-section-title i {
+            color: #4361ee;
+        }
+        .metric-card {
+            border: none;
+            border-radius: 16px;
+            padding: 1.5rem;
+            background: #fff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+        .metric-label {
+            color: #64748b;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+        .metric-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0.5rem 0;
+        }
+        .metric-sub {
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .progress-thin {
+            height: 6px;
+            border-radius: 3px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
 </head>
 <body class="bg-dashboard">
     @include('Project_Manager.header')
-    @include('Project_Manager.partials.flash-messages')
+    
     <main class="main-content">
-        <div class="container-fluid py-4">
-            <!-- Page Header -->
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div class="container-fluid py-4 animate-pro">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h1 class="fs-2 fw-bold text-dark mb-1">Reports</h1>
-                    <p class="text-muted mb-0">Analyze project and team performance</p>
+                    <h1 class="fs-2 fw-bold text-dark mb-1">Management Reports</h1>
+                    <p class="text-muted mb-0">Overview of team attendance, leaves, and project health</p>
                 </div>
-                <button class="btn btn-primary">
-                    <i class="fas fa-download me-2"></i>Export Report
-                </button>
-            </div>
-
-            <!-- Stats Cards -->
-            <div class="row g-4 mb-4">
-                <!-- Total Projects -->
-                <div class="col-md-4">
-                    <div class="stat-card-modern h-100">
-                        <div class="stat-label">Total Projects</div>
-                        <div class="stat-value">24</div>
-                        <small class="text-success fw-semibold">+12% from last month</small>
-                    </div>
-                </div>
-
-                <!-- Completion Rate -->
-                <div class="col-md-4">
-                    <div class="stat-card-modern h-100">
-                        <div class="stat-label">Completion Rate</div>
-                        <div class="stat-value">87%</div>
-                        <small class="text-success fw-semibold">+5% from last month</small>
-                    </div>
-                </div>
-
-                <!-- Team Productivity -->
-                <div class="col-md-4">
-                    <div class="stat-card-modern h-100">
-                        <div class="stat-label">Team Productivity</div>
-                        <div class="stat-value">92%</div>
-                        <small class="text-success fw-semibold">+3% from last month</small>
-                    </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ route('manager.report.export') }}" class="btn btn-primary">
+                        <i class="fas fa-file-export me-2"></i>Export Excel
+                    </a>
                 </div>
             </div>
 
-            <!-- Charts Row -->
-            <div class="row g-4 mb-4">
-                <!-- Project Performance Chart -->
+            <!-- Top Row: Real-time Team Metrics -->
+            <div class="row g-4 mb-5">
+                <!-- Attendance Today -->
+                <div class="col-md-4">
+                    <div class="metric-card">
+                        <div class="metric-label">Team Attendance Today</div>
+                        <div class="metric-value">{{ $attendanceStats['present_today'] }}/{{ $totalTeamMembers }}</div>
+                        <div class="d-flex align-items-center gap-3 metric-sub">
+                            <span class="text-success"><i class="fas fa-check-circle me-1"></i>{{ $attendanceStats['present_today'] }} Present</span>
+                            <span class="text-warning"><i class="fas fa-clock me-1"></i>{{ $attendanceStats['late_today'] }} Late</span>
+                            <span class="text-danger"><i class="fas fa-times-circle me-1"></i>{{ $attendanceStats['absent_today'] }} Absent</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Leave Status -->
+                <div class="col-md-4">
+                    <div class="metric-card">
+                        <div class="metric-label">Leave Status</div>
+                        <div class="metric-value">{{ $leaveStats['on_leave_today'] }} On Leave</div>
+                        <div class="d-flex align-items-center justify-content-between metric-sub">
+                            <span class="text-muted">Pending Requests: <strong>{{ $leaveStats['pending_requests'] }}</strong></span>
+                            <span class="text-primary">Approved this month: <strong>{{ $leaveStats['approved_this_month'] }} days</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Team Productivity Indicator (Based on Check-in) -->
+                <div class="col-md-4">
+                    <div class="metric-card">
+                        <div class="metric-label">Team Engagement</div>
+                        <div class="metric-value">{{ $attendanceStats['avg_check_in_formatted'] }}</div>
+                        <div class="metric-sub text-muted">Average check-in time this month</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Row: Analytics -->
+            <div class="row g-4 mb-5">
+                <!-- Project Status Distribution -->
                 <div class="col-lg-6">
-                    <div class="chart-card h-100">
-                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
-                            <h5 class="fw-semibold mb-0">Project Performance</h5>
-                        </div>
+                    <div class="card border-0 shadow-sm rounded-4">
                         <div class="card-body p-4">
-                            <div class="d-flex align-items-end justify-content-between" style="height: 200px;">
-                                <div class="text-center flex-fill">
-                                    <div class="d-flex justify-content-center gap-1" style="height: 150px;">
-                                        <div class="bg-success rounded-top" style="width: 20px; height: 50%;"></div>
-                                        <div class="bg-danger rounded-top" style="width: 20px; height: 17%;"></div>
+                            <h5 class="report-section-title"><i class="fas fa-chart-pie"></i>Project Status Overview</h5>
+                            <div class="d-flex flex-column gap-3 mt-4">
+                                @foreach(['active', 'on_hold', 'completed', 'cancelled'] as $status)
+                                    @php
+                                        $count = $statusStats[$status] ?? 0;
+                                        $total = $statusStats->sum();
+                                        $percent = $total > 0 ? ($count / $total) * 100 : 0;
+                                        $color = match($status) {
+                                            'active' => '#10b981',
+                                            'on_hold' => '#f59e0b',
+                                            'completed' => '#3b82f6',
+                                            'cancelled' => '#ef4444',
+                                            default => '#64748b'
+                                        };
+                                        $bgClass = match($status) {
+                                            'active' => 'bg-success',
+                                            'on_hold' => 'bg-warning',
+                                            'completed' => 'bg-primary',
+                                            'cancelled' => 'bg-danger',
+                                            default => 'bg-secondary'
+                                        };
+                                    @endphp
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="text-capitalize small fw-bold text-secondary">{{ str_replace('_', ' ', $status) }}</span>
+                                            <span class="badge {{ $bgClass }} rounded-pill">{{ $count }}</span>
+                                        </div>
+                                        <div class="progress progress-thin">
+                                            <div class="progress-bar {{ $bgClass }}" style="width: {{ $percent }}%"></div>
+                                        </div>
                                     </div>
-                                    <small class="text-muted">Jan</small>
-                                </div>
-                                <div class="text-center flex-fill">
-                                    <div class="d-flex justify-content-center gap-1" style="height: 150px;">
-                                        <div class="bg-success rounded-top" style="width: 20px; height: 75%;"></div>
-                                        <div class="bg-danger rounded-top" style="width: 20px; height: 10%;"></div>
-                                    </div>
-                                    <small class="text-muted">Feb</small>
-                                </div>
-                                <div class="text-center flex-fill">
-                                    <div class="d-flex justify-content-center gap-1" style="height: 150px;">
-                                        <div class="bg-success rounded-top" style="width: 20px; height: 60%;"></div>
-                                        <div class="bg-danger rounded-top" style="width: 20px; height: 25%;"></div>
-                                    </div>
-                                    <small class="text-muted">Mar</small>
-                                </div>
-                                <div class="text-center flex-fill">
-                                    <div class="d-flex justify-content-center gap-1" style="height: 150px;">
-                                        <div class="bg-success rounded-top" style="width: 20px; height: 90%;"></div>
-                                        <div class="bg-danger rounded-top" style="width: 20px; height: 10%;"></div>
-                                    </div>
-                                    <small class="text-muted">Apr</small>
-                                </div>
-                                <div class="text-center flex-fill">
-                                    <div class="d-flex justify-content-center gap-1" style="height: 150px;">
-                                        <div class="bg-success rounded-top" style="width: 20px; height: 80%;"></div>
-                                        <div class="bg-danger rounded-top" style="width: 20px; height: 15%;"></div>
-                                    </div>
-                                    <small class="text-muted">May</small>
-                                </div>
-                                <div class="text-center flex-fill">
-                                    <div class="d-flex justify-content-center gap-1" style="height: 150px;">
-                                        <div class="bg-success rounded-top" style="width: 20px; height: 100%;"></div>
-                                        <div class="bg-danger rounded-top" style="width: 20px; height: 10%;"></div>
-                                    </div>
-                                    <small class="text-muted">Jun</small>
-                                </div>
-                            </div>
-                            <div class="d-flex justify-content-center gap-4 mt-3 small">
-                                <div class="d-flex align-items-center gap-2">
-                                    <div class="bg-success rounded" style="width: 12px; height: 12px;"></div>
-                                    <span>Completed</span>
-                                </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <div class="bg-danger rounded" style="width: 12px; height: 12px;"></div>
-                                    <span>Delayed</span>
-                                </div>
+                                @endforeach
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Team Productivity Trend -->
+                <!-- Upcoming Deadlines -->
                 <div class="col-lg-6">
-                    <div class="chart-card h-100">
-                        <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
-                            <h5 class="fw-semibold mb-0">Team Productivity Trend</h5>
-                        </div>
+                    <div class="card border-0 shadow-sm rounded-4">
                         <div class="card-body p-4">
-                            <div class="text-center py-4">
-                                <i class="fas fa-chart-line fa-4x text-primary mb-3"></i>
-                                <p class="text-muted">Chart visualization placeholder</p>
-                            </div>
-                            <div class="d-flex justify-content-center mt-3">
-                                <div class="d-flex align-items-center gap-2 text-primary">
-                                    <i class="fas fa-arrow-right"></i>
-                                    <span class="fw-medium">Tasks Completed</span>
-                                </div>
+                            <h5 class="report-section-title"><i class="fas fa-hourglass-half"></i>Upcoming Deadlines (Next 14 Days)</h5>
+                            <div class="mt-4">
+                                        @forelse($projectsEndingSoon as $project)
+                                    <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 mb-3 border-start border-4 border-warning">
+                                        <div>
+                                            <div class="fw-bold text-dark">{{ $project->name }}</div>
+                                            <div class="small text-muted">Ends on: {{ $project->end_date->format('M d, Y') }}</div>
+                                        </div>
+                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                                            @php
+                                                $daysLeft = ceil(now()->diffInHours($project->end_date, false) / 24);
+                                            @endphp
+                                            {{ max(0, $daysLeft) }} days left
+                                        </span>
+                                    </div>
+                                @empty
+                                    <div class="text-center py-5">
+                                        <i class="fas fa-check-circle fa-3x text-success opacity-25 mb-3"></i>
+                                        <p class="text-muted">No immediate deadlines approaching.</p>
+                                    </div>
+                                @endforelse
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Bottom Row -->
+            <!-- Bottom Row: Detailed Table -->
             <div class="row g-4">
-                <!-- Top Performers -->
-                <div class="col-md-6">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body">
-                            <h5 class="fw-bold text-dark mb-4">Top Performers</h5>
-                            <div class="list-group list-group-flush">
-                                <div class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="text-muted small">1.</span>
-                                        <span class="fw-medium">Mike Chen</span>
-                                    </div>
-                                    <span class="text-muted small">58 tasks</span>
-                                </div>
-                                <div class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="text-muted small">2.</span>
-                                        <span class="fw-medium">Jessica Martinez</span>
-                                    </div>
-                                    <span class="text-muted small">63 tasks</span>
-                                </div>
-                                <div class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="text-muted small">3.</span>
-                                        <span class="fw-medium">David Lee</span>
-                                    </div>
-                                    <span class="text-muted small">47 tasks</span>
-                                </div>
-                                <div class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="text-muted small">4.</span>
-                                        <span class="fw-medium">Sarah Johnson</span>
-                                    </div>
-                                    <span class="text-muted small">42 tasks</span>
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card-body p-0">
+                            <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+                                <h5 class="fw-bold text-dark mb-0">Managed Projects Portfolio</h5>
+                                <div class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3">
+                                    {{ $managedProjects->count() }} Total Managed Projects
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Project Status Summary -->
-                <div class="col-md-6">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body">
-                            <h5 class="fw-bold text-dark mb-4">Project Status Summary</h5>
-                            
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="fw-medium small">On Track</span>
-                                    <span class="text-muted small">18 projects</span>
-                                </div>
-                                <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-success" style="width: 75%"></div>
-                                </div>
-                            </div>
-
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="fw-medium small">At Risk</span>
-                                    <span class="text-muted small">4 projects</span>
-                                </div>
-                                <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-warning" style="width: 17%"></div>
-                                </div>
-                            </div>
-
-                            <div class="mb-0">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="fw-medium small">Delayed</span>
-                                    <span class="text-muted small">2 projects</span>
-                                </div>
-                                <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-danger" style="width: 8%"></div>
-                                </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="ps-4">Project Name & Description</th>
+                                            <th>Status</th>
+                                            <th>Timeline</th>
+                                            <th class="text-center">Team Size</th>
+                                            <th class="pe-4 text-end">Time Remaining</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($managedProjects as $project)
+                                            <tr>
+                                                <td class="ps-4">
+                                                    <div class="fw-bold text-dark">{{ $project->name }}</div>
+                                                    <div class="text-muted small text-truncate" style="max-width: 300px;">{{ $project->description }}</div>
+                                                </td>
+                                                <td>{!! $project->status_badge !!}</td>
+                                                <td>
+                                                    <div class="small fw-medium">{{ $project->start_date->format('d M') }} - {{ $project->end_date->format('d M, Y') }}</div>
+                                                </td>
+                                                <td class="text-center">
+                                                    <div class="avatar-group d-flex justify-content-center">
+                                                        <span class="badge rounded-pill bg-light text-dark border fw-bold">
+                                                            {{ $project->getTeamSize() }}
+                                                        </span>
+                                                    </div>
+                                                </td>
+                                                <td class="pe-4 text-end">
+                                                    @php
+                                                        $daysRemaining = ceil(now()->diffInHours($project->end_date, false) / 24);
+                                                    @endphp
+                                                    @if($project->is_overdue || $daysRemaining < 0)
+                                                        <span class="text-danger small fw-bold"><i class="fas fa-exclamation-triangle me-1"></i>Overdue</span>
+                                                    @elseif($daysRemaining == 0)
+                                                        <span class="text-warning small fw-bold"><i class="fas fa-clock me-1"></i>Due Today</span>
+                                                    @elseif($daysRemaining < 7)
+                                                        <span class="text-warning small fw-bold"><i class="fas fa-clock me-1"></i>{{ $daysRemaining }} Days Left</span>
+                                                    @else
+                                                        <span class="text-success small fw-bold"><i class="fas fa-check-circle me-1"></i>{{ $daysRemaining }} Days Left</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>

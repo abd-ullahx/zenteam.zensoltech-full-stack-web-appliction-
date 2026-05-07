@@ -12,25 +12,67 @@ use Illuminate\Support\Facades\Auth;
 class ProjectController extends Controller
 {
     // 🔹 Show all projects
-public function index()
-{
-    $projects = Project::whereNotNull('name')->get();
-    
-    // Load team members for each project
-    foreach ($projects as $project) {
-        $project->team_members = ProjectTeamMember::where('project_id', $project->id)
-            ->with('user:id,name')
-            ->get()
-            ->map(function ($member) {
-                return $member->user;
+    public function index()
+    {
+        $managerId = Auth::id();
+        
+        // Fetch projects where the user is a manager or creator, with member counts
+        $projects = Project::whereHas('teamMembers', function($query) use ($managerId) {
+            $query->where('project_team_members.user_id', $managerId)
+                  ->where('project_team_members.role', 'manager');
+        })
+        ->orWhere('created_by', $managerId)
+        ->withCount('teamMembers')
+        ->with(['teamMembers' => function($q) {
+            $q->withPivot('role');
+        }])
+        ->get();
+        
+        $hasTasksTable = \Illuminate\Support\Facades\Schema::hasTable('tasks');
+        $totalProgress = 0;
+        $countForProgress = 0;
+
+        // Load legacy team_members property for backward compatibility in view if needed
+        foreach ($projects as $project) {
+            $project->team_members = $project->teamMembers->map(function ($user) {
+                $user->role = $user->pivot->role;
+                return $user;
             });
+
+            // Safe progress calculation
+            if ($hasTasksTable) {
+                $totalTasks = \Illuminate\Support\Facades\DB::table('tasks')->where('project_id', $project->id)->count();
+                if ($totalTasks > 0) {
+                    $completedTasks = \Illuminate\Support\Facades\DB::table('tasks')
+                        ->where('project_id', $project->id)
+                        ->where('status', 'completed')
+                        ->count();
+                    $project->progress = round(($completedTasks / $totalTasks) * 100);
+                } else {
+                    $project->progress = 0;
+                }
+            } else {
+                $project->progress = 0;
+            }
+
+            if ($project->status !== 'completed' || $project->progress > 0) {
+                $totalProgress += $project->progress;
+                $countForProgress++;
+            }
+        }
+
+        $statistics = [
+            'total' => $projects->count(),
+            'active' => $projects->where('status', 'active')->count(),
+            'completed' => $projects->where('status', 'completed')->count(),
+            'avg_progress' => $countForProgress > 0 ? round($totalProgress / $countForProgress) : 0
+        ];
+
+        // IMPORTANT: send employees
+        $employees = User::where('role', 'employee')->get();
+
+        return view('Project_Manager.project', compact('projects', 'employees', 'statistics'));
     }
-
-    // IMPORTANT: send employees
-    $employees = User::where('role', 'employee')->get();
-
-    return view('Project_Manager.project', compact('projects', 'employees'));
-}
 
 
     // 🔹 Show create form
@@ -93,12 +135,7 @@ public function index()
         return redirect()->route('manager.project')->with('success', 'Project created successfully');
     }
 
-    // 🔹 Show single project
-    public function show($id)
-    {
-        $project = Project::findOrFail($id);
-        return view('project_manager.projects.show', compact('project'));
-    }
+
 
     // 🔹 Show edit form
     public function edit($id)
@@ -148,18 +185,21 @@ public function index()
         // Update team members - remove all existing and add new ones
         \App\Models\ProjectTeamMember::where('project_id', $project->id)->delete();
 
+        // Add manager as team member first so they receive chat notifications and retain access
+        \App\Models\ProjectTeamMember::create([
+            'project_id' => $project->id,
+            'user_id' => Auth::id(),
+            'role' => 'manager',
+            'joined_at' => now(),
+            'added_by' => Auth::id()
+        ]);
+
         $newMemberIds = [];
         if ($request->has('team_members') && is_array($request->team_members)) {
-            // Add manager as team member first so they receive chat notifications
-            \App\Models\ProjectTeamMember::create([
-                'project_id' => $project->id,
-                'user_id' => Auth::id(),
-                'role' => 'manager',
-                'joined_at' => now(),
-                'added_by' => Auth::id()
-            ]);
-            
             foreach ($request->team_members as $employeeId) {
+                // Skip if it's the manager (already added above)
+                if ($employeeId == Auth::id()) continue;
+
                 \App\Models\ProjectTeamMember::create([
                     'project_id' => $project->id,
                     'user_id' => $employeeId,

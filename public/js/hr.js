@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const hrApiEndpoints = {
             list: '/hr/notifications/list',
-            markAsRead: '/hr/notifications/{notification}/mark-as-read',
+            markAsRead: '/hr/notifications/:notification/mark-as-read',
             markAllAsRead: '/hr/notifications/mark-all-as-read'
         };
         

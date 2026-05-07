@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Project;
-use App\Models\Task;
 use App\Models\LeaveRequest;
 use App\Models\AttendanceCorrection;
 use App\Models\DailyUpdate;
@@ -38,20 +37,15 @@ class DashboardController extends Controller
         
         // Get today's attendance - single query with index
         $todayAttendance = Attendance::where('user_id', $userId)
-            ->whereDate('created_at', today())
+            ->whereDate('date', today())
             ->first();
 
-        // Get assigned tasks with eager loaded relationships
-        $assignedTasks = Task::whereHas('assignments', function($query) use ($userId) {
+        // Get assigned projects
+        $assignedProjects = Project::whereHas('teamMembers', function($query) use ($userId) {
                 $query->where('user_id', $userId);
             })
-            ->with(['project', 'assignments'])
-            ->orderBy('deadline', 'asc')
-            ->take(5)
+            ->with(['createdBy', 'teamMembers'])
             ->get();
-
-        // Calculate task stats in single query
-        $taskStats = $this->getTaskStatsOptimized($userId);
 
         // Get leave balance with caching
         try {
@@ -72,17 +66,17 @@ class DashboardController extends Controller
 
         // Get recent attendance (last 7 days)
         $recentAttendance = Attendance::where('user_id', $userId)
-            ->whereDate('created_at', '>=', now()->subDays(7))
-            ->orderBy('created_at', 'desc')
+            ->whereDate('date', '>=', now()->subDays(7))
+            ->orderBy('date', 'desc')
             ->get();
 
         // Get upcoming deadlines
-        $upcomingDeadlines = Task::whereHas('assignments', function($query) use ($userId) {
+        $upcomingDeadlines = Project::whereHas('teamMembers', function($query) use ($userId) {
                 $query->where('user_id', $userId);
             })
-            ->where('status', '!=', 'completed')
-            ->whereBetween('deadline', [today(), now()->addDays(7)])
-            ->orderBy('deadline', 'asc')
+            ->where('status', 'active')
+            ->whereBetween('end_date', [today(), now()->addDays(30)])
+            ->orderBy('end_date', 'asc')
             ->take(5)
             ->get();
 
@@ -91,7 +85,11 @@ class DashboardController extends Controller
             $chartData = $this->getChartData($userId);
         } catch (\Exception $e) {
             \Log::warning('Chart data fetch failed: ' . $e->getMessage());
-            $chartData = [];
+            $chartData = [
+                'attendance' => ['labels' => [], 'present' => [], 'absent' => []],
+                'leave' => ['labels' => [], 'available' => [], 'used' => []],
+                'weeklyHours' => ['labels' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], 'data' => [0, 0, 0, 0, 0]],
+            ];
         }
 
         // Get dashboard stats
@@ -110,8 +108,7 @@ class DashboardController extends Controller
 
         return view('employee.dashboard', compact(
             'todayAttendance',
-            'assignedTasks',
-            'taskStats',
+            'assignedProjects',
             'leaveBalances',
             'recentLeaveRequests',
             'recentAttendance',
@@ -261,37 +258,11 @@ class DashboardController extends Controller
             'title' => 'Attendance Summary',
             'description' => 'View attendance records'
         ];
-        $actions[] = [
-            'route' => 'employee.daily-updates',
-            'icon' => 'fa-clipboard-check',
-            'title' => 'Daily Tasks',
-            'description' => "Manage today's tasks"
-        ];
 
         return $actions;
     }
 
-    /**
-     * Optimized task stats calculation
-     */
-    private function getTaskStatsOptimized($userId)
-    {
-        return Cache::remember('task_stats_' . $userId, 300, function() use ($userId) {
-            $baseQuery = Task::whereHas('assignments', function($query) use ($userId) {
-                $query->where('user_id', $userId);
-            });
 
-            return [
-                'total_assigned' => (clone $baseQuery)->count(),
-                'completed' => (clone $baseQuery)->where('status', 'completed')->count(),
-                'in_progress' => (clone $baseQuery)->where('status', 'in_progress')->count(),
-                'overdue' => (clone $baseQuery)
-                    ->where('deadline', '<', today())
-                    ->where('status', '!=', 'completed')
-                    ->count(),
-            ];
-        });
-    }
 
     /**
      * Get all chart data for dashboard
@@ -318,12 +289,12 @@ class DashboardController extends Controller
                 // Only query data if month is after joining
                 if ($month->greaterThanOrEqualTo($joinDate->startOfMonth())) {
                     $monthAttendance = Attendance::where('user_id', $userId)
-                        ->whereMonth('created_at', $month->month)
-                        ->whereYear('created_at', $month->year)
+                        ->whereMonth('date', $month->month)
+                        ->whereYear('date', $month->year)
                         ->get();
                     
-                    $present = $monthAttendance->whereNotNull('check_out_time')->count();
-                    $absent = $monthAttendance->whereNull('check_out_time')->count();
+                    $present = $monthAttendance->whereNotNull('check_in')->count();
+                    $absent = $monthAttendance->whereNull('check_in')->count();
                 } else {
                     $present = 0;
                     $absent = 0;
@@ -333,16 +304,7 @@ class DashboardController extends Controller
                 $absentDays[] = $absent;
             }
             
-            // Task distribution data
-            $taskBaseQuery = Task::whereHas('assignments', function($query) use ($userId) {
-                $query->where('user_id', $userId);
-            });
-            
-            $taskDistribution = [
-                'completed' => (clone $taskBaseQuery)->where('status', 'completed')->count(),
-                'in_progress' => (clone $taskBaseQuery)->where('status', 'in_progress')->count(),
-                'pending' => (clone $taskBaseQuery)->where('status', 'pending')->count(),
-            ];
+
             
             // Leave balance data
             $leaveBalances = $this->leaveBalanceService->getAllLeaveBalances($userId);
@@ -366,11 +328,11 @@ class DashboardController extends Controller
             for ($i = 0; $i < 5; $i++) {
                 $day = $weekStart->copy()->addDays($i);
                 $dayAttendance = Attendance::where('user_id', $userId)
-                    ->whereDate('created_at', $day)
+                    ->whereDate('date', $day)
                     ->first();
                 
-                if ($dayAttendance && $dayAttendance->check_in_time && $dayAttendance->check_out_time) {
-                    $hours = $dayAttendance->check_in_time->diffInHours($dayAttendance->check_out_time);
+                if ($dayAttendance && $dayAttendance->check_in && $dayAttendance->check_out) {
+                    $hours = $dayAttendance->check_in->diffInHours($dayAttendance->check_out);
                     $weeklyHours[] = min($hours, 10); // Cap at 10 hours
                 } else {
                     $weeklyHours[] = 0;
@@ -383,7 +345,6 @@ class DashboardController extends Controller
                     'present' => $presentDays,
                     'absent' => $absentDays,
                 ],
-                'tasks' => $taskDistribution,
                 'leave' => $leaveData,
                 'weeklyHours' => [
                     'labels' => $weekLabels,
@@ -413,18 +374,7 @@ class DashboardController extends Controller
                     })
                     ->count();
 
-                // Task stats - tasks assigned to user
-                $taskBaseQuery = Task::whereHas('assignments', function($query) use ($userId) {
-                    $query->where('user_id', $userId);
-                });
 
-                $totalTasks = $taskBaseQuery->count();
-                $activeTasks = (clone $taskBaseQuery)
-                    ->where(function($q) {
-                        $q->where('status', 'pending')
-                          ->orWhere('status', 'in_progress');
-                    })
-                    ->count();
 
                 // Leave stats
                 $approvedLeaves = LeaveRequest::where('user_id', $userId)
@@ -437,8 +387,6 @@ class DashboardController extends Controller
                 return [
                     'total_projects' => $totalProjects,
                     'active_projects' => $activeProjects,
-                    'total_tasks' => $totalTasks,
-                    'active_tasks' => $activeTasks,
                     'approved_leaves' => $approvedLeaves,
                     'pending_leaves' => $pendingLeaves,
                 ];
@@ -447,8 +395,6 @@ class DashboardController extends Controller
                 return [
                     'total_projects' => 0,
                     'active_projects' => 0,
-                    'total_tasks' => 0,
-                    'active_tasks' => 0,
                     'approved_leaves' => 0,
                     'pending_leaves' => 0,
                 ];
@@ -468,7 +414,7 @@ class DashboardController extends Controller
         $activities = array_merge($activities, $leaveActivities);
 
         // 2. Recent task assignments (last 5) - from TaskController
-        $taskActivities = TaskController::getRecentActivities($userId, 5);
+        $taskActivities = [];
         $activities = array_merge($activities, $taskActivities);
 
         // 3. Recent daily updates (last 3) - from DailyUpdateController
@@ -505,8 +451,7 @@ class DashboardController extends Controller
         $leaveActivities = LeaveController::getRecentActivities($userId, 20);
         $activities = array_merge($activities, $leaveActivities);
 
-        $taskActivities = TaskController::getRecentActivities($userId, 20);
-        $activities = array_merge($activities, $taskActivities);
+
 
         $dailyUpdateActivities = DailyUpdateController::getRecentActivities($userId, 20);
         $activities = array_merge($activities, $dailyUpdateActivities);

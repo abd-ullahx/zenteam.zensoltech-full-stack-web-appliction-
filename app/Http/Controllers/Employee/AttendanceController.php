@@ -47,7 +47,7 @@ class AttendanceController extends Controller
         $user = Auth::user();
         
         $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', $date)
+            ->whereDate('date', $date)
             ->first();
 
         if (!$attendance) {
@@ -63,8 +63,8 @@ class AttendanceController extends Controller
         
         // Get recent attendance for the last 30 days
         $recentAttendances = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', '>=', now()->subDays(30))
-            ->orderBy('created_at', 'desc')
+            ->whereDate('date', '>=', now()->subDays(30))
+            ->orderBy('date', 'desc')
             ->get();
 
         return view('employee.attendance.correction', compact('recentAttendances'));
@@ -83,7 +83,7 @@ class AttendanceController extends Controller
         
         // Check if attendance record exists for the date
         $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', $request->attendance_date)
+            ->whereDate('date', $request->attendance_date)
             ->first();
 
         if (!$attendance) {
@@ -142,28 +142,28 @@ class AttendanceController extends Controller
         $year = $request->year ?? now()->year;
 
         $attendances = Attendance::where('user_id', $user->id)
-            ->whereMonth('created_at', $month)
-            ->whereYear('created_at', $year)
+            ->whereMonth('date', $month)
+            ->whereYear('date', $year)
             ->get();
 
         // Calculate statistics
         $stats = [
             'total_days' => $attendances->count(),
-            'present_days' => $attendances->whereNotNull('check_in_time')->count(),
-            'absent_days' => $attendances->whereNull('check_in_time')->count(),
+            'present_days' => $attendances->whereNotNull('check_in')->count(),
+            'absent_days' => $attendances->whereNull('check_in')->count(),
             'late_arrivals' => $attendances->filter(function($attendance) {
-                return $attendance->check_in_time && 
-                       $attendance->check_in_time->format('H:i') > '09:15';
+                return $attendance->check_in && 
+                       $attendance->check_in->format('H:i') > '09:15';
             })->count(),
             'total_hours' => $attendances->sum(function($attendance) {
-                if ($attendance->check_in_time && $attendance->check_out_time) {
-                    return $attendance->check_in_time->diffInHours($attendance->check_out_time);
+                if ($attendance->check_in && $attendance->check_out) {
+                    return $attendance->check_in->diffInHours($attendance->check_out);
                 }
                 return 0;
             }),
-            'avg_hours_per_day' => $attendances->whereNotNull('check_out_time')
+            'avg_hours_per_day' => $attendances->whereNotNull('check_out')
                 ->avg(function($attendance) {
-                    return $attendance->check_in_time->diffInHours($attendance->check_out_time);
+                    return $attendance->check_in->diffInHours($attendance->check_out);
                 }) ?? 0,
         ];
 
@@ -189,7 +189,7 @@ class AttendanceController extends Controller
 
             // Check if attendance already marked for today
             $existingAttendance = Attendance::where('user_id', $user->id)
-                ->whereDate('created_at', today())
+                ->whereDate('date', today())
                 ->first();
 
             if ($existingAttendance) {
@@ -204,7 +204,9 @@ class AttendanceController extends Controller
 
             $attendance = Attendance::create([
                 'user_id' => $user->id,
-                'check_in_time' => now(),
+                'date' => today(),
+                'month' => now()->format('F Y'),
+                'check_in' => now(),
                 'attendance_type' => $request->attendance_type,
                 'latitude' => $request->latitude,
                 'longitude' => $request->longitude,
@@ -224,8 +226,8 @@ class AttendanceController extends Controller
             $user = Auth::user();
             
             $attendance = Attendance::where('user_id', $user->id)
-                ->whereDate('created_at', today())
-                ->whereNull('check_out_time')
+                ->whereDate('date', today())
+                ->whereNull('check_out')
                 ->first();
 
             if (!$attendance) {
@@ -233,11 +235,11 @@ class AttendanceController extends Controller
             }
 
             $attendance->update([
-                'check_out_time' => now(),
+                'check_out' => now(),
             ]);
 
             // Calculate hours worked
-            $hoursWorked = $attendance->check_in_time->diffInHours(now());
+            $hoursWorked = $attendance->check_in->diffInHours(now());
 
             // Note: User already sees flash message, no self-notification needed
 
@@ -274,24 +276,24 @@ class AttendanceController extends Controller
         
         // Fetch attendance records for the selected month (using date range for better performance)
         $attendances = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', '>=', $startOfMonth)
-            ->whereDate('created_at', '<=', $endOfMonth)
-            ->orderBy('created_at', 'desc')
+            ->whereDate('date', '>=', $startOfMonth)
+            ->whereDate('date', '<=', $endOfMonth)
+            ->orderBy('date', 'desc')
             ->get();
         
         // Process attendance records with calculated fields
         // Group by date and take the most recent record for each day to prevent duplicates
         $processedAttendances = $attendances->groupBy(function($attendance) {
-            return $attendance->created_at->format('Y-m-d');
+            return $attendance->date->format('Y-m-d');
         })->map(function($dayAttendances) {
             // Take the most recent attendance record for each day
             $attendance = $dayAttendances->sortByDesc('created_at')->first();
-            $date = $attendance->created_at;
+            $date = $attendance->date;
             $dayName = $date->format('l');
             $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
             
-            if ($attendance->check_in_time && $attendance->check_out_time) {
-                $hours = $attendance->check_in_time->diffInHours($attendance->check_out_time);
+            if ($attendance->check_in && $attendance->check_out) {
+                $hours = $attendance->check_in->diffInHours($attendance->check_out);
                 $payrollHours = min($hours, 8);
                 $status = 'present';
             } else {
@@ -304,8 +306,8 @@ class AttendanceController extends Controller
                 'id' => $attendance->id,
                 'date' => $date,
                 'day_name' => $dayName,
-                'check_in' => $attendance->check_in_time?->format('h:i A'),
-                'check_out' => $attendance->check_out_time?->format('h:i A'),
+                'check_in' => $attendance->check_in?->format('h:i A'),
+                'check_out' => $attendance->check_out?->format('h:i A'),
                 'break_duration' => $attendance->break_duration ?? '-',
                 'hours' => $hours,
                 'payroll_hours' => $payrollHours,
@@ -327,11 +329,11 @@ class AttendanceController extends Controller
         
         // Get last 7 days of attendance for display
         $recentAttendances = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', '>=', now()->subDays(7))
-            ->orderBy('created_at', 'desc')
+            ->whereDate('date', '>=', now()->subDays(7))
+            ->orderBy('date', 'desc')
             ->get()
             ->keyBy(function($item) {
-                return $item->created_at->format('Y-m-d');
+                return $item->date->format('Y-m-d');
             });
         
         return view('employee.attendance-summary', compact(

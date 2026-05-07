@@ -29,19 +29,8 @@ class ProjectController extends Controller
             $active = $projects->where('status', 'active')->count() + $projects->where('status', 'in_progress')->count();
             $completed = $projects->where('status', 'completed')->count();
             
-            // Calculate average progress based on tasks
+            // Calculate average progress (tasks removed)
             $avgProgress = 0;
-            if ($projects->count() > 0) {
-                $totalProgress = 0;
-                foreach ($projects as $project) {
-                    $totalTasks = $project->tasks()->count();
-                    if ($totalTasks > 0) {
-                        $completedTasks = $project->tasks()->where('status', 'completed')->count();
-                        $totalProgress += ($completedTasks / $totalTasks) * 100;
-                    }
-                }
-                $avgProgress = round($totalProgress / $projects->count());
-            }
             
             $projectStats = [
                 'total' => $total,

@@ -77,9 +77,6 @@
                                 <button class="btn btn-success btn-sm" onclick="openProjectChat({{ $project->id }}, '{{ $project->name }}')">
                                     <i class="fas fa-comments me-1"></i> Chat
                                 </button>
-                                <button class="btn btn-primary btn-sm" onclick="alert('Project: {{ $project->name }}')">
-                                    <i class="fas fa-eye me-1"></i> View Details
-                                </button>
                             </div>
                         </div>
                         <p class="text-secondary small mb-2">{{ $project->description }}</p>

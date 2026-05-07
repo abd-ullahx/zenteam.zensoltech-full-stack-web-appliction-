@@ -140,12 +140,19 @@ class NotificationController extends Controller
             $hasIsRead = Schema::hasColumn('notifications', 'is_read');
             
             if ($hasIsRead) {
-                $notification->update(['is_read' => true]);
+                $notification->update(['is_read' => true, 'read_at' => now()]);
             } else {
                 $notification->update(['read_at' => now()]);
             }
             
-            return response()->json(['success' => true]);
+            $unreadCount = $hasIsRead 
+                ? Notification::where('user_id', $user->id)->where('is_read', false)->count()
+                : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
+            
+            return response()->json([
+                'success' => true,
+                'unread_count' => $unreadCount
+            ]);
         } catch (\Exception $e) {
             \Log::error('Mark as read error: ' . $e->getMessage());
             return response()->json([
@@ -169,17 +176,25 @@ class NotificationController extends Controller
             
             $hasIsRead = Schema::hasColumn('notifications', 'is_read');
             
+            $updateData = ['read_at' => now()];
+            if ($hasIsRead) {
+                $updateData['is_read'] = true;
+            }
+
             if ($hasIsRead) {
                 Notification::where('user_id', $user->id)
                     ->where('is_read', false)
-                    ->update(['is_read' => true]);
+                    ->update($updateData);
             } else {
                 Notification::where('user_id', $user->id)
                     ->whereNull('read_at')
-                    ->update(['read_at' => now()]);
+                    ->update($updateData);
             }
             
-            return response()->json(['success' => true]);
+            return response()->json([
+                'success' => true,
+                'unread_count' => 0
+            ]);
         } catch (\Exception $e) {
             \Log::error('Mark all as read error: ' . $e->getMessage());
             return response()->json([

@@ -36,10 +36,10 @@
             'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>',
             'role' => null,
         ],
-        'mark_attendance' => [
-            'route' => 'manager.mark-attendance',
-            'activeRoutes' => ['manager.mark-attendance'],
-            'label' => 'Mark Attendance',
+        'manual_attendance' => [
+            'route' => 'manager.manual-attendance',
+            'activeRoutes' => ['manager.manual-attendance'],
+            'label' => 'Attendance Correction',
             'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="m9 15 2 2 4-4"></path></svg>',
             'role' => null,
         ],
@@ -157,17 +157,7 @@
     window.authenticatedUserId = {{ Auth::id() ?? 'null' }};
 </script>
 
-<!-- Toast Notification Animations -->
-<style>
-    @keyframes slideInRight {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-    @keyframes slideOutRight {
-        from { transform: translateX(0); opacity: 1; }
-        to { transform: translateX(100%); opacity: 0; }
-    }
-</style>
+<!-- Animations moved to manager.css -->
 
 <!-- Laravel Echo for Real-time Notifications (Reverb) -->
 <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>

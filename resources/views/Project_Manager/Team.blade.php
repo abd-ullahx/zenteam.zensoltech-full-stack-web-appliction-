@@ -12,6 +12,84 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
     <title>Zen Teams | Team Management</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --table-border: #e2e8f0;
+            --table-hover: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+        .pro-table-container {
+            background: #fff;
+            border: 1px solid var(--table-border);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .pro-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .pro-table thead {
+            background: #f8fafc;
+            border-bottom: 1px solid var(--table-border);
+        }
+        .pro-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.05em;
+        }
+        .pro-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--table-border);
+            vertical-align: middle;
+        }
+        .pro-table tr:hover { background: var(--table-hover); }
+        
+        .member-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .member-avatar-sm {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .dot-active { background: #10b981; }
+        .dot-inactive { background: #94a3b8; }
+        .dot-late { background: #f59e0b; }
+        
+        .stat-mini-card {
+            padding: 16px;
+            border: 1px solid var(--table-border);
+            border-radius: 8px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .filter-pro {
+            background: #fff;
+            border: 1px solid var(--table-border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+    </style>
 </head>
 
 <body class="bg-dashboard">
@@ -19,7 +97,7 @@
     @include('Project_Manager.partials.flash-messages')
     
     <main class="main-content">
-        <div class="container-fluid py-4">
+        <div class="container-fluid py-4 animate-pro">
             <!-- Page Header -->
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
@@ -31,260 +109,198 @@
                 </div>
             </div>
 
-            <!-- Statistics Cards -->
+            <!-- Statistics Mini Row -->
             <div class="row g-3 mb-4">
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card primary border-0 shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-muted small mb-1">Active Members</p>
-                                    <h3 class="fw-bold mb-0" id="stat-active-members">{{ $statistics['active_members'] ?? 0 }}</h3>
-                                </div>
-                                <div class="bg-primary bg-opacity-10 p-2 rounded">
-                                    <i class="fas fa-users text-primary"></i>
-                                </div>
-                            </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-mini-card">
+                        <i class="fas fa-users text-primary"></i>
+                        <div>
+                            <div class="text-muted smaller">Total Members</div>
+                            <div class="fw-bold">{{ $statistics['total_members'] ?? 0 }}</div>
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card success border-0 shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-muted small mb-1">Total Projects</p>
-                                    <h3 class="fw-bold mb-0">{{ $projects->count() ?? 0 }}</h3>
-                                </div>
-                                <div class="bg-success bg-opacity-10 p-2 rounded">
-                                    <i class="fas fa-project-diagram text-success"></i>
-                                </div>
-                            </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-mini-card">
+                        <i class="fas fa-user-check text-success"></i>
+                        <div>
+                            <div class="text-muted smaller">Active Now</div>
+                            <div class="fw-bold" id="stat-active-members">{{ $statistics['active_members'] ?? 0 }}</div>
                         </div>
                     </div>
                 </div>
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card warning border-0 shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-muted small mb-1">Departments</p>
-                                    <h3 class="fw-bold mb-0">{{ $departments->count() ?? 0 }}</h3>
-                                </div>
-                                <div class="bg-warning bg-opacity-10 p-2 rounded">
-                                    <i class="fas fa-sitemap text-warning"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-6 col-lg-3">
-                    <div class="card stat-card danger border-0 shadow-sm h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-muted small mb-1">Present Today</p>
-                                    <h3 class="fw-bold mb-0">{{ $attendanceOverview['present_today'] ?? 0 }}</h3>
-                                </div>
-                                <div class="bg-danger bg-opacity-10 p-2 rounded">
-                                    <i class="fas fa-user-check text-danger"></i>
-                                </div>
-                            </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-mini-card">
+                        <i class="fas fa-project-diagram text-info"></i>
+                        <div>
+                            <div class="text-muted smaller">Projects</div>
+                            <div class="fw-bold">{{ $projects->count() ?? 0 }}</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Team Attendance Overview -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body">
-                    <h5 class="fw-bold mb-3"><i class="fas fa-clock me-2 text-primary"></i>Team Attendance Overview - {{ now()->format('M d, Y') }}</h5>
-                    <div class="row g-4">
-                        <div class="col-6 col-lg">
-                            <div class="text-center">
-                                <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
-                                    <i class="fas fa-user-check text-success fs-4"></i>
-                                </div>
-                                <p class="text-muted small mb-1">Present Today</p>
-                                <p class="fs-4 fw-bold text-dark mb-0" id="attendance-present">
-                                    {{ $attendanceOverview['present_today'] ?? 0 }}/{{ $attendanceOverview['total_team'] ?? 0 }}
-                                </p>
+            <!-- Workforce Analytics Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md">
+                    <div class="stat-mini-card">
+                        <i class="fas fa-users text-primary"></i>
+                        <div>
+                            <div class="pro-text-muted">Presence</div>
+                            <div class="pro-heading fs-6" id="attendance-present">
+                                {{ $attendanceOverview['present_today'] ?? 0 }}/{{ $attendanceOverview['total_team'] ?? 0 }}
                             </div>
                         </div>
-                        <div class="col-6 col-lg">
-                            <div class="text-center">
-                                <div class="d-inline-flex align-items-center justify-content-center bg-info bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
-                                    <i class="fas fa-clock text-info fs-4"></i>
-                                </div>
-                                <p class="text-muted small mb-1">Average Hours</p>
-                                <p class="fs-4 fw-bold text-dark mb-0" id="attendance-avg-hours">{{ $attendanceOverview['average_hours'] ?? '0.0' }} hrs</p>
-                            </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md">
+                    <div class="stat-mini-card">
+                        <i class="fas fa-hourglass-half text-info"></i>
+                        <div>
+                            <div class="pro-text-muted">Avg. Hours</div>
+                            <div class="pro-heading fs-6" id="attendance-avg-hours">{{ $attendanceOverview['average_hours'] ?? '0.0' }}h</div>
                         </div>
-                        <div class="col-6 col-lg">
-                            <div class="text-center">
-                                <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
-                                    <i class="fas fa-umbrella-beach text-primary fs-4"></i>
-                                </div>
-                                <p class="text-muted small mb-1">On Leave</p>
-                                <p class="fs-4 fw-bold text-dark mb-0" id="attendance-leave">{{ $attendanceOverview['on_leave'] ?? 0 }}</p>
-                            </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md">
+                    <div class="stat-mini-card">
+                        <i class="fas fa-calendar-alt text-warning"></i>
+                        <div>
+                            <div class="pro-text-muted">On Leave</div>
+                            <div class="pro-heading fs-6" id="attendance-leave">{{ $attendanceOverview['on_leave'] ?? 0 }}</div>
                         </div>
-                        <div class="col-6 col-lg">
-                            <div class="text-center">
-                                <div class="d-inline-flex align-items-center justify-content-center bg-warning bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
-                                    <i class="fas fa-user-clock text-warning fs-4"></i>
-                                </div>
-                                <p class="text-muted small mb-1">Late Arrivals</p>
-                                <p class="fs-4 fw-bold text-dark mb-0" id="attendance-late">{{ $attendanceOverview['late_arrivals'] ?? 0 }}</p>
-                            </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md">
+                    <div class="stat-mini-card">
+                        <i class="fas fa-clock text-danger"></i>
+                        <div>
+                            <div class="pro-text-muted">Late</div>
+                            <div class="pro-heading fs-6" id="attendance-late">{{ $attendanceOverview['late_arrivals'] ?? 0 }}</div>
                         </div>
-                        <div class="col-6 col-lg">
-                            <div class="text-center">
-                                <div class="d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 rounded-circle mb-2" style="width: 60px; height: 60px;">
-                                    <i class="fas fa-user-times text-danger fs-4"></i>
-                                </div>
-                                <p class="text-muted small mb-1">Absent</p>
-                                <p class="fs-4 fw-bold text-dark mb-0" id="attendance-absent">{{ $attendanceOverview['absent'] ?? 0 }}</p>
-                            </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md">
+                    <div class="stat-mini-card border-danger">
+                        <i class="fas fa-user-times text-danger"></i>
+                        <div>
+                            <div class="pro-text-muted">Absent</div>
+                            <div class="pro-heading fs-6 text-danger" id="attendance-absent">{{ $attendanceOverview['absent'] ?? 0 }}</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Filters & Search -->
-            <div class="filter-section mb-4">
-                <div class="row g-3 align-items-end">
-                    <div class="col-md-3">
-                        <label class="small text-muted mb-1">Search Members</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0">
-                                <i class="fas fa-search text-muted"></i>
-                            </span>
-                            <input type="text" class="form-control border-start-0" id="searchInput" placeholder="Name, email, position...">
+            <!-- Filters Area -->
+            <div class="filter-pro mb-4">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="input-group input-group-pro p-1">
+                            <span class="input-group-text border-0 bg-transparent"><i class="fas fa-search pro-text-muted"></i></span>
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search talent... (Press Enter)">
                         </div>
                     </div>
                     <div class="col-md-2">
-                        <label class="small text-muted mb-1">Project</label>
-                        <select class="form-select" id="projectFilter">
-                            <option value="">All Projects</option>
+                        <select id="departmentFilter" class="form-select pro-input">
+                            <option value="">All Departments</option>
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept }}">{{ $dept }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select id="projectFilter" class="form-select pro-input">
+                            <option value="">All Initiatives</option>
                             @foreach($projects as $project)
                                 <option value="{{ $project->id }}">{{ $project->name }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label class="small text-muted mb-1">Department</label>
-                        <select class="form-select" id="departmentFilter">
-                            <option value="">All Departments</option>
-                            @foreach($departments as $department)
-                                <option value="{{ $department }}">{{ $department }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="small text-muted mb-1">Status</label>
-                        <select class="form-select" id="statusFilter">
-                            <option value="">All Status</option>
+                        <select id="statusFilter" class="form-select pro-input">
+                            <option value="">Availability</option>
                             <option value="active">Active</option>
                             <option value="inactive">Inactive</option>
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label class="small text-muted mb-1">Sort By</label>
-                        <select class="form-select" id="sortBy">
-                            <option value="name">Name</option>
-                            <option value="status">Status</option>
-                        </select>
-                    </div>
-                    <div class="col-md-1">
-                        <button class="btn btn-outline-secondary w-100" id="refreshBtn" title="Refresh Data">
+                        <button id="refreshBtn" class="btn btn-outline-secondary w-100 pro-input">
                             <i class="fas fa-sync-alt"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Team Members Grid -->
-            <div id="teamMembersContainer" class="row g-4">
-                @forelse($teamMembers as $member)
-                    <div class="col-md-6 col-xl-4 team-member-card" data-member-id="{{ $member['id'] }}">
-                        <div class="card team-card h-100 border-0 shadow-sm">
-                            <div class="card-body">
-                                <!-- Member Header -->
-                                <div class="d-flex align-items-start gap-3 mb-3">
+            <!-- Team Members Table -->
+            <div class="pro-table-container mb-5">
+                <table class="pro-table">
+                    <thead>
+                        <tr>
+                            <th>Resource</th>
+                            <th>Functional Role</th>
+                            <th>Status</th>
+                            <th>Allocation</th>
+                            <th>Attendance</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teamMembersContainer">
+                        @forelse($teamMembers as $member)
+                        <tr class="team-member-row" data-member-id="{{ $member['id'] }}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
                                     @if($member['avatar'])
-                                        <img src="{{ $member['avatar'] }}" alt="{{ $member['name'] }}" class="member-avatar">
+                                        <img src="{{ $member['avatar'] }}" alt="{{ $member['name'] }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
                                     @else
-                                        <div class="avatar-placeholder">
+                                        <div class="rounded-circle bg-light text-primary d-flex align-items-center justify-content-center fw-bold smaller" style="width: 32px; height: 32px;">
                                             {{ collect(explode(' ', $member['name']))->map(fn($n) => strtoupper(substr($n, 0, 1)))->take(2)->implode('') }}
                                         </div>
                                     @endif
-                                    <div class="flex-grow-1 min-w-0">
-                                        <div class="d-flex justify-content-between align-items-start">
-                                            <div>
-                                                <h5 class="fw-bold text-dark mb-1 text-truncate">{{ $member['name'] }}</h5>
-                                                <p class="text-muted small mb-0">{{ $member['position'] }}</p>
-                                            </div>
-                                            @if($member['on_leave'])
-                                                <span class="status-badge status-leave">On Leave</span>
-                                            @elseif($member['attendance_today'])
-                                                @if($member['attendance_today']['status'] === 'present')
-                                                    <span class="status-badge status-present">Present</span>
-                                                @elseif($member['attendance_today']['status'] === 'late')
-                                                    <span class="status-badge status-late">Late</span>
-                                                @else
-                                                    <span class="status-badge status-absent">Absent</span>
-                                                @endif
-                                            @else
-                                                <span class="status-badge status-absent">Absent</span>
-                                            @endif
-                                        </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">{{ $member['name'] }}</div>
+                                        <div class="pro-text-muted smaller">UID: {{ $member['employee_id'] }}</div>
                                     </div>
                                 </div>
-
-                                <!-- Member Info -->
-                                <div class="mb-3">
-                                    <div class="d-flex align-items-center gap-2 text-muted small mb-2">
-                                        <i class="far fa-envelope fa-fw"></i>
-                                        <span class="text-truncate">{{ $member['email'] }}</span>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2 text-muted small mb-2">
-                                        <i class="fas fa-building fa-fw"></i>
-                                        <span>{{ $member['department'] }}</span>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2 text-muted small mb-2">
-                                        <i class="far fa-folder fa-fw"></i>
-                                        <span>{{ $member['active_projects'] }} active projects</span>
-                                    </div>
-                                <div class="d-flex align-items-center gap-2 text-muted small">
-                                    <i class="fas fa-check-circle fa-fw text-success"></i>
-                                    <span>Active team member</span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark smaller">{{ $member['position'] }}</div>
+                                <div class="pro-text-muted smaller">{{ $member['department'] }}</div>
+                            </td>
+                            <td>
+                                <span class="status-chip {{ $member['status'] === 'active' ? 'chip-active' : 'chip-planning' }}">
+                                    {{ ucfirst($member['status']) }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark smaller">{{ $member['active_projects'] }} Initiatives</div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center smaller fw-bold">
+                                    <span class="status-dot {{ $member['on_leave'] ? 'dot-late' : ($member['attendance_today'] ? 'dot-active' : 'dot-inactive') }} me-2"></span>
+                                    <span class="text-dark">{{ $member['on_leave'] ? 'On Leave' : ($member['attendance_today'] ? ucfirst($member['attendance_today']['status']) : 'Offline') }}</span>
                                 </div>
-                                </div>
-
-
-
-                                <!-- Action Buttons -->
-                                <div class="d-flex gap-2">
-                                    <a href="{{ route('manager.team.show', $member['id']) }}" class="btn btn-outline-primary btn-sm flex-fill">
-                                        <i class="fas fa-eye me-1"></i>View
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="{{ route('manager.team.show', $member['id']) }}" class="btn btn-sm btn-outline-secondary" title="View Profile">
+                                        <i class="fas fa-user-circle"></i>
                                     </a>
-                                    <button class="btn btn-outline-secondary btn-sm" onclick="showMemberDetails({{ $member['id'] }})" data-bs-toggle="modal" data-bs-target="#memberModal">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="showMemberDetails({{ $member['id'] }})" data-bs-toggle="modal" data-bs-target="#memberModal" title="Analytics">
                                         <i class="fas fa-chart-bar"></i>
                                     </button>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-                @empty
-                    <div class="col-12">
-                        <div class="text-center py-5">
-                            <i class="fas fa-users-slash fa-3x text-muted mb-3"></i>
-                            <h5 class="text-muted">No team members found</h5>
-                            <p class="text-muted small">You don't have any team members assigned to your projects yet.</p>
-                        </div>
-                    </div>
-                @endforelse
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <i class="fas fa-users-slash fa-2x text-muted mb-3 d-block"></i>
+                                <h6 class="text-muted">No organizational resources found</h6>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </main>

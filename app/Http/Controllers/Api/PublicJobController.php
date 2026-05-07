@@ -15,13 +15,30 @@ use Laravel\Sanctum\PersonalAccessToken;
 class PublicJobController extends Controller
 {
     /**
-     * Get all open jobs with apply information
+     * Get all open jobs with apply information.
+     * Supports filtering via '?filter=' query parameter.
+     * Valid filters: 'All Roles', 'Software Dev', 'AI / ML', 'Marketing', 'HR'.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $jobs = JobPosition::where('status', 'open')
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $query = JobPosition::where('status', 'open')
+            ->orderBy('created_at', 'desc');
+
+        // Optional server-side filtering based on Zensol frontend tabs
+        if ($request->has('filter') && $request->filter !== 'All Roles') {
+            $filterMapping = [
+                'Software Dev' => 'Software Development',
+                'AI / ML' => 'Artificial Intelligence',
+                'Marketing' => 'Marketing',
+                'HR' => 'HR'
+            ];
+            
+            if (isset($filterMapping[$request->filter])) {
+                $query->where('department', $filterMapping[$request->filter]);
+            }
+        }
+
+        $jobs = $query->get();
         
         // Check user authentication status (supports both web session and API token)
         $user = Auth::user();
@@ -41,9 +58,17 @@ class PublicJobController extends Controller
         $isProfileComplete = $isAuthenticated ? $this->isProfileComplete($user) : false;
         
         $formattedJobs = $jobs->map(function ($job) {
+            // Map backend department names to Zensol frontend tab names
+            $departmentMapping = [
+                'Software Development' => 'Software Dev',
+                'Artificial Intelligence' => 'AI / ML',
+                'Marketing' => 'Marketing',
+                'HR' => 'HR'
+            ];
+
             return [
                 'id' => $job->id, // Job ID for apply tracking
-                'job_type' => $job->department, // Software Development, Engineering, etc.
+                'job_type' => $departmentMapping[$job->department] ?? $job->department, // Software Dev, AI / ML, etc.
                 'title' => $job->title, // Senior Full Stack Developer, etc.
                 'employment_type' => $job->employment_type, // full_time, part_time, internship
                 'posted_date' => $job->created_at->format('M j, Y'),

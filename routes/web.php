@@ -149,17 +149,11 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     
     // Attendance Routes
     Route::prefix('attendance')->name('attendance.')->group(function () {
-        Route::get('/', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'index'])->name('index');
         Route::get('/history', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'index'])->name('history');
+        Route::get('/data', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'data'])->name('data');
         Route::get('/calendar', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'calendar'])->name('calendar');
-        Route::get('/calendar/data', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'getCalendarData'])->name('calendar.data');
-        Route::get('/mark', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark');
-        Route::post('/store', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'store'])->name('store');
+        Route::post('/mark', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark');
         Route::post('/check-out', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'checkOut'])->name('check-out');
-        Route::get('/corrections', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'corrections'])->name('corrections');
-        Route::post('/corrections/{correction}/approve', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'approveCorrection'])->name('corrections.approve');
-        Route::post('/corrections/{correction}/reject', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'rejectCorrection'])->name('corrections.reject');
-        Route::get('/export', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'export'])->name('export');
     });
     
     // Projects Routes
@@ -168,8 +162,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     // Leave Routes
     Route::prefix('leave')->name('leave.')->group(function () {
         Route::get('/', [App\Http\Controllers\ProjectManager\LeaveController::class, 'index'])->name('index');
-        Route::post('/{leaveRequest}/approve', [App\Http\Controllers\ProjectManager\LeaveController::class, 'approve'])->name('approve');
-        Route::post('/{leaveRequest}/reject', [App\Http\Controllers\ProjectManager\LeaveController::class, 'reject'])->name('reject');
+        Route::post('/', [App\Http\Controllers\ProjectManager\LeaveController::class, 'store'])->name('store');
     });
     
     // Notifications Routes
@@ -177,7 +170,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     Route::get('/notifications/all', [App\Http\Controllers\ProjectManager\NotificationController::class, 'getAll'])->name('notifications.all');
     Route::get('/notifications/list', [App\Http\Controllers\ProjectManager\NotificationController::class, 'index'])->name('notifications.list');
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\ProjectManager\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
-    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\ProjectManager\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
+    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\ProjectManager\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
 });
 
 // HR Routes
@@ -361,9 +354,11 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     Route::post('/chat/{projectId}/upload', [App\Http\Controllers\ProjectChatController::class, 'uploadAttachment'])->name('chat.upload');
     Route::post('/chat/{projectId}/typing', [App\Http\Controllers\ProjectChatController::class, 'sendTyping'])->name('chat.typing');
     
-    Route::get('/mark-attendance', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'markAttendance'])->name('mark-attendance');
+    Route::get('/manual-attendance', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'manualAttendance'])->name('manual-attendance');
+    Route::post('/manual-attendance', [App\Http\Controllers\ProjectManager\AttendanceController::class, 'storeCorrection'])->name('manual-attendance.store');
     
     Route::get('/report', [App\Http\Controllers\ProjectManager\ReportController::class, 'index'])->name('report');
+    Route::get('/report/export', [App\Http\Controllers\ProjectManager\ReportController::class, 'export'])->name('report.export');
 });
 
 // Broadcast authentication route
