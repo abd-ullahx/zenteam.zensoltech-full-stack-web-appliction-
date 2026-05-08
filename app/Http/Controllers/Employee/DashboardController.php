@@ -7,7 +7,7 @@ use App\Models\Attendance;
 use App\Models\Project;
 use App\Models\LeaveRequest;
 use App\Models\AttendanceCorrection;
-use App\Models\DailyUpdate;
+
 use App\Models\JobApplication;
 use App\Models\Interview;
 use App\Models\Notification;
@@ -417,9 +417,7 @@ class DashboardController extends Controller
         $taskActivities = [];
         $activities = array_merge($activities, $taskActivities);
 
-        // 3. Recent daily updates (last 3) - from DailyUpdateController
-        $dailyUpdateActivities = DailyUpdateController::getRecentActivities($userId, 3);
-        $activities = array_merge($activities, $dailyUpdateActivities);
+
 
         // 4. Recent manual attendance requests (last 3) - from AttendanceController
         $attendanceActivities = AttendanceController::getRecentActivities($userId, 3);
@@ -453,8 +451,7 @@ class DashboardController extends Controller
 
 
 
-        $dailyUpdateActivities = DailyUpdateController::getRecentActivities($userId, 20);
-        $activities = array_merge($activities, $dailyUpdateActivities);
+
 
         $attendanceActivities = AttendanceController::getRecentActivities($userId, 20);
         $activities = array_merge($activities, $attendanceActivities);

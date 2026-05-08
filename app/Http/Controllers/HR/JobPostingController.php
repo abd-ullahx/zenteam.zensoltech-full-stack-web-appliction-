@@ -51,7 +51,7 @@ class JobPostingController extends Controller
             $query->where('employment_type', $filters['employment_type']);
         }
 
-        $jobPostings = $query->orderBy('created_at', 'desc')->paginate(10);
+        $jobPostings = $query->orderBy('created_at', 'desc')->paginate(5)->withQueryString();
 
         // Get statistics
         $stats = $this->getJobPostingStats();

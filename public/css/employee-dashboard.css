@@ -2691,3 +2691,29 @@ h5.fw-semibold::before {
         border-radius: clamp(12px, 2vw, 20px) !important;
     }
 }
+/* Project Card Modern */
+.project-card-modern {
+    background: white;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid rgba(226, 232, 240, 0.8) !important;
+}
+
+.project-card-modern:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08) !important;
+    border-color: #3b82f6 !important;
+}
+
+.project-card-modern .badge {
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.project-card-modern .btn-outline-primary {
+    border-width: 1.5px;
+    font-weight: 600;
+}
+
+.project-card-modern .border-top {
+    border-top: 1px solid rgba(226, 232, 240, 0.6) !important;
+}

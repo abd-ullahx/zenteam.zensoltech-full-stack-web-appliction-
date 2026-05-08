@@ -14,9 +14,21 @@ function initDashboardCharts() {
     // Check if we have chart data
     if (!window.employeeAttendanceLabels) return;
     
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#64748b';
+
     // Attendance Chart
     const attendanceCtx = document.getElementById('attendanceChart');
     if (attendanceCtx) {
+        const ctx = attendanceCtx.getContext('2d');
+        const gradPresent = ctx.createLinearGradient(0, 0, 0, 400);
+        gradPresent.addColorStop(0, '#10b981');
+        gradPresent.addColorStop(1, '#34d399');
+
+        const gradAbsent = ctx.createLinearGradient(0, 0, 0, 400);
+        gradAbsent.addColorStop(0, '#ef4444');
+        gradAbsent.addColorStop(1, '#f87171');
+
         new Chart(attendanceCtx, {
             type: 'bar',
             data: {
@@ -25,14 +37,16 @@ function initDashboardCharts() {
                     {
                         label: 'Present',
                         data: window.employeeAttendancePresent,
-                        backgroundColor: '#10B981',
-                        borderRadius: 4
+                        backgroundColor: gradPresent,
+                        borderRadius: 6,
+                        barThickness: 20
                     },
                     {
                         label: 'Absent',
                         data: window.employeeAttendanceAbsent,
-                        backgroundColor: '#EF4444',
-                        borderRadius: 4
+                        backgroundColor: gradAbsent,
+                        borderRadius: 6,
+                        barThickness: 20
                     }
                 ]
             },
@@ -41,41 +55,23 @@ function initDashboardCharts() {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        position: 'bottom'
+                        position: 'top',
+                        align: 'end',
+                        labels: { usePointStyle: true, boxWidth: 8, padding: 20 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        padding: 12,
+                        cornerRadius: 8
                     }
                 },
                 scales: {
                     y: {
                         beginAtZero: true,
-                        ticks: {
-                            stepSize: 1
-                        }
-                    }
-                }
-            }
-        });
-    }
-    
-    // Task Distribution Chart (Doughnut)
-    const taskCtx = document.getElementById('taskChart');
-    if (taskCtx && window.employeeTasksData) {
-        new Chart(taskCtx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Active', 'Completed', 'Pending'],
-                datasets: [{
-                    data: window.employeeTasksData,
-                    backgroundColor: ['#3B82F6', '#10B981', '#F59E0B'],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom'
-                    }
+                        grid: { borderDash: [5, 5], drawBorder: false },
+                        ticks: { stepSize: 1 }
+                    },
+                    x: { grid: { display: false } }
                 }
             }
         });
@@ -84,6 +80,11 @@ function initDashboardCharts() {
     // Leave Balance Chart
     const leaveCtx = document.getElementById('leaveChart');
     if (leaveCtx && window.employeeLeaveLabels) {
+        const ctx = leaveCtx.getContext('2d');
+        const gradAvail = ctx.createLinearGradient(0, 0, 0, 400);
+        gradAvail.addColorStop(0, '#6366f1');
+        gradAvail.addColorStop(1, '#818cf8');
+
         new Chart(leaveCtx, {
             type: 'bar',
             data: {
@@ -92,14 +93,14 @@ function initDashboardCharts() {
                     {
                         label: 'Available',
                         data: window.employeeLeaveAvailable,
-                        backgroundColor: '#10B981',
-                        borderRadius: 4
+                        backgroundColor: gradAvail,
+                        borderRadius: 6
                     },
                     {
                         label: 'Used',
                         data: window.employeeLeaveUsed,
-                        backgroundColor: '#EF4444',
-                        borderRadius: 4
+                        backgroundColor: '#e2e8f0',
+                        borderRadius: 6
                     }
                 ]
             },
@@ -108,13 +109,17 @@ function initDashboardCharts() {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        position: 'bottom'
+                        position: 'top',
+                        align: 'end',
+                        labels: { usePointStyle: true, boxWidth: 8 }
                     }
                 },
                 scales: {
                     y: {
-                        beginAtZero: true
-                    }
+                        beginAtZero: true,
+                        grid: { borderDash: [5, 5], drawBorder: false }
+                    },
+                    x: { grid: { display: false } }
                 }
             }
         });
@@ -123,6 +128,11 @@ function initDashboardCharts() {
     // Weekly Hours Chart
     const hoursCtx = document.getElementById('hoursChart');
     if (hoursCtx && window.employeeWeeklyHoursLabels) {
+        const ctx = hoursCtx.getContext('2d');
+        const gradLine = ctx.createLinearGradient(0, 0, 0, 400);
+        gradLine.addColorStop(0, 'rgba(59, 130, 246, 0.2)');
+        gradLine.addColorStop(1, 'rgba(59, 130, 246, 0)');
+
         new Chart(hoursCtx, {
             type: 'line',
             data: {
@@ -130,29 +140,45 @@ function initDashboardCharts() {
                 datasets: [{
                     label: 'Hours Worked',
                     data: window.employeeWeeklyHoursData,
-                    borderColor: '#3B82F6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 3,
+                    backgroundColor: gradLine,
                     fill: true,
-                    tension: 0.4
+                    tension: 0.4,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#3b82f6',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: {
-                        position: 'bottom'
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return context.raw + ' hours worked';
+                            }
+                        }
                     }
                 },
                 scales: {
                     y: {
                         beginAtZero: true,
+                        grid: { borderDash: [5, 5], drawBorder: false },
                         ticks: {
                             callback: function(value) {
                                 return value + 'h';
                             }
                         }
-                    }
+                    },
+                    x: { grid: { display: false } }
                 }
             }
         });

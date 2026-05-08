@@ -1,109 +1,184 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="user-id" content="{{ Auth::id() }}">
-    <title>Projects | ZenTeams</title>
-    
-    <!-- Content Security Policy for scripts -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://js.pusher.com https://unpkg.com https://js.pusher.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https: blob:; connect-src 'self' * ws://* wss://* http://* https://*; script-src-elem 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://js.pusher.com https://unpkg.com; worker-src 'self' blob:;">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
-    
-    <!-- Dynamic Modal Viewport Adjustment -->
-    <script src="{{ asset('js/modal-viewport.js') }}"></script>
-</head>
-<body>
-    @include('employee.header')
+@extends('layouts.employee')
 
-    <main class="main-content flex-grow-1 p-3 p-lg-4">
-        <div class="container-fluid">
-            <!-- Flash Messages -->
-            @include('employee.partials.flash-messages')
+@section('title', 'Projects')
 
-            <!-- Page Header -->
-            <div class="mb-4">
-                <h1 class="h3 fw-semibold mb-1">Projects</h1>
-                <p class="text-secondary">View and update your assigned projects</p>
-            </div>
+@section('content')
+<div class="animate__animated animate__fadeIn">
+    <!-- Page Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div class="animate__animated animate__fadeInLeft">
+            <h1 class="h3 fw-bold mb-1 text-dark">Projects</h1>
+            <p class="text-secondary small mb-0">Manage and track your assigned projects and team collaborations.</p>
+        </div>
+    </div>
 
-            <!-- Summary Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-6 col-md-3">
-                    <div class="card border-0 rounded-4 p-3" style="background: #F3E8FF;">
-                        <small class="text-purple d-block mb-1" style="color: #7C3AED;">Total Projects</small>
-                        <h3 class="fw-bold mb-0" style="color: #7C3AED;">{{ $projectStats['total'] }}</h3>
+    <!-- Stats Grid -->
+    <div class="row g-3 mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+        <!-- Total Projects -->
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-purple-light shadow-sm">
+                        <i class="fas fa-folder-open"></i>
                     </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="card border-0 rounded-4 p-3" style="background: #DBEAFE;">
-                        <small class="d-block mb-1" style="color: #2563EB;">Active</small>
-                        <h3 class="fw-bold mb-0" style="color: #2563EB;">{{ $projectStats['active'] }}</h3>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="card border-0 rounded-4 p-3" style="background: #D1FAE5;">
-                        <small class="d-block mb-1" style="color: #059669;">Completed</small>
-                        <h3 class="fw-bold mb-0" style="color: #059669;">{{ $projectStats['completed'] }}</h3>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="card border-0 rounded-4 p-3" style="background: #FFEDD5;">
-                        <small class="d-block mb-1" style="color: #EA580C;">Avg Progress</small>
-                        <h3 class="fw-bold mb-0" style="color: #EA580C;">{{ $projectStats['avg_progress'] }}%</h3>
+                    <div>
+                        <h6 class="text-secondary small fw-bold text-uppercase tracking-wider mb-1">Total</h6>
+                        <div class="h4 fw-bold text-dark mb-0">{{ $projectStats['total'] }}</div>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Project Cards -->
-            <div class="row g-3">
-                @forelse($projects as $project)
-                <div class="col-12">
-                    <div class="card border-0 rounded-4 p-3 project-card">
-                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: #EEF2FF;">
-                                    <i class="fas fa-folder text-primary"></i>
+        <!-- Active Projects -->
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-blue-light shadow-sm">
+                        <i class="fas fa-spinner fa-spin-slow"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-secondary small fw-bold text-uppercase tracking-wider mb-1">Active</h6>
+                        <div class="h4 fw-bold text-dark mb-0">{{ $projectStats['active'] }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Completed Projects -->
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-green-light shadow-sm">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-secondary small fw-bold text-uppercase tracking-wider mb-1">Completed</h6>
+                        <div class="h4 fw-bold text-dark mb-0">{{ $projectStats['completed'] }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Stats -->
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-warning-light shadow-sm">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-secondary small fw-bold text-uppercase tracking-wider mb-1">Avg Progress</h6>
+                        <div class="h4 fw-bold text-dark mb-0">{{ $projectStats['avg_progress'] }}%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project List -->
+    <div class="animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+        <h5 class="fw-bold text-dark mb-3 px-1">Active Engagements</h5>
+        
+        <div class="row g-4">
+            @forelse($projects as $project)
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden hover-lift transition-all">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-4">
+                            <div class="flex-grow-1 min-width-0">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="rounded-4 bg-primary bg-opacity-10 d-flex align-items-center justify-content-center shadow-sm" style="width: 56px; height: 56px; flex-shrink: 0;">
+                                        <i class="fas fa-project-diagram text-primary fs-4"></i>
+                                    </div>
+                                    <div class="min-width-0">
+                                        <h4 class="fw-bold text-dark mb-1 truncate">{{ $project->name }}</h4>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge rounded-pill px-3 py-1 bg-{{ $project->status === 'completed' ? 'success' : ($project->status === 'in_progress' || $project->status === 'active' ? 'primary' : 'warning') }} bg-opacity-10 text-{{ $project->status === 'completed' ? 'success' : ($project->status === 'in_progress' || $project->status === 'active' ? 'primary' : 'warning') }} border border-{{ $project->status === 'completed' ? 'success' : ($project->status === 'in_progress' || $project->status === 'active' ? 'primary' : 'warning') }} border-opacity-25 small fw-bold">
+                                                {{ ucfirst(str_replace('_', ' ', $project->status)) }}
+                                            </span>
+                                            <small class="text-secondary opacity-75"><i class="far fa-clock me-1"></i> Updated {{ $project->updated_at->diffForHumans() }}</small>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h5 class="fw-semibold mb-0">{{ $project->name }}</h5>
+                                
+                                <p class="text-secondary mb-4">{{ $project->description }}</p>
+
+                                <div class="row g-3 mb-1">
+                                    <div class="col-sm-4">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                                <i class="fas fa-user-tie text-primary small"></i>
+                                            </div>
+                                            <div>
+                                                <small class="text-secondary d-block extra-small text-uppercase fw-bold">Project Lead</small>
+                                                <span class="text-dark fw-bold small">{{ $project->createdBy?->name ?? 'System' }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                                <i class="far fa-calendar-alt text-danger small"></i>
+                                            </div>
+                                            <div>
+                                                <small class="text-secondary d-block extra-small text-uppercase fw-bold">Deadline</small>
+                                                <span class="text-dark fw-bold small">{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('M d, Y') : 'Open Ended' }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                                <i class="fas fa-users text-info small"></i>
+                                            </div>
+                                            <div>
+                                                <small class="text-secondary d-block extra-small text-uppercase fw-bold">Team Size</small>
+                                                <span class="text-dark fw-bold small">{{ $project->teamMembers->count() }} Collaborators</span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <span class="badge rounded-pill px-2 py-1" style="background: {{ $project->status === 'completed' ? '#D1FAE5' : ($project->status === 'in_progress' || $project->status === 'active' ? '#DBEAFE' : '#FEF3C7') }}; color: {{ $project->status === 'completed' ? '#059669' : ($project->status === 'in_progress' || $project->status === 'active' ? '#2563EB' : '#D97706') }}; font-size: 0.7rem;">{{ ucfirst(str_replace('_', ' ', $project->status)) }}</span>
                             </div>
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-success btn-sm" onclick="openProjectChat({{ $project->id }}, '{{ $project->name }}')">
-                                    <i class="fas fa-comments me-1"></i> Chat
+                            
+                            <div class="d-flex flex-lg-column gap-2 flex-shrink-0 align-items-stretch">
+                                <button class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold hover-lift" onclick="openProjectChat({{ $project->id }}, '{{ $project->name }}')">
+                                    <i class="fas fa-comments me-2"></i>Project Chat
+                                </button>
+                                <button class="btn btn-outline-light text-dark border rounded-pill px-4 fw-bold hover-lift bg-white">
+                                    <i class="fas fa-info-circle me-2 text-primary"></i>Details
                                 </button>
                             </div>
                         </div>
-                        <p class="text-secondary small mb-2">{{ $project->description }}</p>
-                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
-                            <span><i class="fas fa-user me-1"></i> {{ $project->createdBy?->name ?? 'Unknown' }} - Project Manager</span>
-                            <span><i class="far fa-calendar me-1"></i> End: {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('M d, Y') : 'No deadline' }}</span>
-                            <span><i class="fas fa-users me-1"></i> {{ $project->teamMembers->count() }} members</span>
-                        </div>
                     </div>
-
-                </div>
-                @empty
-                <div class="col-12">
-                    <div class="card border-0 rounded-4 p-4 text-center">
-                        <i class="fas fa-folder-open text-secondary mb-3" style="font-size: 3rem;"></i>
-                        <h5 class="text-secondary">No Projects Assigned</h5>
-                        <p class="text-muted mb-0">You are not assigned to any projects yet. Check back later or contact your manager.</p>
+                    
+                    <!-- Bottom Progress Bar (Visual Only) -->
+                    <div class="progress rounded-0" style="height: 4px;">
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: 65%;" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100"></div>
                     </div>
                 </div>
-                @endforelse
             </div>
+            @empty
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+                    <div class="py-5">
+                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 100px; height: 100px;">
+                            <i class="fas fa-folder-open fa-4x text-secondary opacity-25"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark">No projects assigned yet</h4>
+                        <p class="text-secondary mx-auto" style="max-width: 400px;">When you are assigned to a project, it will appear here with all its details and communication channels.</p>
+                    </div>
+                </div>
+            </div>
+            @endforelse
         </div>
-    </main>
+    </div>
+</div>
 
-    <!-- Include Chat Modal -->
+<!-- Include Chat Modal -->
 @include('partials.project-chat-modal')
+@endsection
 
+@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/axios@1.11.0/dist/axios.min.js"></script>
 <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.js"></script>
@@ -115,9 +190,12 @@
     window.reverbScheme = '{{ env('REVERB_SCHEME', 'http') }}';
 </script>
 <script src="{{ asset('js/shared/chat.js') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    
-    
-    @stack('scripts')
-</body>
-</html>
+<script src="{{ asset('js/modal-viewport.js') }}"></script>
+@endpush
+
+<style>
+    .fa-spin-slow { animation: fa-spin 3s infinite linear; }
+    .extra-small { font-size: 0.7rem; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important; }
+</style>

@@ -67,10 +67,7 @@ Route::middleware(['auth', 'role:employee,candidate'])->prefix('employee')->name
     Route::get('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'create'])->name('apply-leave');
     Route::get('/projects', [App\Http\Controllers\Employee\ProjectController::class, 'index'])->name('projects');
     Route::post('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('apply-leave.store');
-    Route::get('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'index'])->name('daily-updates');
-    Route::post('/daily-updates', [App\Http\Controllers\Employee\DailyUpdateController::class, 'store'])->name('daily-updates.store');
-    Route::put('/daily-updates/{dailyUpdate}', [App\Http\Controllers\Employee\DailyUpdateController::class, 'update'])->name('daily-updates.update');
-    Route::delete('/daily-updates/{dailyUpdate}', [App\Http\Controllers\Employee\DailyUpdateController::class, 'destroy'])->name('daily-updates.destroy');
+
     Route::get('/manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'manualAttendance'])->name('manual-attendance');
     Route::get('/progress-report', [App\Http\Controllers\Employee\DashboardController::class, 'progressReport'])->name('progress-report');
     Route::get('/recent-activities', [App\Http\Controllers\Employee\DashboardController::class, 'recentActivities'])->name('recent-activities');
@@ -176,6 +173,10 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
 // HR Routes
 Route::middleware(['auth', 'role:hr'])->prefix('hr')->name('hr.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\HR\DashboardController::class, 'index'])->name('dashboard');
+
+    // Employee Management Routes
+    Route::get('/employees', [App\Http\Controllers\HR\EmployeeController::class, 'index'])->name('employees');
+    Route::get('/employees/data', [App\Http\Controllers\HR\EmployeeController::class, 'getEmployeeData'])->name('employees.data');
     
     // Profile Routes
     Route::get('/profile', [App\Http\Controllers\HR\DashboardController::class, 'viewDetails'])->name('profile');
@@ -369,5 +370,15 @@ Route::middleware(['auth'])->get('/project/attachment/{attachmentId}/download', 
 
 // Default route
 Route::get('/', function () {
+    if (auth()->check()) {
+        $user = auth()->user();
+        return match($user->role) {
+            'admin' => redirect()->route('admin.dashboard'),
+            'hr' => redirect()->route('hr.dashboard'),
+            'manager' => redirect()->route('manager.dashboard'),
+            'employee', 'candidate' => redirect()->route('employee.dashboard'),
+            default => redirect()->route('employee.dashboard'),
+        };
+    }
     return redirect()->route('login');
 });

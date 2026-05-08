@@ -25,7 +25,7 @@ class AttendanceController extends Controller
         
         $attendances = Attendance::where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
-            ->paginate(30);
+            ->paginate(5);
 
         return view('employee.attendance.history', compact('attendances'));
     }
@@ -129,7 +129,7 @@ class AttendanceController extends Controller
         $corrections = AttendanceCorrection::where('user_id', $user->id)
             ->with('attendance')
             ->orderBy('created_at', 'desc')
-            ->paginate(15);
+            ->paginate(5);
 
         return view('employee.attendance.correction_history', compact('corrections'));
     }

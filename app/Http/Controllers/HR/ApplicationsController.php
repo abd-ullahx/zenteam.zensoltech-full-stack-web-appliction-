@@ -24,22 +24,41 @@ class ApplicationsController extends Controller
                 $q->where('role', 'candidate');
             });
 
-        // Search by candidate name or position
-        if ($request->has('search') && !empty($request->search)) {
+        // Search by candidate name, email, or position
+        if ($request->filled('search')) {
             $search = $request->search;
-            $query->whereHas('candidate', function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%");
-            })->orWhereHas('jobPosition', function($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%");
+            $query->where(function($q) use ($search) {
+                $q->whereHas('candidate', function($sq) use ($search) {
+                    $sq->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%");
+                })->orWhereHas('jobPosition', function($sq) use ($search) {
+                    $sq->where('title', 'like', "%{$search}%");
+                });
             });
         }
 
         // Filter by status
-        if ($request->has('status') && !empty($request->status) && $request->status !== 'all') {
+        if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
         }
 
-        $applications = $query->orderBy('applied_at', 'desc')->get();
+        // Filter by date range
+        if ($request->filled('date_filter')) {
+            switch ($request->date_filter) {
+                case 'today':
+                    $query->whereDate('applied_at', today());
+                    break;
+                case 'week':
+                    $query->whereBetween('applied_at', [now()->startOfWeek(), now()->endOfWeek()]);
+                    break;
+                case 'month':
+                    $query->whereMonth('applied_at', now()->month)
+                          ->whereYear('applied_at', now()->year);
+                    break;
+            }
+        }
+
+        $applications = $query->orderBy('applied_at', 'desc')->paginate(5)->withQueryString();
 
         // Get stats
         $stats = [

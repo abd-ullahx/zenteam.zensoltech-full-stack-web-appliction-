@@ -1,144 +1,193 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <!-- Prevent browser caching for authenticated pages -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <title>Apply Leave | ZenTeams</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
-</head>
-<body>
-    @include('employee.header')
+@extends('layouts.employee')
 
-    <main class="main-content flex-grow-1 p-3 p-lg-4">
-        <div class="container-fluid">
-            <!-- Flash Messages -->
-            @include('employee.partials.flash-messages')
+@section('title', 'Apply Leave')
 
-            <!-- Page Header -->
-            <div class="mb-4">
-                <h1 class="h3 fw-semibold mb-1">Apply Leave</h1>
+@section('content')
+<div class="animate__animated animate__fadeIn">
+    <!-- Page Header -->
+    <div class="mb-4 animate__animated animate__fadeInLeft">
+        <h1 class="h3 fw-bold mb-1 text-dark">Apply Leave</h1>
+        <p class="text-secondary small">Request time off and manage your leave applications.</p>
+    </div>
+
+    <!-- Important Information Alert -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.1s; background: rgba(79, 70, 229, 0.05);">
+        <div class="card-body p-3 d-flex align-items-start gap-3">
+            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; flex-shrink: 0;">
+                <i class="fas fa-info-circle"></i>
             </div>
-
-            <!-- Information Alert -->
-            <div class="alert alert-primary bg-primary bg-opacity-10 border-0 rounded-3 mb-4" style="background-color: #E8F4FD !important;">
-                <div class="d-flex gap-2">
-                    <i class="fas fa-info-circle text-primary mt-1"></i>
-                    <div>
-                        <strong class="text-primary d-block mb-1">Information</strong>
-                        <small class="text-secondary">Please ensure all leave applications are submitted at least 3 days in advance. Emergency leaves require proper documentation. Your leave request will be reviewed by your supervisor and HR department.</small>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Apply Leave Card -->
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-body p-4 p-lg-5 text-center">
-                    <div class="mb-4">
-                        <img src="https://img.freepik.com/free-vector/appointment-booking-concept-illustration_114360-448.jpg" alt="Apply Leave" class="rounded-circle" style="width: 180px; height: 180px; object-fit: cover; background: #F0F4FF;">
-                    </div>
-                    <h4 class="fw-semibold mb-2">Submit Your Leave Application</h4>
-                    <p class="text-secondary mb-4">Click the button below to fill out and submit your leave application form</p>
-                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#leaveModal">
-                        <i class="fas fa-paper-plane me-2"></i> Apply for Leave
-                    </button>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Leave Application Modal -->
-    <div class="modal fade" id="leaveModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-semibold">Leave Application Form</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="leaveApplicationForm" method="POST" action="{{ route('employee.apply-leave.store') }}">
-                        @csrf
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Leave Type <span class="text-danger">*</span></label>
-                            <select class="form-select form-select-sm" name="leave_type_id" required>
-                                <option value="" selected disabled>Select leave type</option>
-                                @foreach($leaveTypes as $leaveType)
-                                    <option value="{{ $leaveType->id }}">{{ $leaveType->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <label class="form-label small fw-medium">Start Date <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control form-control-sm" name="start_date" required min="{{ date('Y-m-d') }}">
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label small fw-medium">End Date <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control form-control-sm" name="end_date" required min="{{ date('Y-m-d') }}">
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-medium">Reason <span class="text-danger">*</span></label>
-                            <textarea class="form-control form-control-sm" name="reason" rows="3" placeholder="Please provide a reason for your leave..." required maxlength="1000"></textarea>
-                            <small class="text-muted">Maximum 1000 characters</small>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" form="leaveApplicationForm" class="btn btn-primary">
-                        <i class="fas fa-paper-plane me-2"></i>Submit Application
-                    </button>
-                </div>
+            <div>
+                <strong class="text-primary d-block mb-1">Leave Policy Guidelines</strong>
+                <p class="text-secondary small mb-0">Please submit your leave requests at least 3 days in advance. Emergency leaves require immediate notification to your supervisor. All requests are subject to approval by HR and management.</p>
             </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const startDateInput = document.querySelector('input[name="start_date"]');
-            const endDateInput = document.querySelector('input[name="end_date"]');
-            const leaveForm = document.getElementById('leaveApplicationForm');
-            
-            // Update end date min when start date changes
+    <!-- Main Application Card -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+        <div class="card-body p-5 text-center">
+            <!-- Illustration/Image -->
+            <div class="mb-4">
+                <div class="bg-primary bg-opacity-10 rounded-circle mx-auto d-flex align-items-center justify-content-center shadow-sm" style="width: 140px; height: 140px; border: 4px solid white;">
+                    <img src="https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=200&h=200&fit=crop" alt="Apply Leave" class="rounded-circle shadow-sm" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+            </div>
+
+            <!-- Title and Description -->
+            <h4 class="fw-bold text-dark mb-2">Submit Your Leave Application</h4>
+            <p class="text-secondary small mb-4">Click the button below to open the application form.<br>Make sure to specify the leave type and duration correctly.</p>
+
+            <!-- Apply Button -->
+            <button class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm hover-lift transition-all" data-bs-toggle="modal" data-bs-target="#leaveModal">
+                <i class="fas fa-paper-plane me-2"></i>Apply for Leave
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Leave Application Modal -->
+<div class="modal fade" id="leaveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-light border-0 py-3 px-4">
+                <h5 class="modal-title fw-bold text-dark">Leave Application Form</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="leaveApplicationForm" method="POST" action="{{ route('employee.apply-leave.store') }}">
+                    @csrf
+                    
+                    <!-- Leave Type -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-secondary">Leave Type <span class="text-danger">*</span></label>
+                        <select class="form-select rounded-3 @error('leave_type_id') is-invalid @enderror" name="leave_type_id" required shadow-none>
+                            <option value="" selected disabled>Select leave type</option>
+                            @foreach($leaveTypes as $leaveType)
+                                <option value="{{ $leaveType->id }}" {{ old('leave_type_id') == $leaveType->id ? 'selected' : '' }}>{{ $leaveType->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('leave_type_id')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <!-- Dates Row -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold small text-secondary">Start Date <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 rounded-start-3"><i class="far fa-calendar-alt text-secondary"></i></span>
+                                <input type="date" class="form-control rounded-end-3 border-start-0 @error('start_date') is-invalid @enderror" name="start_date" value="{{ old('start_date', date('Y-m-d')) }}" required min="{{ date('Y-m-d') }}">
+                            </div>
+                            @error('start_date')
+                                <div class="invalid-feedback d-block small">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold small text-secondary">End Date <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 rounded-start-3"><i class="far fa-calendar-check text-secondary"></i></span>
+                                <input type="date" class="form-control rounded-end-3 border-start-0 @error('end_date') is-invalid @enderror" name="end_date" value="{{ old('end_date', date('Y-m-d')) }}" required min="{{ date('Y-m-d') }}">
+                            </div>
+                            @error('end_date')
+                                <div class="invalid-feedback d-block small">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <!-- Reason -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-secondary">Reason for Leave <span class="text-danger">*</span></label>
+                        <textarea class="form-control rounded-3 @error('reason') is-invalid @enderror" name="reason" rows="4" placeholder="Briefly explain the reason for your leave request..." required maxlength="1000">{{ old('reason') }}</textarea>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-muted" id="charCount">0/1000 characters</small>
+                            @error('reason')
+                                <div class="invalid-feedback d-block small">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light rounded-pill w-50 fw-bold py-2" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary rounded-pill w-50 fw-bold py-2 shadow-sm" id="submitBtn">
+                            <i class="fas fa-paper-plane me-2"></i>Submit Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const startDateInput = document.querySelector('input[name="start_date"]');
+        const endDateInput = document.querySelector('input[name="end_date"]');
+        const reasonTextarea = document.querySelector('textarea[name="reason"]');
+        const charCount = document.getElementById('charCount');
+        const leaveForm = document.getElementById('leaveApplicationForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Character count for reason
+        if (reasonTextarea) {
+            reasonTextarea.addEventListener('input', function() {
+                const length = this.value.length;
+                charCount.textContent = `${length}/1000 characters`;
+                if (length > 1000) {
+                    charCount.classList.add('text-danger');
+                } else {
+                    charCount.classList.remove('text-danger');
+                }
+            });
+        }
+        
+        // Update end date min when start date changes
+        if (startDateInput && endDateInput) {
             startDateInput.addEventListener('change', function() {
                 endDateInput.min = this.value;
                 if (endDateInput.value && endDateInput.value < this.value) {
                     endDateInput.value = this.value;
                 }
             });
-            
-            // Form validation before submit
+        }
+        
+        // Form validation and loading state
+        if (leaveForm) {
             leaveForm.addEventListener('submit', function(e) {
                 const startDate = new Date(startDateInput.value);
                 const endDate = new Date(endDateInput.value);
                 
                 if (endDate < startDate) {
                     e.preventDefault();
-                    showToast('End date must be after or equal to start date.', 'error');
+                    alert('End date must be after or equal to start date.');
                     return false;
                 }
                 
                 // Prevent double submission
-                const submitBtn = document.querySelector('button[type="submit"]');
                 if (submitBtn.disabled) {
                     e.preventDefault();
                     return false;
                 }
                 
-                // Show loading state on submit button
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
             });
-        });
-    </script>
-    @stack('scripts')
-</body>
-</html>
+        }
+
+        // Show modal if there are validation errors
+        @if($errors->any())
+            var myModal = new bootstrap.Modal(document.getElementById('leaveModal'));
+            myModal.show();
+        @endif
+    });
+</script>
+@endpush
+
+<style>
+    .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important; }
+    .form-control:focus, .form-select:focus { border-color: #4F46E5; box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.1); }
+</style>

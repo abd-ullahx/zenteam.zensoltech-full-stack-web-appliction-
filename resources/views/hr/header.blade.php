@@ -114,7 +114,7 @@
                 <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="text-white text-end d-none d-sm-block profile-text">
                         <div class="fw-semibold profile-name">{{ Auth::user()?->name ?? 'Guest' }}</div>
-                        <small class="text-white-50 profile-clock" id="realtime-clock">{{ now()->format('M d, h:i A') }}</small>
+                        <small class="text-white-50 profile-clock" id="realtime-clock">{{ now('Asia/Karachi')->format('M d, h:i A') }}</small>
                     </div>
                     <div class="profile-icon d-flex align-items-center justify-content-center">
                         <i class="fas fa-user"></i>
@@ -186,6 +186,38 @@
 <script src="{{ asset('js/shared/notifications.js') }}"></script>
 <!-- HR Panel JS -->
 <script src="{{ asset('js/hr.js') }}"></script>
+
+<!-- Real-time Clock Script -->
+<script>
+function updateClock() {
+    const options = { 
+        timeZone: 'Asia/Karachi',
+        month: 'short', 
+        day: '2-digit', 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+    };
+    
+    const formatter = new Intl.DateTimeFormat('en-US', options);
+    const now = new Date();
+    
+    // Format: "May 07, 05:01 PM"
+    const formattedDate = formatter.format(now)
+        .replace(/\//g, '-')
+        .replace(',', '');
+    
+    const clockElement = document.getElementById('realtime-clock');
+    if (clockElement) {
+        clockElement.textContent = formattedDate;
+    }
+}
+
+// Initial call
+updateClock();
+// Update every minute
+setInterval(updateClock, 60000);
+</script>
 
 <!-- Prevent Back Button After Logout -->
 <script>

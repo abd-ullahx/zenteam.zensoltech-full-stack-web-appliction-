@@ -93,13 +93,7 @@
             'role' => 'employee',
         ],
         */
-        'daily_updates' => [
-            'route' => 'employee.daily-updates',
-            'activeRoutes' => ['employee.daily-updates'],
-            'label' => 'Daily Updates',
-            'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>',
-            'role' => 'employee',
-        ],
+
         'manual_attendance' => [
             'route' => 'employee.manual-attendance',
             'activeRoutes' => ['employee.manual-attendance'],
@@ -171,7 +165,7 @@
                 <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="text-white text-end d-none d-sm-block profile-text">
                         <div class="fw-semibold profile-name">{{ Auth::user()?->name ?? 'Guest' }}</div>
-                        <small class="text-white-50 profile-clock" id="realtime-clock">{{ now()->format('M d, h:i A') }}</small>
+                        <small class="text-white-50 profile-clock" id="realtime-clock">{{ now('Asia/Karachi')->format('M d, h:i A') }}</small>
                     </div>
                     <div class="profile-icon d-flex align-items-center justify-content-center">
                         <i class="fas fa-user"></i>
@@ -290,6 +284,38 @@
 <script src="{{ asset('js/shared/notifications.js') }}"></script>
 <!-- Employee Panel JS -->
 <script src="{{ asset('js/employee.js') }}"></script>
+
+<!-- Real-time Clock Script -->
+<script>
+function updateClock() {
+    const options = { 
+        timeZone: 'Asia/Karachi',
+        month: 'short', 
+        day: '2-digit', 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+    };
+    
+    const formatter = new Intl.DateTimeFormat('en-US', options);
+    const now = new Date();
+    
+    // Format: "May 07, 05:08 PM"
+    const formattedDate = formatter.format(now)
+        .replace(/\//g, '-')
+        .replace(',', '');
+    
+    const clockElement = document.getElementById('realtime-clock');
+    if (clockElement) {
+        clockElement.textContent = formattedDate;
+    }
+}
+
+// Initial call
+updateClock();
+// Update every minute
+setInterval(updateClock, 60000);
+</script>
 
 <!-- Prevent Back Button After Logout -->
 <script>

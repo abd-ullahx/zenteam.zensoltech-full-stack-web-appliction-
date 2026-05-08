@@ -15,7 +15,26 @@ class NotificationController extends Controller
      */
     public function index()
     {
-        return view('hr.notifications');
+        $user = Auth::user();
+        $hasIsRead = Schema::hasColumn('notifications', 'is_read');
+        
+        $totalCount = Notification::where('user_id', $user->id)->count();
+        $unreadCount = $hasIsRead 
+            ? Notification::where('user_id', $user->id)->unread()->count()
+            : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
+        
+        $actionNeededCount = Notification::where('user_id', $user->id)
+            ->whereNull('read_at')
+            ->whereIn('type', ['leave', 'task', 'attendance', 'action', 'manual_attendance', 'candidate'])
+            ->count();
+
+        $stats = [
+            'total' => $totalCount,
+            'unread' => $unreadCount,
+            'action_required' => $actionNeededCount
+        ];
+
+        return view('hr.notifications', compact('stats'));
     }
     
     /**
@@ -175,12 +194,12 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $perPage = $request->get('per_page', 15);
+        $search = $request->get('search');
         
         $hasIsRead = Schema::hasColumn('notifications', 'is_read');
         
-        $notifications = Notification::where('user_id', $user->id)
-            ->orderBy('created_at', 'desc')
-            ->paginate($perPage);
+        $query = Notification::where('user_id', $user->id);
+        $notifications = $query->orderBy('created_at', 'desc')->paginate($perPage);
         
         $formattedNotifications = $notifications->map(function ($notification) use ($hasIsRead) {
             return [
@@ -202,28 +221,24 @@ class NotificationController extends Controller
             ? Notification::where('user_id', $user->id)->unread()->count()
             : Notification::where('user_id', $user->id)->whereNull('read_at')->count();
         
-        $readCount = $totalCount - $unreadCount;
-        
-        // Count notifications requiring action (unread leave, task, attendance related)
         $actionNeededCount = Notification::where('user_id', $user->id)
             ->whereNull('read_at')
-            ->where(function($query) {
-                $query->where('type', 'leave')
-                      ->orWhere('type', 'task')
-                      ->orWhere('type', 'attendance')
-                      ->orWhere('type', 'action')
-                      ->orWhere('type', 'manual_attendance')
-                      ->orWhere('type', 'candidate');
-            })
+            ->whereIn('type', ['leave', 'task', 'attendance', 'action', 'manual_attendance', 'candidate'])
             ->count();
+            
+        $html = view('hr.partials.notification-items', ['notifications' => $notifications])->render();
+        $pagination = $notifications->links('pagination::bootstrap-5')->render();
         
         return response()->json([
+            'html' => $html,
+            'pagination' => $pagination,
+            'stats' => [
+                'total' => $totalCount,
+                'unread' => $unreadCount,
+                'action_required' => $actionNeededCount
+            ],
             'notifications' => $formattedNotifications,
-            'total_count' => $totalCount,
-            'unread_count' => $unreadCount,
-            'read_count' => $readCount,
-            'action_needed_count' => $actionNeededCount,
-            'pagination' => [
+            'pagination_data' => [
                 'current_page' => $notifications->currentPage(),
                 'last_page' => $notifications->lastPage(),
                 'per_page' => $notifications->perPage(),

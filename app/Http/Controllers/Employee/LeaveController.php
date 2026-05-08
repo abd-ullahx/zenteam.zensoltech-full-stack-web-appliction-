@@ -27,7 +27,7 @@ class LeaveController extends Controller
         $leaveRequests = LeaveRequest::where('user_id', $user->id)
             ->with('leaveType')
             ->orderBy('created_at', 'desc')
-            ->paginate(15);
+            ->paginate(5);
 
         return view('employee.my-leaves', compact('leaveRequests'));
     }
@@ -261,7 +261,7 @@ class LeaveController extends Controller
             ->with('leaveType')
             ->whereIn('status', ['approved', 'rejected', 'cancelled'])
             ->orderBy('created_at', 'desc')
-            ->paginate(20);
+            ->paginate(5);
 
         return view('employee.leave.history', compact('leaveRequests'));
     }

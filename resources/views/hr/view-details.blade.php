@@ -92,8 +92,8 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
                         </div>
                     </div>
                     <div>
-                        <h2 class="h4 fw-semibold mb-1">{{ Auth::user()->name }}</h2>
-                        <p class="text-muted mb-0">Profile {{ $profileCompletionPercent }}% Complete</p>
+                        <h2 class="h4 fw-semibold mb-1">{{ $user->name }}</h2>
+                        <p class="text-muted mb-0">Employee ID: {{ $profile->employee_id ?? 'N/A' }} • Profile {{ $profileCompletionPercent }}% Complete</p>
                     </div>
                 </div>
                 

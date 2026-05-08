@@ -38,60 +38,47 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function initHRCharts() {
     try {
-        // Track initialized charts to prevent re-initialization
-        if (window.hrChartsInitialized) {
-            return;
-        }
+        if (window.hrChartsInitialized) return;
         
-        // Recruitment Pipeline Chart
+        // --- 1. Recruitment Pipeline Chart ---
         const recruitmentChart = document.getElementById('recruitmentChart');
         if (recruitmentChart && typeof Chart !== 'undefined') {
-            // Destroy existing chart if any
-            if (window.recruitmentChartInstance) {
-                window.recruitmentChartInstance.destroy();
-            }
+            if (window.recruitmentChartInstance) window.recruitmentChartInstance.destroy();
             
-            const recruitmentCtx = recruitmentChart.getContext('2d');
-            const recruitmentData = window.recruitmentData || [0, 0, 0, 0, 0];
-            const maxValue = Math.max(...recruitmentData);
+            const ctx = recruitmentChart.getContext('2d');
             
-            // Calculate dynamic Y-axis max and step size
-            let yAxisMax = 10;
-            let stepSize = 1;
+            // Create Gradients
+            const gradApplied = ctx.createLinearGradient(0, 0, 0, 300);
+            gradApplied.addColorStop(0, 'rgba(99, 102, 241, 1)');
+            gradApplied.addColorStop(1, 'rgba(99, 102, 241, 0.6)');
             
-            if (maxValue > 0) {
-                // Round up to nearest nice number
-                if (maxValue <= 10) {
-                    yAxisMax = Math.ceil(maxValue / 2) * 2;
-                    stepSize = 2;
-                } else if (maxValue <= 50) {
-                    yAxisMax = Math.ceil(maxValue / 10) * 10;
-                    stepSize = 10;
-                } else if (maxValue <= 100) {
-                    yAxisMax = Math.ceil(maxValue / 20) * 20;
-                    stepSize = 20;
-                } else {
-                    yAxisMax = Math.ceil(maxValue / 50) * 50;
-                    stepSize = 50;
-                }
-            }
+            const gradInterview = ctx.createLinearGradient(0, 0, 0, 300);
+            gradInterview.addColorStop(0, 'rgba(20, 184, 166, 1)');
+            gradInterview.addColorStop(1, 'rgba(20, 184, 166, 0.6)');
             
-            window.recruitmentChartInstance = new Chart(recruitmentCtx, {
+            const gradOffer = ctx.createLinearGradient(0, 0, 0, 300);
+            gradOffer.addColorStop(0, 'rgba(249, 115, 22, 1)');
+            gradOffer.addColorStop(1, 'rgba(249, 115, 22, 0.6)');
+            
+            const gradHired = ctx.createLinearGradient(0, 0, 0, 300);
+            gradHired.addColorStop(0, 'rgba(34, 197, 94, 1)');
+            gradHired.addColorStop(1, 'rgba(34, 197, 94, 0.6)');
+
+            const recruitmentData = window.recruitmentData || [0, 0, 0, 0];
+            const maxValue = Math.max(...recruitmentData, 5);
+            const yAxisMax = Math.ceil(maxValue * 1.2 / 2) * 2;
+
+            window.recruitmentChartInstance = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: ['Applied', 'Screened', 'Interview', 'Offer', 'Hired'],
+                    labels: window.recruitmentLabels || ['Applied', 'Interviewed', 'Offer Sent', 'Hired'],
                     datasets: [{
                         label: 'Candidates',
                         data: recruitmentData,
-                        backgroundColor: [
-                            'rgba(102, 126, 234, 0.8)',
-                            'rgba(118, 75, 162, 0.8)',
-                            'rgba(17, 153, 142, 0.8)',
-                            'rgba(252, 74, 26, 0.8)',
-                            'rgba(56, 239, 125, 0.8)'
-                        ],
-                        borderRadius: 8,
+                        backgroundColor: [gradApplied, gradInterview, gradOffer, gradHired],
+                        borderRadius: 12,
                         borderSkipped: false,
+                        barThickness: 50,
                     }]
                 },
                 options: {
@@ -100,28 +87,26 @@ function initHRCharts() {
                     plugins: {
                         legend: { display: false },
                         tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return `Candidates: ${context.parsed.y}`;
-                                }
-                            }
+                            backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                            padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            cornerRadius: 8,
+                            displayColors: false
                         }
                     },
                     scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#6b7280', font: { size: 12, weight: '500' } }
+                        },
                         y: {
                             beginAtZero: true,
                             max: yAxisMax,
+                            grid: { color: '#f3f4f6', borderDash: [5, 5] },
                             ticks: { 
-                                stepSize: stepSize,
-                                callback: function(value) {
-                                    if (Math.floor(value) === value) {
-                                        return value;
-                                    }
-                                }
-                            },
-                            title: {
-                                display: true,
-                                text: 'Number of Candidates'
+                                stepSize: Math.ceil(yAxisMax / 5),
+                                color: '#9ca3af'
                             }
                         }
                     }
@@ -129,32 +114,50 @@ function initHRCharts() {
             });
         }
         
-        // Attendance Trend Chart
+        // --- 2. Attendance Trend Chart ---
         const attendanceChart = document.getElementById('attendanceChart');
         if (attendanceChart && typeof Chart !== 'undefined') {
-            // Destroy existing chart if any
-            if (window.attendanceChartInstance) {
-                window.attendanceChartInstance.destroy();
-            }
+            if (window.attendanceChartInstance) window.attendanceChartInstance.destroy();
             
-            const attendanceCtx = attendanceChart.getContext('2d');
+            const ctx = attendanceChart.getContext('2d');
             
-            window.attendanceChartInstance = new Chart(attendanceCtx, {
+            // Create Area Gradients
+            const gradPresent = ctx.createLinearGradient(0, 0, 0, 300);
+            gradPresent.addColorStop(0, 'rgba(34, 197, 94, 0.2)');
+            gradPresent.addColorStop(1, 'rgba(34, 197, 94, 0)');
+            
+            const gradAbsent = ctx.createLinearGradient(0, 0, 0, 300);
+            gradAbsent.addColorStop(0, 'rgba(239, 68, 68, 0.2)');
+            gradAbsent.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            
+            window.attendanceChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels: window.attendanceLabels || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
                     datasets: [{
                         label: 'Present',
                         data: window.attendancePresent || [0, 0, 0, 0, 0],
-                        borderColor: 'rgba(56, 239, 125, 1)',
-                        backgroundColor: 'rgba(56, 239, 125, 0.1)',
+                        borderColor: '#22c55e',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#22c55e',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        backgroundColor: gradPresent,
                         fill: true,
                         tension: 0.4
                     }, {
                         label: 'Absent',
                         data: window.attendanceAbsent || [0, 0, 0, 0, 0],
-                        borderColor: 'rgba(252, 74, 26, 1)',
-                        backgroundColor: 'rgba(252, 74, 26, 0.1)',
+                        borderColor: '#ef4468',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#ef4468',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        backgroundColor: gradAbsent,
                         fill: true,
                         tension: 0.4
                     }]
@@ -162,67 +165,101 @@ function initHRCharts() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
                         legend: {
-                            position: 'bottom',
-                            labels: { usePointStyle: true }
+                            position: 'top',
+                            align: 'end',
+                            labels: { 
+                                usePointStyle: true, 
+                                pointStyle: 'circle',
+                                padding: 20,
+                                font: { size: 12, weight: '600' }
+                            }
                         }
                     },
                     scales: {
-                        y: { beginAtZero: true }
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f3f4f6' },
+                            ticks: { color: '#9ca3af' }
+                        }
                     }
                 }
             });
         }
         
-        // Leave Distribution Chart
+        // --- 3. Leave Distribution Chart ---
         const leaveChart = document.getElementById('leaveChart');
         if (leaveChart && typeof Chart !== 'undefined') {
-            // Destroy existing chart if any
-            if (window.leaveChartInstance) {
-                window.leaveChartInstance.destroy();
-            }
+            if (window.leaveChartInstance) window.leaveChartInstance.destroy();
             
-            const leaveCtx = leaveChart.getContext('2d');
-            
-            window.leaveChartInstance = new Chart(leaveCtx, {
+            const ctx = leaveChart.getContext('2d');
+            const leaveData = window.leaveData || [0];
+            const totalLeaves = leaveData.reduce((a, b) => a + b, 0);
+
+            window.leaveChartInstance = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
-                    labels: window.leaveLabels || ['Annual', 'Sick', 'Casual', 'Other'],
+                    labels: window.leaveLabels || ['No Data'],
                     datasets: [{
-                        data: window.leaveData || [0, 0, 0, 0],
-                        backgroundColor: window.leaveColors || [
-                            'rgba(102, 126, 234, 0.8)',
-                            'rgba(118, 75, 162, 0.8)',
-                            'rgba(17, 153, 142, 0.8)',
-                            'rgba(200, 200, 200, 0.5)'
-                        ],
-                        borderWidth: 0
+                        data: leaveData.length ? leaveData : [1],
+                        backgroundColor: window.leaveColors || ['#f3f4f6'],
+                        hoverOffset: 15,
+                        borderWidth: 4,
+                        borderColor: '#fff',
+                        borderRadius: 5
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    cutout: '75%',
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { usePointStyle: true }
+                            labels: { 
+                                usePointStyle: true, 
+                                padding: 15,
+                                font: { size: 12 } 
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(17, 24, 39, 0.9)',
+                            padding: 12,
+                            cornerRadius: 8
                         }
                     }
-                }
+                },
+                plugins: [{
+                    id: 'centerText',
+                    beforeDraw(chart) {
+                        const { width, height, ctx } = chart;
+                        ctx.save();
+                        const centerX = width / 2;
+                        const centerY = height / 2;
+                        
+                        // Main Number
+                        ctx.font = 'bold 28px Inter, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#111827';
+                        ctx.fillText(totalLeaves, centerX, centerY - 8);
+                        
+                        // Label text
+                        ctx.font = '500 11px Inter, sans-serif';
+                        ctx.fillStyle = '#6b7280';
+                        ctx.fillText('TOTAL LEAVES', centerX, centerY + 12);
+                        ctx.restore();
+                    }
+                }]
             });
         }
         
-        // Mark charts as initialized
         window.hrChartsInitialized = true;
-
     } catch (error) {
-        // Silent fail - charts are not critical
-        // Silent fail - charts are optional and will retry on next page load
-        // Only show toast for critical errors (Chart.js not loaded at all)
-        if (window.uiManager && typeof Chart === 'undefined') {
-            window.uiManager.showToast('Chart library not loaded. Please refresh the page.', 'error');
-        }
+        console.error('Chart Error:', error);
     }
 }
 

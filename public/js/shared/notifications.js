@@ -833,13 +833,17 @@ class NotificationManager {
     }
     
     async markAllAsRead() {
+        this.performMarkAllAsRead();
+    }
+
+    async performMarkAllAsRead() {
         const btn = this.markAllBtn;
-        const originalText = btn?.textContent || 'Mark all as read';
+        const originalText = btn?.innerHTML || 'Mark all as read';
         
         try {
             // Show loading state
             if (btn) {
-                btn.textContent = 'Processing...';
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
                 btn.disabled = true;
             }
             
@@ -874,6 +878,11 @@ class NotificationManager {
                 if (window.uiManager) {
                     window.uiManager.showToast('All notifications marked as read', 'success');
                 }
+
+                // If we are on the notifications page, reload the list
+                if (typeof fetchNotifications === 'function') {
+                    fetchNotifications();
+                }
             } else {
                 throw new Error(data.message || 'Failed to mark all as read');
             }
@@ -885,7 +894,7 @@ class NotificationManager {
         } finally {
             // Restore button state
             if (btn) {
-                btn.textContent = originalText;
+                btn.innerHTML = originalText;
                 btn.disabled = false;
             }
         }

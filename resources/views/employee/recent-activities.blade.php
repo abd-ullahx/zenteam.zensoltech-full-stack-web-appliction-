@@ -1,87 +1,87 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recent Activities | ZenTeams</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
-</head>
-<body>
-    @include('employee.header')
+@extends('layouts.employee')
 
-    <main class="main-content flex-grow-1 p-3 p-lg-4">
-        <div class="container-fluid">
-            <!-- Flash Messages -->
-            @include('employee.partials.flash-messages')
+@section('title', 'Recent Activities')
 
-            <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Recent Activities</h4>
-            <p class="text-secondary mb-0">View all your recent activities and updates</p>
+@section('content')
+<div class="animate__animated animate__fadeIn">
+    <!-- Page Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div class="animate__animated animate__fadeInLeft">
+            <h1 class="h3 fw-bold mb-1 text-dark">Activity Audit</h1>
+            <p class="text-secondary small mb-0">A comprehensive record of your latest actions and system updates.</p>
         </div>
-        <a href="{{ route('employee.dashboard') }}" class="btn btn-outline-primary">
-            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
-        </a>
+        <div class="animate__animated animate__fadeInRight">
+            <a href="{{ route('employee.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-4 shadow-sm hover-lift bg-white fw-bold">
+                <i class="fas fa-arrow-left me-2"></i> Dashboard
+            </a>
+        </div>
     </div>
 
-            <!-- Activity Timeline -->
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="card-body p-0">
-                    @forelse($groupedActivities as $date => $activities)
-                        <!-- Date Header -->
-                        <div class="bg-light px-4 py-3 border-bottom">
-                            <h6 class="fw-semibold mb-0 text-secondary">
-                                @if(\Carbon\Carbon::parse($date)->isToday())
-                                    Today
-                                @elseif(\Carbon\Carbon::parse($date)->isYesterday())
-                                    Yesterday
-                                @else
-                                    {{ \Carbon\Carbon::parse($date)->format('F d, Y') }}
-                                @endif
-                            </h6>
-                        </div>
-                        
-                        <!-- Activities for this date -->
-                        <div class="list-group list-group-flush">
-                            @foreach($activities as $activity)
-                            <div class="list-group-item d-flex align-items-center gap-3 p-3 border-bottom">
-                                <div class="{{ $activity['badge_class'] }} rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px;">
-                                    <i class="fas {{ $activity['icon'] }}"></i>
-                                </div>
-                                <div class="flex-grow-1 min-w-0">
-                                    <h6 class="fw-semibold mb-1 text-truncate">{{ $activity['title'] }}</h6>
-                                    <p class="text-secondary small mb-1">{{ $activity['description'] }}</p>
-                                    <small class="text-muted">
-                                        <i class="far fa-clock me-1"></i> 
-                                        {{ $activity['time']->format('g:i A') }}
-                                    </small>
-                                </div>
-                                <div class="flex-shrink-0 d-none d-sm-block">
-                                    <span class="badge bg-light text-secondary">
-                                        {{ $activity['time']->diffForHumans() }}
-                                    </span>
-                                </div>
-                            </div>
-                            @endforeach
-                        </div>
-                    @empty
-                        <div class="text-center py-5">
-                            <div class="mb-3">
-                                <i class="fas fa-inbox fa-3x text-muted"></i>
-                            </div>
-                            <h5 class="text-secondary mb-2">No recent activities</h5>
-                            <p class="text-muted mb-0">You don't have any recent activities to display.</p>
-                        </div>
-                    @endforelse
+    <!-- Activity Log Card -->
+    <div class="card border-0 shadow-sm rounded-5 bg-white overflow-hidden animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+        <div class="card-body p-0">
+            @forelse($groupedActivities as $date => $activities)
+                <!-- Date Section Header -->
+                <div class="bg-primary bg-opacity-05 px-4 py-3 border-bottom border-top border-light-subtle first-item-rounded">
+                    <h6 class="fw-bold mb-0 text-primary small text-uppercase tracking-wider">
+                        <i class="far fa-calendar-alt me-2"></i>
+                        @if(\Carbon\Carbon::parse($date)->isToday())
+                            Today
+                        @elseif(\Carbon\Carbon::parse($date)->isYesterday())
+                            Yesterday
+                        @else
+                            {{ \Carbon\Carbon::parse($date)->format('F d, Y') }}
+                        @endif
+                    </h6>
                 </div>
-            </div>
+                
+                <!-- Activities Group -->
+                <div class="activity-group">
+                    @foreach($activities as $activity)
+                    <div class="d-flex align-items-center gap-3 p-4 border-bottom hover-bg-light transition-all">
+                        <div class="stat-icon {{ $activity['badge_class'] }} rounded-4 d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm" style="width: 45px; height: 45px;">
+                            <i class="fas {{ $activity['icon'] }} small"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h6 class="fw-bold text-dark mb-1 text-truncate">{{ $activity['title'] }}</h6>
+                                <span class="badge rounded-pill bg-light text-secondary border extra-small fw-bold d-none d-sm-inline-block">
+                                    {{ $activity['time']->diffForHumans() }}
+                                </span>
+                            </div>
+                            <p class="text-secondary small mb-1 line-height-relaxed">{{ $activity['description'] }}</p>
+                            <div class="d-flex align-items-center gap-2">
+                                <small class="text-muted extra-small">
+                                    <i class="far fa-clock me-1 text-primary"></i> 
+                                    {{ $activity['time']->format('g:i A') }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+            @empty
+                <div class="text-center py-5">
+                    <div class="stat-icon bg-light text-secondary mx-auto mb-4 shadow-none" style="width: 80px; height: 80px;">
+                        <i class="fas fa-stream fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-2">No activity recorded</h5>
+                    <p class="text-secondary small mb-0">Your recent actions and system logs will appear here.</p>
+                </div>
+            @endforelse
         </div>
-    </main>
+    </div>
+</div>
+@endsection
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    @stack('scripts')
-</body>
-</html>
+@style
+<style>
+    .line-height-relaxed { line-height: 1.6; }
+    .extra-small { font-size: 0.7rem; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .bg-primary-opacity-05 { background-color: rgba(79, 70, 229, 0.05); }
+    .stat-icon { display: flex; align-items: center; justify-content: center; }
+    .hover-bg-light:hover { background-color: rgba(0,0,0,0.01); }
+    .first-item-rounded:first-child { border-top: none; }
+</style>
+@endstyle

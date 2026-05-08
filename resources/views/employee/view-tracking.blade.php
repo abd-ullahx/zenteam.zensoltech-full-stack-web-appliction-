@@ -1,54 +1,92 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Application Tracking | ZenTeams</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('css/employee-dashboard.css') }}">
-</head>
-<body>
-    @include('employee.header')
+@extends('layouts.employee')
 
-    <main class="main-content flex-grow-1 p-3 p-lg-4">
-            <div class="container-fluid">
-                <!-- Flash Messages -->
-                @include('employee.partials.flash-messages')
+@section('title', 'Application Tracking')
 
-                <h1 class="h3 fw-semibold mb-4">Application Tracking</h1>
-                
-                <div class="card border-0 shadow-sm rounded-4 p-4">
-                    <div class="timeline">
-                        @forelse($trackingSteps as $step)
-                            <div class="timeline-item {{ $step['status'] }}">
-                                <div class="timeline-icon {{ $step['status'] }}">
-                                    <i class="fas {{ $step['status'] === 'completed' ? 'fa-check' : ($step['status'] === 'in_progress' ? 'fa-spinner fa-spin' : 'fa-clock') }}"></i>
-                                </div>
-                                <div class="timeline-content d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                    <div>
-                                        <h5 class="fw-semibold mb-1">{{ $step['title'] }}</h5>
-                                        <p class="text-secondary small mb-1">{{ $step['description'] }}</p>
-                                        <small class="text-muted">{{ $step['date'] ?? 'Pending' }}</small>
-                                    </div>
-                                    <span class="badge-status badge-{{ $step['status'] }}">
-                                        {{ $step['status'] === 'completed' ? 'Completed' : ($step['status'] === 'in_progress' ? 'In Progress' : 'Pending') }}
-                                    </span>
-                                </div>
-                            </div>
-                        @empty
-                            <div class="alert alert-info text-center">
-                                <i class="fas fa-info-circle me-2"></i>
-                                No applications found. <a href="{{ route('employee.available-jobs') }}">Apply for jobs</a> to track your progress.
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
-            </div>
-        </main>
+@section('content')
+<div class="animate__animated animate__fadeIn">
+    <!-- Page Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+        <div class="animate__animated animate__fadeInLeft">
+            <h1 class="h3 fw-bold mb-1 text-dark">Application Status</h1>
+            <p class="text-secondary small mb-0">Monitor your recruitment journey and upcoming milestones.</p>
+        </div>
+        <div class="animate__animated animate__fadeInRight">
+            <a href="{{ route('employee.available-jobs') }}" class="btn btn-primary rounded-pill px-4 shadow-sm hover-lift fw-bold">
+                <i class="fas fa-search me-2"></i> Browse More Jobs
+            </a>
+        </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    @stack('scripts')
-</body>
-</html>
+
+    <!-- Tracking Timeline Card -->
+    <div class="card border-0 shadow-sm rounded-5 bg-white overflow-hidden animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+        <div class="card-body p-4 p-xl-5">
+            <div class="timeline-modern">
+                @forelse($trackingSteps as $step)
+                    <div class="timeline-item-modern mb-5 position-relative ps-5">
+                        <!-- Connector Line -->
+                        @if(!$loop->last)
+                            <div class="timeline-connector position-absolute start-0 h-100 border-start border-2 border-dashed border-light-subtle" style="left: 19px !important; top: 40px; z-index: 0;"></div>
+                        @endif
+
+                        <!-- Timeline Icon -->
+                        <div class="timeline-dot-wrapper position-absolute start-0 top-0 d-flex align-items-center justify-content-center bg-white" style="width: 40px; height: 40px; z-index: 1;">
+                            <div class="stat-icon {{ $step['status'] === 'completed' ? 'bg-success' : ($step['status'] === 'in_progress' ? 'bg-primary' : 'bg-light text-secondary') }} text-white shadow-sm" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                <i class="fas {{ $step['status'] === 'completed' ? 'fa-check' : ($step['status'] === 'in_progress' ? 'fa-spinner fa-spin' : 'fa-clock') }}"></i>
+                            </div>
+                        </div>
+
+                        <!-- Content Card -->
+                        <div class="p-4 rounded-5 border bg-light bg-opacity-50 hover-lift transition-all">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-1">{{ $step['title'] }}</h5>
+                                    <p class="text-secondary small mb-2 line-height-relaxed">{{ $step['description'] }}</p>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge rounded-pill bg-white text-secondary border px-3 py-1 extra-small fw-bold">
+                                            <i class="far fa-calendar-alt me-1"></i> {{ $step['date'] ?? 'Upcoming' }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div>
+                                    @if($step['status'] === 'completed')
+                                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-10 px-3 py-2 small fw-bold">
+                                            Completed
+                                        </span>
+                                    @elseif($step['status'] === 'in_progress')
+                                        <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 px-3 py-2 small fw-bold animate__animated animate__pulse animate__infinite">
+                                            In Progress
+                                        </span>
+                                    @else
+                                        <span class="badge rounded-pill bg-light text-secondary border px-3 py-2 small fw-bold">
+                                            Pending
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center py-5">
+                        <div class="stat-icon bg-light text-secondary mx-auto mb-4 shadow-none" style="width: 80px; height: 80px;">
+                            <i class="fas fa-history fs-2"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark">No Active Applications</h4>
+                        <p class="text-secondary mb-4 mx-auto" style="max-width: 400px;">Apply for a position to see your recruitment progress here.</p>
+                        <a href="{{ route('employee.available-jobs') }}" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-sm hover-lift">Explore Careers</a>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@style
+<style>
+    .line-height-relaxed { line-height: 1.6; }
+    .extra-small { font-size: 0.7rem; }
+    .stat-icon { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+    .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.05) !important; border-color: var(--bs-primary) !important; }
+    .timeline-dot-wrapper { border-radius: 50%; }
+</style>
+@endstyle

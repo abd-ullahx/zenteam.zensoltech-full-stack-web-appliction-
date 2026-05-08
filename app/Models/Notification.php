@@ -467,28 +467,4 @@ class Notification extends Model
         );
     }
 
-    // Daily Update Notifications
-    public static function notifyDailyUpdateRequired($userId)
-    {
-        return self::createNotification(
-            $userId,
-            'Daily Update Pending',
-            "Please submit your work summary for today",
-            'warning',
-            []
-        );
-    }
-
-    public static function notifyDailyUpdateSubmitted($userId, $update)
-    {
-        $date = $update->created_at ? $update->created_at->format('M j, Y') : now()->format('M j, Y');
-        
-        return self::createNotification(
-            $userId,
-            'Daily Update Confirmed',
-            "Work summary for {$date} submitted",
-            'success',
-            ['daily_update_id' => $update->id]
-        );
-    }
 }

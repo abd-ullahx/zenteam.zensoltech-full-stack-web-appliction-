@@ -17,12 +17,30 @@ class OfferController extends Controller
     /**
      * Display offers page with all offers
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Get all offers with relationships
-        $offers = Offer::with(['candidate', 'jobApplication.jobPosition'])
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $query = Offer::with(['candidate', 'jobApplication.jobPosition']);
+
+        // Search by candidate name, email, or position
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->whereHas('candidate', function($sq) use ($search) {
+                    $sq->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%");
+                })->orWhereHas('jobApplication.jobPosition', function($sq) use ($search) {
+                    $sq->where('title', 'like', "%{$search}%");
+                });
+            });
+        }
+
+        // Filter by status
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        // Paginate
+        $offers = $query->orderBy('created_at', 'desc')->paginate(5)->withQueryString();
 
         // Update expired offers
         foreach ($offers as $offer) {

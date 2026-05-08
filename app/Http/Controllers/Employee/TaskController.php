@@ -27,7 +27,7 @@ class TaskController extends Controller
                 return $query->where('priority', $priority);
             })
             ->orderBy('deadline', 'asc')
-            ->paginate(15);
+            ->paginate(5);
 
         return view('employee.tasks.index', compact('tasks'));
     }
@@ -127,7 +127,7 @@ class TaskController extends Controller
             })
             ->with(['project', 'assignments'])
             ->orderBy('deadline', 'asc')
-            ->paginate(15);
+            ->paginate(5);
 
         // Get task statistics
         $taskStats = [

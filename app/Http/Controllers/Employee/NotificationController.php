@@ -162,7 +162,7 @@ class NotificationController extends Controller
     public function getAll(Request $request)
     {
         $user = Auth::user();
-        $perPage = $request->get('per_page', 15);
+        $perPage = $request->get('per_page', 5);
         
         $hasIsRead = Schema::hasColumn('notifications', 'is_read');
         

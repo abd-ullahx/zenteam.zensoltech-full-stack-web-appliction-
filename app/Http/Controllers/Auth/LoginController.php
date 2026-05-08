@@ -19,6 +19,16 @@ class LoginController extends Controller
     
     public function showLoginForm()
     {
+        if (Auth::check()) {
+            $user = Auth::user();
+            return match($user->role) {
+                'admin' => redirect()->route('admin.dashboard'),
+                'hr' => redirect()->route('hr.dashboard'),
+                'manager' => redirect()->route('manager.dashboard'),
+                'employee', 'candidate' => redirect()->route('employee.dashboard'),
+                default => redirect()->route('employee.dashboard'),
+            };
+        }
         return view('auth.login');
     }
 
