@@ -76,75 +76,77 @@
             </div>
 
             <div class="pro-table-container">
-                <table class="pro-table">
-                    <thead>
-                        <tr>
-                            <th>Requested Date</th>
-                            <th>Type</th>
-                            <th>Time Range</th>
-                            <th>Duration</th>
-                            <th>Reason</th>
-                            <th>Status</th>
-                            <th>Applied On</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($corrections as $correction)
+                <div class="table-responsive">
+                    <table class="pro-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <div class="fw-bold text-dark">{{ $correction->request_date->format('M d, Y') }}</div>
-                                    <div class="pro-text-muted smaller">{{ $correction->request_date->format('l') }}</div>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border pro-radius smaller">
-                                        {{ str_replace('_', ' ', ucfirst($correction->attendance_type)) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <code class="text-primary fw-bold">{{ $correction->requested_check_in->format('H:i') }}</code>
-                                        <i class="fas fa-long-arrow-alt-right text-muted"></i>
-                                        <code class="text-primary fw-bold">{{ $correction->requested_check_out->format('H:i') }}</code>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="fw-bold text-dark">{{ number_format($correction->requested_duration, 1) }}h</span>
-                                </td>
-                                <td>
-                                    <span class="d-inline-block text-truncate pro-text-muted" style="max-width: 250px;" title="{{ $correction->reason }}">
-                                        {{ $correction->reason }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="status-chip {{ 
-                                        $correction->status === 'approved' ? 'chip-active' : 
-                                        ($correction->status === 'pending' ? 'chip-on-hold' : 
-                                        ($correction->status === 'rejected' ? 'chip-danger' : 'chip-planning')) 
-                                    }}">
-                                        <span class="status-dot {{ 
-                                            $correction->status === 'approved' ? 'dot-active' : 
-                                            ($correction->status === 'pending' ? 'dot-late' : 'dot-inactive') 
-                                        }}"></span>
-                                        {{ ucfirst($correction->status) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="pro-text-muted smaller">
-                                        {{ $correction->created_at->format('M d, Y') }}<br>
-                                        {{ $correction->created_at->format('h:i A') }}
-                                    </div>
-                                </td>
+                                <th>Requested Date</th>
+                                <th>Type</th>
+                                <th>Time Range</th>
+                                <th>Duration</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Applied On</th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center py-5">
-                                    <i class="fas fa-history fa-2x text-muted mb-3 d-block"></i>
-                                    <h6 class="text-muted">No correction requests found</h6>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @forelse($corrections as $correction)
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ $correction->request_date->format('M d, Y') }}</div>
+                                        <div class="pro-text-muted smaller">{{ $correction->request_date->format('l') }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border pro-radius smaller">
+                                            {{ str_replace('_', ' ', ucfirst($correction->attendance_type)) }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <code class="text-primary fw-bold">{{ $correction->requested_check_in->format('H:i') }}</code>
+                                            <i class="fas fa-long-arrow-alt-right text-muted"></i>
+                                            <code class="text-primary fw-bold">{{ $correction->requested_check_out->format('H:i') }}</code>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-dark">{{ number_format($correction->requested_duration, 1) }}h</span>
+                                    </td>
+                                    <td>
+                                        <span class="d-inline-block text-truncate pro-text-muted" style="max-width: 250px;" title="{{ $correction->reason }}">
+                                            {{ $correction->reason }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="status-chip {{ 
+                                            $correction->status === 'approved' ? 'chip-active' : 
+                                            ($correction->status === 'pending' ? 'chip-on-hold' : 
+                                            ($correction->status === 'rejected' ? 'chip-danger' : 'chip-planning')) 
+                                        }}">
+                                            <span class="status-dot {{ 
+                                                $correction->status === 'approved' ? 'dot-active' : 
+                                                ($correction->status === 'pending' ? 'dot-late' : 'dot-inactive') 
+                                            }}"></span>
+                                            {{ ucfirst($correction->status) }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="pro-text-muted smaller">
+                                            {{ $correction->created_at->format('M d, Y') }}<br>
+                                            {{ $correction->created_at->format('h:i A') }}
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="text-center py-5">
+                                        <i class="fas fa-history fa-2x text-muted mb-3 d-block"></i>
+                                        <h6 class="text-muted">No correction requests found</h6>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             {{-- Pagination --}}

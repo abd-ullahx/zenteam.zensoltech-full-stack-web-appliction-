@@ -107,7 +107,7 @@
                 <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="text-white text-end d-none d-sm-block profile-text">
                         <div class="fw-semibold profile-name">{{ Auth::user()?->name ?? 'Guest' }}</div>
-                        <small class="text-white-50 profile-clock" id="realtime-clock">{{ now()->format('M d, h:i A') }}</small>
+                        <small class="text-white-50 profile-clock" id="realtime-clock-header">00:00:00 AM</small>
                     </div>
                     <div class="profile-icon d-flex align-items-center justify-content-center">
                         <i class="fas fa-user"></i>
@@ -133,6 +133,29 @@
         </div>
     </div>
 </nav>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        function updateHeaderClock() {
+            const clockEl = document.getElementById('realtime-clock-header');
+            if (clockEl) {
+                const options = { 
+                    timeZone: 'Asia/Karachi', 
+                    hour: '2-digit', 
+                    minute: '2-digit', 
+                    second: '2-digit', 
+                    hour12: true,
+                    month: 'short',
+                    day: '2-digit'
+                };
+                const formatter = new Intl.DateTimeFormat('en-US', options);
+                clockEl.textContent = formatter.format(new Date());
+            }
+        }
+        setInterval(updateHeaderClock, 1000);
+        updateHeaderClock();
+    });
+</script>
 
 <!-- Desktop Sidebar (lg and up) -->
 <div class="d-none d-lg-block" style="width: 280px; background: #0A1C2F; position: fixed; top: 84px; left: 0; bottom: 0; overflow-y: auto; z-index: 1; contain: paint;">

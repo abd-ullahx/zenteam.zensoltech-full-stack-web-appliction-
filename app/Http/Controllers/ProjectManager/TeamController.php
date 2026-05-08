@@ -260,18 +260,22 @@ class TeamController extends Controller
      */
     private function getTeamMembers($managedProjectIds)
     {
-        return User::where('role', 'employee')
+        $query = User::where('role', 'employee')
             ->whereHas('projects', function ($q) use ($managedProjectIds) {
                 $q->whereIn('project_id', $managedProjectIds);
             })
             ->with(['employeeProfile', 'projects' => function ($q) use ($managedProjectIds) {
                 $q->whereIn('project_id', $managedProjectIds);
             }])
-            ->orderBy('name')
-            ->get()
-            ->map(function ($member) use ($managedProjectIds) {
-                return $this->transformTeamMemberData($member, $managedProjectIds);
-            });
+            ->orderBy('name');
+
+        $paginator = $query->paginate(20);
+
+        $paginator->getCollection()->transform(function ($member) use ($managedProjectIds) {
+            return $this->transformTeamMemberData($member, $managedProjectIds);
+        });
+
+        return $paginator;
     }
 
     /**

@@ -8,6 +8,45 @@ body {
     overflow-x: hidden; /* Prevent horizontal scroll bounce */
 }
 
+/* Global Table Responsiveness Fix */
+.table-responsive {
+    overflow-x: auto !important;
+    display: block;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+}
+
+.table-premium-container, .pro-table-container {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+    min-width: 0; /* Fix for flexbox containers blocking scroll */
+}
+
+/* Ensure flex parents don't break responsiveness */
+.main-content, .container-fluid, .row, [class*="col-"] {
+    min-width: 0;
+}
+
+/* Ensure horizontal scrolling is smooth and visible */
+.table-responsive::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
 /* Flash Messages Container */
 .flash-messages-container {
     position: fixed;

@@ -140,9 +140,8 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     Route::get('/dashboard', [App\Http\Controllers\ProjectManager\DashboardController::class, 'index'])->name('dashboard');
     
     // Profile Routes
-    Route::get('/profile', [App\Http\Controllers\Employee\ProfileController::class, 'show'])->name('profile');
-    Route::get('/profile/edit', [App\Http\Controllers\Employee\ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/profile', [App\Http\Controllers\Employee\ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profile', [App\Http\Controllers\ProjectManager\DashboardController::class, 'profile'])->name('profile');
+    Route::put('/profile', [App\Http\Controllers\ProjectManager\DashboardController::class, 'updateProfile'])->name('profile.update');
     
     // Attendance Routes
     Route::prefix('attendance')->name('attendance.')->group(function () {
@@ -360,6 +359,8 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
     
     Route::get('/report', [App\Http\Controllers\ProjectManager\ReportController::class, 'index'])->name('report');
     Route::get('/report/export', [App\Http\Controllers\ProjectManager\ReportController::class, 'export'])->name('report.export');
+
+
 });
 
 // Broadcast authentication route

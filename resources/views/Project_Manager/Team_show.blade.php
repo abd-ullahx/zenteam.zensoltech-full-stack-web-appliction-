@@ -64,10 +64,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-auto mt-3 mt-md-0 text-md-end border-md-start ps-md-4">
-                        <div class="pro-text-muted smaller mb-1">Operational Health</div>
-                        <div class="pro-heading fs-3 text-success">98.2%</div>
-                    </div>
+
                 </div>
             </div>
 
@@ -173,34 +170,7 @@
                         </div>
                     </div>
 
-                    <div class="pro-table-container">
-                        <div class="p-3 border-bottom">
-                            <h6 class="pro-heading mb-0">Recent Activity Log</h6>
-                        </div>
-                        <div class="p-3">
-                            @foreach($recentAttendance->take(5) as $record)
-                                <div class="d-flex gap-3 mb-3 pb-3 border-bottom last-border-0">
-                                    <div class="bg-light pro-radius p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-                                        <i class="fas fa-clock pro-text-muted smaller"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold text-dark smaller">{{ $record->date->format('M d, Y') }}</div>
-                                        <div class="pro-text-muted smaller">
-                                            @if($record->check_in)
-                                                <span class="text-success">IN: {{ $record->check_in->format('h:i A') }}</span>
-                                                @if($record->check_out)
-                                                    <span class="mx-1">/</span>
-                                                    <span class="text-info">OUT: {{ $record->check_out->format('h:i A') }}</span>
-                                                @endif
-                                            @else
-                                                <span class="text-danger">Log Deficit (Absent)</span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
+
                 </div>
             </div>
         </div>

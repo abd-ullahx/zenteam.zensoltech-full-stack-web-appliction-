@@ -5,503 +5,258 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="user-id" content="{{ Auth::id() }}">
-    <title>Notifications | Project Manager</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
+    <title>ZenTeams | Notifications Center</title>
     <style>
-        
-        .notifications-container {
-            max-width: 1000px;
+        .notifications-wrapper {
+            max-width: 900px;
             margin: 0 auto;
         }
-        
-        .stats-card {
-            background: #fff;
-            border-radius: 12px;
-            padding: 24px 20px;
+
+        .premium-stat-card {
+            background: white;
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid #f1f5f9;
+            transition: all 0.3s ease;
             text-align: center;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-            border: 1px solid #e5e7eb;
-            transition: all 0.2s ease;
         }
-        
-        .stats-card:hover {
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            transform: translateY(-2px);
+
+        .premium-stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.05);
         }
-        
-        .stats-number {
-            font-size: 28px;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-        
-        .stats-label {
-            font-size: 13px;
-            color: #6b7280;
-            font-weight: 500;
-        }
-        
-        .stats-card.total .stats-number { color: #1f2937; }
-        .stats-card.unread .stats-number { color: #3b82f6; }
-        .stats-card.read .stats-number { color: #6b7280; }
-        
-        .section-header {
+
+        .notification-premium-item {
+            background: white;
+            border-radius: 20px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid #f1f5f9;
+            transition: all 0.3s ease;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
+            gap: 1.25rem;
+            position: relative;
+            overflow: hidden;
         }
-        
-        .section-title {
-            font-size: 18px;
-            font-weight: 600;
-            color: #1f2937;
-            margin-bottom: 0;
+
+        .notification-premium-item:hover {
+            box-shadow: 0 8px 15px -3px rgba(0, 0, 0, 0.04);
+            border-color: #e2e8f0;
         }
-        
-        .mark-all-btn {
-            background: #f3f4f6;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #374151;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .mark-all-btn:hover {
-            background: #e5e7eb;
-        }
-        
-        .notification-item {
-            background: #fff;
-            border-radius: 12px;
-            padding: 16px 20px;
-            margin-bottom: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-            border: 1px solid #e5e7eb;
-            transition: all 0.2s ease;
-            display: flex;
-            gap: 16px;
-            align-items: flex-start;
-        }
-        
-        .notification-item:hover {
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        
-        .notification-item.unread {
+
+        .notification-premium-item.unread {
+            background: #f8fafc;
             border-left: 4px solid #3b82f6;
         }
-        
-        .notification-icon {
-            width: 44px;
-            height: 44px;
+
+        .icon-box-premium {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .type-info { background: #eff6ff; color: #3b82f6; }
+        .type-success { background: #f0fdf4; color: #22c55e; }
+        .type-warning { background: #fffbeb; color: #f59e0b; }
+        .type-danger { background: #fef2f2; color: #ef4444; }
+
+        .pagination-premium .btn {
+            width: 40px;
+            height: 40px;
             border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
-            flex-shrink: 0;
-        }
-        
-        .notification-icon.info { background: #dbeafe; color: #1d4ed8; }
-        .notification-icon.success { background: #d1fae5; color: #047857; }
-        .notification-icon.warning { background: #fef3c7; color: #b45309; }
-        .notification-icon.danger { background: #fee2e2; color: #b91c1c; }
-        
-        .notification-content {
-            flex: 1;
-        }
-        
-        .notification-title {
-            font-size: 15px;
+            padding: 0;
             font-weight: 600;
-            color: #1f2937;
-            margin-bottom: 4px;
+            border-color: #f1f5f9;
         }
-        
-        .notification-text {
-            font-size: 14px;
-            color: #4b5563;
-            line-height: 1.5;
-        }
-        
-        .notification-time {
-            font-size: 12px;
-            color: #9ca3af;
-            margin-top: 4px;
-        }
-        
-        .notification-actions {
-            display: flex;
-            gap: 8px;
-        }
-        
-        .action-btn {
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
-            border: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .action-btn.mark-read {
-            background: #f3f4f6;
-            color: #6b7280;
-        }
-        
-        .action-btn.mark-read:hover {
-            background: #e5e7eb;
-        }
-        
-        .notification-empty {
-            text-align: center;
-            padding: 60px 20px;
-            color: #6b7280;
-        }
-        
-        .notification-empty i {
-            font-size: 48px;
-            margin-bottom: 16px;
-            color: #d1d5db;
-        }
-        
-        .pagination-container {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 24px;
-        }
-        
-        .pagination-btn {
-            padding: 8px 12px;
-            border: 1px solid #e5e7eb;
-            background: #fff;
-            border-radius: 8px;
-            font-size: 14px;
-            color: #374151;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .pagination-btn:hover:not(:disabled) {
-            background: #f9fafb;
-        }
-        
-        .pagination-btn.active {
+
+        .pagination-premium .btn.active {
             background: #3b82f6;
-            color: #fff;
+            color: white;
             border-color: #3b82f6;
         }
-        
-        .pagination-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
+
+        @media (max-width: 576px) {
+            .notification-premium-item { flex-direction: column; gap: 0.75rem; }
+            .notification-actions { position: absolute; top: 1.25rem; right: 1.25rem; }
         }
     </style>
 </head>
-<body class="bg-dashboard">
+
+<body class="bg-light">
     @include('Project_Manager.header')
     @include('Project_Manager.partials.flash-messages')
-    
-    <main class="main-content">
-        <div class="container-fluid animate-pro">
-            <div class="notifications-container">
-                <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h4 class="mb-0 fw-semibold">Notifications</h4>
-                    <button class="mark-all-btn" id="markAllReadBtn">
-                        <i class="fas fa-check-double me-1"></i> Mark all as read
+
+    <main class="main-content p-3 p-lg-4">
+        <div class="container-fluid">
+            <div class="notifications-wrapper">
+                <!-- Header Section -->
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center mb-5 animate__animated animate__fadeIn">
+                    <div class="text-center text-sm-start">
+                        <h1 class="h2 fw-bold text-dark mb-1">Notifications Hub</h1>
+                        <p class="text-secondary mb-0">Stay synchronized with project updates and team alerts</p>
+                    </div>
+                    <button class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm mt-3 mt-sm-0" id="markAllReadBtn">
+                        <i class="fas fa-check-double me-2"></i>Mark All Read
                     </button>
                 </div>
-                
-                <!-- Stats Cards -->
-                <div class="row g-3 mb-4">
-                    <div class="col-md-4">
-                        <div class="stats-card total">
-                            <div class="stats-number" id="totalCount">0</div>
-                            <div class="stats-label">Total Notifications</div>
+
+                <!-- Metrics Grid -->
+                <div class="row g-3 mb-5 animate__animated animate__fadeInUp">
+                    <div class="col-4">
+                        <div class="premium-stat-card">
+                            <div class="h4 fw-bold text-dark mb-1" id="totalCount">0</div>
+                            <div class="smaller text-muted fw-bold text-uppercase">Total</div>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="stats-card unread">
-                            <div class="stats-number" id="unreadCount">0</div>
-                            <div class="stats-label">Unread</div>
+                    <div class="col-4">
+                        <div class="premium-stat-card">
+                            <div class="h4 fw-bold text-primary mb-1" id="unreadCount">0</div>
+                            <div class="smaller text-muted fw-bold text-uppercase">Unread</div>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="stats-card read">
-                            <div class="stats-number" id="readCount">0</div>
-                            <div class="stats-label">Read</div>
+                    <div class="col-4">
+                        <div class="premium-stat-card">
+                            <div class="h4 fw-bold text-secondary mb-1" id="readCount">0</div>
+                            <div class="smaller text-muted fw-bold text-uppercase">Archived</div>
                         </div>
                     </div>
                 </div>
-                
-                <!-- Notifications List -->
-                <div class="section-header">
-                    <h5 class="section-title">All Notifications</h5>
-                </div>
-                
-                <div id="notificationsList">
-                    <div class="notification-empty">
-                        <i class="fas fa-bell-slash"></i>
-                        <p>No notifications yet</p>
+
+                <!-- Feed Section -->
+                <div class="animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+                    <h5 class="fw-bold text-dark mb-4 px-2">Communication Feed</h5>
+                    <div id="notificationsList">
+                        <!-- Loading State -->
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary opacity-50" role="status">
+                                <span class="visually-hidden">Syncing...</span>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Pagination Controls -->
+                    <div class="pagination-premium d-flex justify-content-center gap-2 mt-5 mb-4" id="paginationContainer"></div>
                 </div>
-                
-                <!-- Pagination -->
-                <div class="pagination-container" id="paginationContainer"></div>
             </div>
         </div>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
             let currentPage = 1;
             
-            // Load notifications
             async function loadNotifications(page = 1) {
                 try {
                     const response = await fetch(`/project_manager/notifications/all?page=${page}`);
                     const data = await response.json();
                     
-                    // Update stats
                     document.getElementById('totalCount').textContent = data.pagination?.total || 0;
                     document.getElementById('unreadCount').textContent = data.unread_count || 0;
-                    document.getElementById('readCount').textContent = 
-                        (data.pagination?.total || 0) - (data.unread_count || 0);
+                    document.getElementById('readCount').textContent = (data.pagination?.total || 0) - (data.unread_count || 0);
                     
-                    // Render notifications
                     renderNotifications(data.notifications);
-                    
-                    // Render pagination
                     renderPagination(data.pagination);
-                    
                     currentPage = page;
                 } catch (error) {
-                    console.error('Error loading notifications:', error);
+                    console.error('Error fetching communication feed:', error);
                 }
             }
             
-            // Render notifications
             function renderNotifications(notifications) {
                 const container = document.getElementById('notificationsList');
-                
                 if (!notifications || notifications.length === 0) {
                     container.innerHTML = `
-                        <div class="notification-empty">
-                            <i class="fas fa-bell-slash"></i>
-                            <p>No notifications yet</p>
-                        </div>
-                    `;
+                        <div class="text-center py-5 report-glass-card">
+                            <img src="https://cdn-icons-png.flaticon.com/512/3602/3602145.png" width="80" class="opacity-25 mb-3">
+                            <h6 class="text-muted fw-bold">Silence is golden. No new alerts.</h6>
+                        </div>`;
                     return;
                 }
                 
-                container.innerHTML = notifications.map(notification => {
-                    const iconClass = getIconForType(notification.type);
-                    const typeClass = getTypeClass(notification.type);
-                    
+                container.innerHTML = notifications.map(notif => {
+                    const icon = getIconForType(notif.type);
+                    const typeClass = getTypeClass(notif.type);
                     return `
-                        <div class="notification-item ${notification.is_read ? '' : 'unread'}">
-                            <div class="notification-icon ${typeClass}">
-                                <i class="fas ${iconClass}"></i>
+                        <div class="notification-premium-item ${notif.is_read ? '' : 'unread'} animate__animated animate__fadeIn">
+                            <div class="icon-box-premium type-${typeClass}">
+                                <i class="fas ${icon}"></i>
                             </div>
-                            <div class="notification-content">
-                                <div class="notification-title">${notification.title}</div>
-                                <div class="notification-text">${notification.message}</div>
-                                <div class="notification-time">
-                                    <i class="fas fa-clock me-1"></i> ${notification.created_at}
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <h6 class="fw-bold text-dark mb-0">${notif.title}</h6>
+                                    ${!notif.is_read ? `
+                                        <button class="btn btn-light btn-sm rounded-circle shadow-sm" onclick="markAsRead(${notif.id})" title="Mark as processed">
+                                            <i class="fas fa-check text-primary"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                                <p class="text-secondary small mb-2">${notif.message}</p>
+                                <div class="smaller text-muted fw-bold">
+                                    <i class="far fa-clock me-1"></i>${notif.created_at}
                                 </div>
                             </div>
-                            ${!notification.is_read ? `
-                                <div class="notification-actions">
-                                    <button class="action-btn mark-read" onclick="markAsRead(${notification.id})" title="Mark as read">
-                                        <i class="fas fa-check"></i>
-                                    </button>
-                                </div>
-                            ` : ''}
-                        </div>
-                    `;
+                        </div>`;
                 }).join('');
             }
-            
-            // Get icon for notification type
+
             function getIconForType(type) {
-                if (type === 'project' || type === 'project_attachment') return 'fa-briefcase';
-                if (type === 'task') return 'fa-tasks';
-                if (type === 'team') return 'fa-users';
-                if (type === 'leave') return 'fa-calendar-alt';
-                if (type === 'attendance') return 'fa-clock';
-                if (type === 'report') return 'fa-chart-line';
-                if (type === 'success') return 'fa-check-circle';
-                if (type === 'warning') return 'fa-exclamation-triangle';
-                if (type === 'danger') return 'fa-times-circle';
-                if (type === 'info') return 'fa-info-circle';
-                return 'fa-bell';
+                const icons = { project: 'fa-briefcase', team: 'fa-users', leave: 'fa-calendar-check', attendance: 'fa-user-clock', success: 'fa-circle-check', warning: 'fa-triangle-exclamation', danger: 'fa-circle-xmark' };
+                return icons[type] || 'fa-bell';
             }
-            
-            // Get CSS class for notification type
+
             function getTypeClass(type) {
-                if (type === 'success') return 'success';
-                if (type === 'warning') return 'warning';
-                if (type === 'danger') return 'danger';
-                if (type === 'info') return 'info';
-                return 'info';
+                const classes = { success: 'success', warning: 'warning', danger: 'danger' };
+                return classes[type] || 'info';
             }
-            
-            // Render pagination
+
             function renderPagination(pagination) {
                 const container = document.getElementById('paginationContainer');
+                if (!pagination || pagination.last_page <= 1) { container.innerHTML = ''; return; }
                 
-                if (!pagination || !pagination.last_page || pagination.last_page <= 1) {
-                    container.innerHTML = '';
-                    return;
-                }
-                
-                let html = `
-                    <button class="pagination-btn" ${pagination.current_page === 1 ? 'disabled' : ''} onclick="loadNotifications(${pagination.current_page - 1})">
-                        <i class="fas fa-chevron-left"></i>
-                    </button>
-                `;
-                
-                const last = pagination.last_page;
-                const current = pagination.current_page;
-                const delta = 1;
-                const range = [];
-                const rangeWithDots = [];
-                let l;
-
-                for (let i = 1; i <= last; i++) {
-                    if (i === 1 || i === last || (i >= current - delta && i <= current + delta)) {
-                        range.push(i);
+                let html = `<button class="btn btn-light shadow-sm" ${pagination.current_page === 1 ? 'disabled' : ''} onclick="loadNotifications(${pagination.current_page - 1})"><i class="fas fa-chevron-left"></i></button>`;
+                for (let i = 1; i <= pagination.last_page; i++) {
+                    if (i === 1 || i === pagination.last_page || (i >= pagination.current_page - 1 && i <= pagination.current_page + 1)) {
+                        html += `<button class="btn btn-light shadow-sm ${i === pagination.current_page ? 'active' : ''}" onclick="loadNotifications(${i})">${i}</button>`;
+                    } else if (i === pagination.current_page - 2 || i === pagination.current_page + 2) {
+                        html += `<span class="px-2">...</span>`;
                     }
                 }
-
-                for (let i of range) {
-                    if (l) {
-                        if (i - l === 2) {
-                            rangeWithDots.push(l + 1);
-                        } else if (i - l !== 1) {
-                            rangeWithDots.push('...');
-                        }
-                    }
-                    rangeWithDots.push(i);
-                    l = i;
-                }
-
-                for (let i of rangeWithDots) {
-                    if (i === '...') {
-                        html += `<button class="pagination-btn border-0 bg-transparent text-muted" disabled style="cursor: default;">...</button>`;
-                    } else {
-                        html += `
-                            <button class="pagination-btn ${i === current ? 'active' : ''}" onclick="loadNotifications(${i})">
-                                ${i}
-                            </button>
-                        `;
-                    }
-                }
-                
-                html += `
-                    <button class="pagination-btn" ${pagination.current_page === pagination.last_page ? 'disabled' : ''} onclick="loadNotifications(${pagination.current_page + 1})">
-                        <i class="fas fa-chevron-right"></i>
-                    </button>
-                `;
-                
+                html += `<button class="btn btn-light shadow-sm" ${pagination.current_page === pagination.last_page ? 'disabled' : ''} onclick="loadNotifications(${pagination.current_page + 1})"><i class="fas fa-chevron-right"></i></button>`;
                 container.innerHTML = html;
             }
-            
-            // Mark notification as read
-            window.markAsRead = async function(notificationId) {
+
+            window.markAsRead = async function(id) {
                 try {
-                    const response = await fetch(`/project_manager/notifications/${notificationId}/mark-as-read`, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Accept': 'application/json'
-                        }
-                    });
-                    
-                    if (response.ok) {
-                        loadNotifications(currentPage);
-                        updateNotificationBadge();
-                    }
-                } catch (error) {
-                    console.error('Error marking notification as read:', error);
-                }
+                    const response = await fetch(`/project_manager/notifications/${id}/mark-as-read`, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' } });
+                    if (response.ok) { loadNotifications(currentPage); }
+                } catch (error) { console.error('Processing error:', error); }
             };
-            
-            // Mark all as read
+
             document.getElementById('markAllReadBtn')?.addEventListener('click', async function() {
                 const btn = this;
-                const originalText = btn.innerHTML;
-                
+                const original = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
                 try {
-                    btn.disabled = true;
-                    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Marking...';
-                    
-                    const response = await fetch('/project_manager/notifications/mark-all-as-read', {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Accept': 'application/json'
-                        }
-                    });
-                    
-                    if (response.ok) {
-                        // Update all items in DOM to read state immediately
-                        document.querySelectorAll('.notification-item').forEach(item => {
-                            item.classList.remove('unread');
-                            const actions = item.querySelector('.notification-actions');
-                            if (actions) actions.remove();
-                        });
-                        
-                        loadNotifications(currentPage);
-                        updateNotificationBadge();
-                        
-                        btn.innerHTML = '<i class="fas fa-check me-1"></i> Marked!';
-                    }
-                } catch (error) {
-                    console.error('Error marking all as read:', error);
-                    btn.innerHTML = '<i class="fas fa-times me-1"></i> Failed';
-                } finally {
-                    setTimeout(() => {
-                        btn.innerHTML = originalText;
-                        btn.disabled = false;
-                    }, 1500);
-                }
+                    const response = await fetch('/project_manager/notifications/mark-all-as-read', { method: 'POST', headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' } });
+                    if (response.ok) { loadNotifications(currentPage); }
+                } catch (e) { console.error(e); } finally { btn.disabled = false; btn.innerHTML = original; }
             });
-            
-            // Update notification badge
-            async function updateNotificationBadge() {
-                try {
-                    const response = await fetch('/project_manager/notifications/list');
-                    const data = await response.json();
-                    
-                    const badge = document.getElementById('notificationBadge');
-                    if (badge) {
-                        badge.textContent = data.unread_count || 0;
-                        badge.style.display = data.unread_count > 0 ? 'block' : 'none';
-                    }
-                } catch (error) {
-                    console.error('Error updating badge:', error);
-                }
-            }
-            
-            // Expose to global scope for inline onclick handlers
-            window.loadNotifications = loadNotifications;
-            
-            // Initial load
+
             loadNotifications();
         });
     </script>

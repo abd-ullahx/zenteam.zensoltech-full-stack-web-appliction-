@@ -20,9 +20,41 @@ class AdminController extends Controller
             'total_projects' => \App\Models\Project::count(),
             'pending_approvals' => LeaveRequest::where('status', 'pending')->count() + AttendanceCorrection::where('status', 'pending')->count(),
             'active_employees' => User::where('role', 'employee')->where('status', 'active')->count(),
+            'total_candidates' => JobApplication::count(),
+            'new_leaves' => LeaveRequest::where('status', 'pending')->count(),
         ];
         
-        return view('Admin.dashboard', compact('stats'));
+        // Recent Activities (Audit Logs)
+        $recentActivities = AuditLog::with('user')
+            ->orderBy('created_at', 'desc')
+            ->take(6)
+            ->get();
+            
+        // Recent User Registrations
+        $recentUsers = User::orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+
+        // Attendance Trends (Last 5 days)
+        $attendanceTrends = [];
+        for ($i = 4; $i >= 0; $i--) {
+            $date = now()->subDays($i);
+            $dayName = $date->format('D');
+            
+            $presentCount = Attendance::whereDate('date', $date)->count();
+            $totalCount = User::where('role', 'employee')->where('status', 'active')->count();
+            $absentCount = max(0, $totalCount - $presentCount);
+            
+            $attendanceTrends[] = [
+                'day' => $dayName,
+                'present' => $presentCount,
+                'absent' => $absentCount,
+                'present_percent' => $totalCount > 0 ? ($presentCount / $totalCount) * 100 : 0,
+                'absent_percent' => $totalCount > 0 ? ($absentCount / $totalCount) * 100 : 0,
+            ];
+        }
+
+        return view('Admin.dashboard', compact('stats', 'recentActivities', 'recentUsers', 'attendanceTrends'));
     }
 
     public function candidates()

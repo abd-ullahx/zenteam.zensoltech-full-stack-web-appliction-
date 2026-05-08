@@ -177,6 +177,33 @@ function toggleProfileDropdown() {
         console.log('Dropdown element not found');
     }
 }
+
+// Real-time Clock Script
+function updateHeaderClock() {
+    const options = { 
+        timeZone: 'Asia/Karachi',
+        month: 'short', 
+        day: '2-digit', 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+    };
+    
+    const formatter = new Intl.DateTimeFormat('en-US', options);
+    const now = new Date();
+    
+    const formattedDate = formatter.format(now).replace(',', '');
+    
+    const clockElement = document.getElementById('realtime-clock');
+    if (clockElement) {
+        clockElement.textContent = formattedDate;
+    }
+}
+
+// Initial call
+updateHeaderClock();
+// Update every minute
+setInterval(updateHeaderClock, 60000);
 </script>
 
 <!-- Prevent Back Button After Logout -->

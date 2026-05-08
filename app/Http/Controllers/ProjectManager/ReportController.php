@@ -32,7 +32,7 @@ class ReportController extends Controller
         
         $managedProjects = Project::whereIn('id', $allProjectIds)
             ->where('status', '!=', 'archived')
-            ->get();
+            ->paginate(15);
         
         // 2. Team Member Identification
         $teamMemberIds = ProjectTeamMember::whereIn('project_id', $allProjectIds)

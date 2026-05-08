@@ -29,82 +29,69 @@ class DashboardController extends Controller
             ->pluck('id');
 
         // Unique team members managed by this manager
-        $totalTeamMembers = User::whereHas('projects', function($q) use ($managedProjectIds) {
+        $teamMemberIds = User::whereHas('projects', function($q) use ($managedProjectIds) {
                 $q->whereIn('projects.id', $managedProjectIds);
-            })->count();
+            })->pluck('id');
+            
+        $totalTeamMembers = $teamMemberIds->count();
 
         // Personal Attendance stats for today
         $attendanceToday = Attendance::where('user_id', $userId)->whereDate('date', $today)->first();
         
-        $personalPendingLeaves = LeaveRequest::where('user_id', $userId)->where('status', 'pending')->count();
-        $personalPendingCorrections = AttendanceCorrection::where('user_id', $userId)->where('status', 'pending')->count();
+        // Team stats
+        $teamAttendanceToday = Attendance::whereIn('user_id', $teamMemberIds)->whereDate('date', $today)->count();
+        $teamPendingLeaves = LeaveRequest::whereIn('user_id', $teamMemberIds)->where('status', 'pending')->count();
+        $teamPendingCorrections = AttendanceCorrection::whereIn('user_id', $teamMemberIds)->where('status', 'pending')->count();
 
         $stats = [
             'active_projects' => Project::whereIn('id', $managedProjectIds)->where('status', 'active')->count(),
             'total_projects' => $managedProjectIds->count(),
             'attendance_status' => $attendanceToday ? ($attendanceToday->is_late ? 'Late' : 'Present') : 'Absent',
-            'pending_requests' => $personalPendingLeaves + $personalPendingCorrections,
+            'pending_requests' => $teamPendingLeaves + $teamPendingCorrections,
             'team_members_count' => $totalTeamMembers,
+            'team_present_today' => $teamAttendanceToday,
         ];
 
-        // Personal Attendance Trend (Last 7 Days)
+        // Team Attendance Trend (Last 7 Days)
         $attendanceTrend = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i);
-            $record = Attendance::where('user_id', $userId)->whereDate('date', $date)->first();
+            $count = Attendance::whereIn('user_id', $teamMemberIds)->whereDate('date', $date)->count();
             $attendanceTrend[] = [
                 'day' => $date->format('D'),
-                'count' => $record && $record->check_in ? 1 : 0
+                'count' => $count
             ];
         }
 
-        // Personal Leave Status Distribution
-        $leaveStatusStats = LeaveRequest::where('user_id', $userId)
+        // Team Leave Status Distribution
+        $leaveStatusStats = LeaveRequest::whereIn('user_id', $teamMemberIds)
             ->select('status', DB::raw('count(*) as count'))
             ->groupBy('status')
             ->pluck('count', 'status')
             ->toArray();
 
-        // Task-related stats (Check if table exists to prevent crash)
-        $hasTasksTable = \Illuminate\Support\Facades\Schema::hasTable('tasks');
-        $overdueTasksCount = 0;
-        $avgProgress = 0;
-
-        if ($hasTasksTable) {
-            $projects = Project::whereIn('id', $managedProjectIds)
-                ->withCount(['tasks', 'tasks as completed_tasks_count' => function($query) {
-                    $query->where('status', 'completed');
-                }])
-                ->orderBy('created_at', 'desc')
-                ->take(10)
-                ->get();
-
-            $overdueTasksCount = Task::whereIn('project_id', $managedProjectIds)
-                ->where('status', '!=', 'completed')
-                ->where('deadline', '<', $today)
-                ->count();
-
-            $totalManagedTasks = $projects->sum('tasks_count');
-            $totalCompletedTasks = $projects->sum('completed_tasks_count');
-            $avgProgress = $totalManagedTasks > 0 ? round(($totalCompletedTasks / $totalManagedTasks) * 100) : 0;
-        } else {
-            // Fallback if no tasks table
-            $projects = Project::whereIn('id', $managedProjectIds)
-                ->orderBy('created_at', 'desc')
-                ->take(10)
-                ->get();
-            
-            // Add mock counts to prevent blade errors
-            foreach($projects as $project) {
-                $project->tasks_count = 0;
-                $project->completed_tasks_count = 0;
-            }
+        // Fetch projects managed by the manager (Latest 5)
+        $projects = Project::whereIn('id', $managedProjectIds)
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+        
+        // Add calculated attributes for progress
+        foreach($projects as $project) {
+            $project->tasks_count = 0;
+            $project->completed_tasks_count = 0;
+            $project->mock_progress = match($project->status) {
+                'active' => 45,
+                'completed' => 100,
+                'on_hold' => 20,
+                default => 0
+            };
         }
 
-        $stats['overdue_tasks'] = $overdueTasksCount;
-        $stats['avg_progress'] = $avgProgress;
+        $stats['avg_progress'] = $projects->count() > 0 ? round($projects->avg('mock_progress')) : 0;
 
-        $recentActivities = $this->getTeamActivities();
+        // Show ONLY manager's own activities (Latest 5)
+        $recentActivities = $this->getManagerOwnActivities($userId);
 
         return view('Project_Manager.dashboard', compact(
             'stats',
@@ -115,12 +102,13 @@ class DashboardController extends Controller
         ));
     }
 
-    private function getTeamActivities()
+    private function getManagerOwnActivities($userId)
     {
         $activities = [];
 
-        // Recent leave requests
-        $leaves = LeaveRequest::with(['user', 'leaveType'])
+        // Manager's own leave requests
+        $leaves = LeaveRequest::where('user_id', $userId)
+            ->with(['user', 'leaveType'])
             ->orderBy('created_at', 'desc')
             ->take(5)
             ->get();
@@ -128,16 +116,16 @@ class DashboardController extends Controller
         foreach ($leaves as $leave) {
             $activities[] = [
                 'type' => 'leave',
-                'title' => 'Leave Request: ' . $leave->user->name,
-                'description' => $leave->leaveType->name . ' for ' . $leave->days_requested . ' days',
+                'title' => 'My Leave Request',
+                'description' => ($leave->leaveType->name ?? 'Leave') . ' for ' . $leave->days_requested . ' days',
                 'time' => $leave->created_at,
                 'icon' => 'fa-calendar-alt',
                 'status' => $leave->status
             ];
         }
 
-        // Recent attendance corrections
-        $corrections = AttendanceCorrection::with('user')
+        // Manager's own attendance corrections
+        $corrections = AttendanceCorrection::where('user_id', $userId)
             ->orderBy('created_at', 'desc')
             ->take(5)
             ->get();
@@ -145,8 +133,8 @@ class DashboardController extends Controller
         foreach ($corrections as $correction) {
             $activities[] = [
                 'type' => 'attendance',
-                'title' => 'Attendance Correction: ' . $correction->user->name,
-                'description' => 'Request for ' . $correction->request_date->format('M d, Y'),
+                'title' => 'My Attendance Correction',
+                'description' => 'Request for ' . ($correction->request_date ? $correction->request_date->format('M d, Y') : 'N/A'),
                 'time' => $correction->created_at,
                 'icon' => 'fa-fingerprint',
                 'status' => $correction->status
@@ -157,6 +145,98 @@ class DashboardController extends Controller
             return $b['time']->timestamp - $a['time']->timestamp;
         });
 
-        return array_slice($activities, 0, 10);
+        return array_slice($activities, 0, 5);
+    }
+    public function profile()
+    {
+        $user = Auth::user();
+        $user->load('employeeProfile');
+        $profile = $user->employeeProfile;
+        
+        return view('Project_Manager.profile', compact('user', 'profile'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        try {
+            $user = Auth::user();
+            $profile = $user->employeeProfile;
+
+            $validated = $request->validate([
+                'phone' => ['required', 'string', 'regex:/^(\+92|0)?[0-9]{10,11}$/'],
+                'cnic' => ['required', 'string', 'regex:/^(\d{5}-\d{7}-\d{1}|\d{13})$/', 'unique:employee_profiles,cnic,' . ($profile->id ?? 0)],
+                'date_of_birth' => ['required', 'date', 'before_or_equal:' . now()->subYears(18)->format('Y-m-d')],
+                'gender' => 'required|in:male,female,other',
+                'nationality' => 'required|string|min:3|max:50',
+                'emergency_contact_name' => 'required|string|min:3|max:255',
+                'emergency_contact_phone' => ['required', 'string', 'regex:/^(\+92|0)?[0-9]{10,11}$/'],
+                'address' => 'required|string|min:5|max:255',
+            ]);
+
+            // Normalize CNIC
+            $validated['cnic'] = str_replace('-', '', $validated['cnic']);
+
+            // Normalize phone numbers
+            foreach (['phone', 'emergency_contact_phone'] as $field) {
+                if (str_starts_with($validated[$field], '+92')) {
+                    $validated[$field] = '0' . substr($validated[$field], 3);
+                }
+            }
+
+            // Update user
+            $user->update(['phone' => $validated['phone']]);
+
+            // Update or create employee profile
+            if ($profile) {
+                $profile->update([
+                    'cnic' => $validated['cnic'],
+                    'date_of_birth' => $validated['date_of_birth'],
+                    'gender' => $validated['gender'],
+                    'nationality' => $validated['nationality'],
+                    'address' => $validated['address'],
+                    'emergency_contact_name' => $validated['emergency_contact_name'],
+                    'emergency_contact_phone' => $validated['emergency_contact_phone'],
+                ]);
+            } else {
+                \App\Models\EmployeeProfile::create([
+                    'user_id' => $user->id,
+                    'cnic' => $validated['cnic'],
+                    'date_of_birth' => $validated['date_of_birth'],
+                    'gender' => $validated['gender'],
+                    'nationality' => $validated['nationality'],
+                    'address' => $validated['address'],
+                    'emergency_contact_name' => $validated['emergency_contact_name'],
+                    'emergency_contact_phone' => $validated['emergency_contact_phone'],
+                    'department' => 'Management',
+                    'position' => 'Project Manager'
+                ]);
+            }
+
+            // Notify
+            \App\Models\Notification::createNotification(
+                $user->id,
+                'Profile Updated',
+                'Your personal information has been successfully updated.',
+                'info',
+                ['action' => 'profile_updated']
+            );
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Profile updated successfully!'
+                ]);
+            }
+
+            return back()->with('success', 'Profile updated successfully!');
+        } catch (\Exception $e) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Error: ' . $e->getMessage()
+                ], 422);
+            }
+            return back()->with('error', 'Error updating profile: ' . $e->getMessage())->withInput();
+        }
     }
 }

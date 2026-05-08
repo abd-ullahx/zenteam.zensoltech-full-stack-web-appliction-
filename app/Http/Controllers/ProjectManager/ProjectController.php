@@ -16,17 +16,24 @@ class ProjectController extends Controller
     {
         $managerId = Auth::id();
         
-        // Fetch projects where the user is a manager or creator, with member counts
-        $projects = Project::whereHas('teamMembers', function($query) use ($managerId) {
+        $query = Project::whereHas('teamMembers', function($query) use ($managerId) {
             $query->where('project_team_members.user_id', $managerId)
                   ->where('project_team_members.role', 'manager');
         })
-        ->orWhere('created_by', $managerId)
-        ->withCount('teamMembers')
-        ->with(['teamMembers' => function($q) {
-            $q->withPivot('role');
-        }])
-        ->get();
+        ->orWhere('created_by', $managerId);
+
+        // Get total counts for statistics before pagination
+        $totalProjectsCount = (clone $query)->count();
+        $activeProjectsCount = (clone $query)->where('status', 'active')->count();
+        $completedProjectsCount = (clone $query)->where('status', 'completed')->count();
+
+        // Fetch paginated projects
+        $projects = $query->withCount('teamMembers')
+            ->with(['teamMembers' => function($q) {
+                $q->withPivot('role');
+            }])
+            ->latest()
+            ->paginate(10);
         
         $hasTasksTable = \Illuminate\Support\Facades\Schema::hasTable('tasks');
         $totalProgress = 0;
@@ -62,9 +69,9 @@ class ProjectController extends Controller
         }
 
         $statistics = [
-            'total' => $projects->count(),
-            'active' => $projects->where('status', 'active')->count(),
-            'completed' => $projects->where('status', 'completed')->count(),
+            'total' => $totalProjectsCount,
+            'active' => $activeProjectsCount,
+            'completed' => $completedProjectsCount,
             'avg_progress' => $countForProgress > 0 ? round($totalProgress / $countForProgress) : 0
         ];
 
@@ -240,6 +247,25 @@ class ProjectController extends Controller
         }
 
         return redirect()->route('manager.project')->with('success', 'Project updated successfully');
+    }
+
+    // 🔹 Show project details
+    public function show($id)
+    {
+        $project = Project::with(['teamMembers' => function($q) {
+            $q->withPivot('role', 'joined_at');
+        }])->findOrFail($id);
+
+        // Check if user has permission (is manager or creator)
+        $managerId = Auth::id();
+        $isCreator = $project->created_by == $managerId;
+        $isManager = $project->teamMembers()->where('user_id', $managerId)->where('role', 'manager')->exists();
+
+        if (!$isCreator && !$isManager) {
+            return redirect()->route('manager.project')->with('error', 'You do not have permission to view this project.');
+        }
+
+        return view('Project_Manager.project_show', compact('project'));
     }
 
     // 🔹 Delete project
