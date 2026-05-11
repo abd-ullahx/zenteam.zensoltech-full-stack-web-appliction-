@@ -5,7 +5,23 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'ZenTeams') }} - @yield('title', 'Team Management Simplified')</title>
+        <meta name="description" content="@yield('meta_description', 'ZenTeams is a comprehensive team management and attendance platform by Zensol Tech.')">
+        <meta name="keywords" content="team management, attendance system, HRMS, Zenteams, Zensol Tech">
+        
+        <!-- Open Graph / Facebook -->
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:title" content="{{ config('app.name', 'ZenTeams') }} - @yield('title', 'Team Management')">
+        <meta property="og:description" content="@yield('meta_description', 'ZenTeams is a comprehensive team management and attendance platform.')">
+        <meta property="og:image" content="{{ asset('images/og-image.jpg') }}">
+
+        <!-- Twitter -->
+        <meta property="twitter:card" content="summary_large_image">
+        <meta property="twitter:url" content="{{ url()->current() }}">
+        <meta property="twitter:title" content="{{ config('app.name', 'ZenTeams') }} - @yield('title', 'Team Management')">
+        <meta property="twitter:description" content="@yield('meta_description', 'ZenTeams is a comprehensive team management and attendance platform.')">
+        <meta property="twitter:image" content="{{ asset('images/og-image.jpg') }}">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

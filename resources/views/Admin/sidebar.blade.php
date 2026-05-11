@@ -148,13 +148,7 @@
                 </a>
             </li>
 
-            <li>
-                <a href="/admin/workflow"
-                   class="flex items-center gap-3 px-5 py-3 
-                   {{ request()->is('admin/workflow*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10' }}">
-                    <i class="fas fa-project-diagram"></i> WorkFlow
-                </a>
-            </li>
+
 
             <li>
                 <a href="/admin/attendance"
@@ -180,13 +174,7 @@
                 </a>
             </li>
 
-            <li>
-                <a href="/admin/auditlog"
-                   class="flex items-center gap-3 px-5 py-3 
-                   {{ request()->is('admin/auditlog*') ? 'bg-white/10 border-l-4 border-white' : 'hover:bg-white/10' }}">
-                    <i class="fas fa-clipboard-list"></i> Audit log
-                </a>
-            </li>
+
 
             <li>
                 <a href="/admin/setting"

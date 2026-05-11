@@ -7,7 +7,7 @@ use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\Employee\JobApplicationController;
 
 // Authentication Routes
-Route::middleware('throttle:5,1')->group(function () {
+Route::middleware('throttle:10,1')->group(function () {
     Route::post('/login', [LoginController::class, 'login'])->name('login.submit');
 });
 
@@ -46,7 +46,7 @@ Route::get('/otp/verify', function () {
 })->name('otp.verify.page');
 
 // Employee Routes
-Route::middleware(['auth', 'role:employee,candidate'])->prefix('employee')->name('employee.')->group(function () {
+Route::middleware(['auth', 'role:employee,candidate', 'profile.complete'])->prefix('employee')->name('employee.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Employee\DashboardController::class, 'index'])->name('dashboard');
     
     // Job Application Routes with profile completion check
@@ -136,7 +136,7 @@ Route::middleware(['auth', 'role:employee,candidate'])->prefix('employee')->name
 });
 
 // Manager Routes
-Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('manager.')->group(function () {
+Route::middleware(['auth', 'role:manager', 'profile.complete'])->prefix('project_manager')->name('manager.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\ProjectManager\DashboardController::class, 'index'])->name('dashboard');
     
     // Profile Routes
@@ -170,7 +170,7 @@ Route::middleware(['auth', 'role:manager'])->prefix('project_manager')->name('ma
 });
 
 // HR Routes
-Route::middleware(['auth', 'role:hr'])->prefix('hr')->name('hr.')->group(function () {
+Route::middleware(['auth', 'role:hr', 'profile.complete'])->prefix('hr')->name('hr.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\HR\DashboardController::class, 'index'])->name('dashboard');
 
     // Employee Management Routes
@@ -267,13 +267,24 @@ Route::middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'
     // Additional admin routes based on sidebar
     Route::get('/user', [App\Http\Controllers\Admin\UserController::class, 'index'])->name('user');
     Route::get('/condidates', [App\Http\Controllers\Admin\AdminController::class, 'candidates'])->name('condidates');
+    Route::get('/candidates/{id}/profile', [App\Http\Controllers\Admin\AdminController::class, 'showCandidateProfile'])->name('candidates.show');
+    Route::get('/candidates/{id}/resume', [App\Http\Controllers\Admin\AdminController::class, 'viewResume'])->name('candidates.resume');
+    Route::get('/candidates/{id}/document', [App\Http\Controllers\Admin\AdminController::class, 'viewDocument'])->name('candidates.document');
+    Route::post('/candidates/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveCandidate'])->name('candidates.approve');
+    Route::post('/candidates/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectCandidate'])->name('candidates.reject');
     Route::get('/approval', [App\Http\Controllers\Admin\AdminController::class, 'approval'])->name('approval');
-    Route::get('/workflow', [App\Http\Controllers\Admin\AdminController::class, 'workflow'])->name('workflow');
+    Route::post('/approval/leave/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveLeave'])->name('admin.approval.leave.approve');
+    Route::post('/approval/leave/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectLeave'])->name('admin.approval.leave.reject');
+    Route::post('/approval/attendance/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveAttendance'])->name('admin.approval.attendance.approve');
+    Route::post('/approval/attendance/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectAttendance'])->name('admin.approval.attendance.reject');
+
     Route::get('/attendance', [App\Http\Controllers\Admin\AdminController::class, 'attendance'])->name('attendance');
-    Route::get('/leavea', [App\Http\Controllers\Admin\AdminController::class, 'leavea'])->name('leavea');
+
     Route::get('/reports', [App\Http\Controllers\Admin\AdminController::class, 'reports'])->name('reports');
-    Route::get('/auditlog', [App\Http\Controllers\Admin\AdminController::class, 'auditlog'])->name('auditlog');
+    Route::get('/reports/export', [App\Http\Controllers\Admin\AdminController::class, 'exportReport'])->name('reports.export');
+
     Route::get('/setting', [App\Http\Controllers\Admin\AdminController::class, 'setting'])->name('setting');
+    Route::post('/setting', [App\Http\Controllers\Admin\AdminController::class, 'updateSettings'])->name('setting.update');
 });
 
 

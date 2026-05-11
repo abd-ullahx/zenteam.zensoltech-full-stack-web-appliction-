@@ -66,6 +66,7 @@ class EmployeeProfile extends Model
 
     protected $casts = [
         'hire_date' => 'date',
+        'date_of_birth' => 'date',
         'remote_eligible' => 'boolean',
     ];
 

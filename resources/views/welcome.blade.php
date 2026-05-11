@@ -4,7 +4,15 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'ZenTeams') }} - Innovative Team Management</title>
+        <meta name="description" content="ZenTeams by Zensol Tech is a modern solution for attendance, leave management, and team collaboration.">
+        <meta name="keywords" content="attendance, HR, team management, Zensol Tech, ZenTeams">
+
+        <!-- Open Graph / Facebook -->
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="ZenTeams - Team Management Redefined">
+        <meta property="og:description" content="Streamline your HR processes with ZenTeams. Attendance, leaves, and team management in one place.">
+        <meta property="og:image" content="{{ asset('images/og-image.jpg') }}">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

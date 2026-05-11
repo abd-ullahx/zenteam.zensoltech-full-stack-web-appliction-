@@ -33,6 +33,7 @@ class ApplicationStatusMail extends Mailable
     {
         $subject = match($this->status) {
             'selected' => 'Congratulations! You have been selected - ' . $this->application->jobPosition->title,
+            'approved' => 'Application Approved - ' . $this->application->jobPosition->title,
             'rejected' => 'Application Status Update - ' . $this->application->jobPosition->title,
             default => 'Application Status Update - ' . $this->application->jobPosition->title,
         };

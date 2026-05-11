@@ -9,144 +9,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
     <title>ZenTeams | User Management</title>
-    <style>
-        :root {
-            --admin-primary: #317764;
-            --admin-secondary: #23428E;
-            --glass-bg: rgba(255, 255, 255, 0.9);
-        }
 
-        .bg-dashboard {
-            background: #f8fafc;
-            background-image: radial-gradient(at 0% 0%, rgba(49, 119, 100, 0.03) 0, transparent 50%),
-                              radial-gradient(at 100% 100%, rgba(35, 66, 142, 0.03) 0, transparent 50%);
-        }
-
-        .page-header-premium {
-            background: white;
-            padding: 2rem;
-            border-radius: 24px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            margin-bottom: 2rem;
-            border: 1px solid rgba(226, 232, 240, 0.8);
-        }
-
-        .table-premium {
-            background: white;
-            border-radius: 24px;
-            overflow: hidden;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
-            border: 1px solid rgba(226, 232, 240, 0.8);
-        }
-
-        .table-premium thead th {
-            background: #f8fafc;
-            padding: 1.25rem 1.5rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 0.05em;
-            color: #64748b;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .table-premium tbody td {
-            padding: 1.25rem 1.5rem;
-            vertical-align: middle;
-            color: #334155;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .user-avatar {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.9rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-
-        .badge-premium {
-            padding: 0.5rem 1rem;
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 0.75rem;
-        }
-
-        .role-admin { background: #fee2e2; color: #991b1b; }
-        .role-manager { background: #fef3c7; color: #92400e; }
-        .role-hr { background: #e0e7ff; color: #3730a3; }
-        .role-employee { background: #dcfce7; color: #166534; }
-        .role-candidate { background: #f1f5f9; color: #475569; }
-
-        .btn-action-premium {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            border: none;
-            background: #f1f5f9;
-            color: #475569;
-        }
-
-        .btn-action-premium:hover {
-            background: #e2e8f0;
-            transform: scale(1.1);
-        }
-
-        .btn-edit:hover { background: #dcfce7; color: #166534; }
-        .btn-delete:hover { background: #fee2e2; color: #991b1b; }
-
-        .modal-premium .modal-content {
-            border-radius: 24px;
-            border: none;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-
-        .modal-premium .modal-header {
-            padding: 2rem 2rem 1rem;
-            border: none;
-        }
-
-        .modal-premium .modal-body {
-            padding: 1rem 2rem 2.5rem;
-        }
-
-        .form-control-premium {
-            border-radius: 12px;
-            padding: 0.75rem 1rem;
-            border: 1px solid #e2e8f0;
-            background: #f8fafc;
-            transition: all 0.2s;
-        }
-
-        .form-control-premium:focus {
-            background: white;
-            border-color: var(--admin-primary);
-            box-shadow: 0 0 0 4px rgba(49, 119, 100, 0.1);
-        }
-
-        .input-group-premium {
-            background: #f8fafc;
-            border-radius: 12px;
-            padding: 0.5rem 1rem;
-            border: 1px solid #e2e8f0;
-        }
-
-        .input-group-premium input {
-            background: transparent;
-            border: none;
-            box-shadow: none;
-        }
-    </style>
 </head>
-<body class="bg-dashboard">
+<body class="bg-dashboard-premium">
     @include('Admin.header')
 
     <main class="main-content p-3 p-lg-4">
@@ -204,7 +69,9 @@
                                 <th>Contact Information</th>
                                 <th>Access Role</th>
                                 <th>System Status</th>
+                                <th>Profile Completion</th>
                                 <th>Join Date</th>
+                                <th class="text-center">Gender</th>
                                 <th class="text-center">Operations</th>
                             </tr>
                         </thead>
@@ -218,7 +85,7 @@
                                         </div>
                                         <div>
                                             <div class="fw-bold text-dark">{{ $user->name }}</div>
-                                            <div class="small text-muted">ID: #{{ str_pad($user->id, 4, '0', STR_PAD_LEFT) }}</div>
+                                            <div class="small text-muted">ID: {{ $user->employeeProfile->employee_id ?? '#' . str_pad($user->id, 4, '0', STR_PAD_LEFT) }}</div>
                                         </div>
                                     </div>
                                 </td>
@@ -247,7 +114,17 @@
                                     @endif
                                 </td>
                                 <td>
+                                    @if($user->isProfileComplete())
+                                        <span class="text-success small fw-bold"><i class="fas fa-check-circle me-1"></i> Complete</span>
+                                    @else
+                                        <span class="text-danger small fw-bold"><i class="fas fa-exclamation-triangle me-1"></i> Incomplete</span>
+                                    @endif
+                                </td>
+                                <td>
                                     <span class="small text-secondary">{{ $user->created_at->format('M d, Y') }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill bg-light text-dark small border">{{ $user->employeeProfile->gender ?? ($user->candidateProfile->gender ?? 'N/A') }}</span>
                                 </td>
                                 <td>
                                     <div class="d-flex gap-2 justify-content-center">
@@ -304,14 +181,25 @@
                             </div>
                         </div>
 
-                        <div class="mb-4" id="passwordWrapper">
-                            <label class="form-label fw-semibold text-dark small">System Password</label>
-                            <input id="password" name="password" type="password" class="form-control form-control-premium" placeholder="Minimum 6 characters">
-                            <small class="text-muted mt-1 d-block" id="passwordHint">Required for new registrations</small>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">System Password</label>
+                                <input id="password" name="password" type="password" class="form-control form-control-premium" placeholder="Min 6 chars">
+                                <small class="text-muted mt-1 d-block" id="passwordHint">Required for new users</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Gender Identity</label>
+                                <select id="gender" name="gender" class="form-select form-control-premium" required>
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male (TSM)</option>
+                                    <option value="Female">Female (TSF)</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div class="row g-3 mb-5">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold text-dark small">System Role</label>
                                 <select id="role" name="role" class="form-select form-control-premium">
                                     <option value="candidate">Candidate</option>
@@ -321,7 +209,16 @@
                                     <option value="admin">System Admin</option>
                                 </select>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-dark small">Department</label>
+                                <select id="department" name="department" class="form-select form-control-premium">
+                                    <option value="General">General</option>
+                                    @foreach($departments as $dept)
+                                        <option value="{{ $dept->department_name }}">{{ $dept->department_name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold text-dark small">Account Status</label>
                                 <select id="status" name="status" class="form-select form-control-premium">
                                     <option value="active">Active</option>
@@ -365,6 +262,8 @@
             document.getElementById('phone').value = user.phone;
             document.getElementById('role').value = user.role;
             document.getElementById('status').value = user.status;
+            document.getElementById('gender').value = user.employee_profile?.gender || user.candidate_profile?.gender || "";
+            document.getElementById('department').value = user.employee_profile?.department || "General";
             document.getElementById('password').value = "";
             new bootstrap.Modal(document.getElementById('userModal')).show();
         }

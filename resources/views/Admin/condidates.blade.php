@@ -10,47 +10,60 @@
     <meta http-equiv="Expires" content="0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
     <title>Zen Teams | Candidate Management</title>
 </head>
-<body>
+<body class="bg-dashboard-premium">
     @include('Admin.header')
 
     <main class="main-content p-3 p-lg-4">
         <div class="container-fluid">
             <!-- Header -->
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
-                <div>
-                    <h1 class="h3 fw-bold text-dark mb-1">Candidate Management</h1>
-                    <p class="text-secondary small mb-0">Review and approve candidate applications</p>
+            <div class="page-header-premium animate__animated animate__fadeInDown">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h1 class="h3 fw-bold text-dark mb-1">Candidate Management</h1>
+                        <p class="text-secondary mb-0">Review and approve candidate applications</p>
+                    </div>
                 </div>
             </div>
 
             <!-- Search & Filter Bar -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card border-0 shadow-sm rounded-4 mb-4 animate__animated animate__fadeIn">
                 <div class="card-body p-3">
-                    <div class="row g-3">
-                        <div class="col-md-8">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0">
-                                    <i class="fas fa-search text-muted"></i>
-                                </span>
-                                <input type="text" class="form-control border-start-0 ps-0" placeholder="Search candidates by name, email, or position...">
+                    <form action="{{ route('admin.condidates') }}" method="GET">
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <div class="input-group input-group-premium d-flex align-items-center bg-white">
+                                    <span class="input-group-text bg-transparent border-0 pe-1">
+                                        <i class="fas fa-search text-muted"></i>
+                                    </span>
+                                    <input type="text" name="search" class="form-control border-0 ps-2" placeholder="Search candidates by name, email, or position..." value="{{ request('search') }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <select name="status" class="form-select form-control-premium bg-white border-0">
+                                    <option value="">All Statuses</option>
+                                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
+                                    <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Approved</option>
+                                    <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold h-100">
+                                    <i class="fas fa-filter me-2"></i>Filter Results
+                                </button>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <button class="btn btn-outline-secondary w-100">
-                                <i class="fas fa-filter me-2"></i>Filter
-                            </button>
-                        </div>
-                    </div>
+                    </form>
                 </div>
             </div>
 
             <!-- Applications List -->
             @if(isset($applications) && count($applications) > 0)
-                @foreach($applications as $application)
-                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                @foreach($applications as $index => $application)
+                <div class="card border-0 shadow-sm rounded-4 mb-3 animate__animated animate__fadeInUp" style="animation-delay: {{ $index * 0.1 }}s">
                     <div class="card-body p-4">
                         <div class="row align-items-start g-4">
                             <!-- Candidate Info -->
@@ -100,21 +113,23 @@
                             <div class="col-md-4">
                                 <div class="d-flex flex-column gap-2">
                                     @if($application->status == 'pending')
-                                    <button onclick="approveCandidate({{ $application->id }})" class="btn btn-success btn-sm">
-                                        <i class="fas fa-check me-2"></i>Approve
-                                    </button>
-                                    <button onclick="rejectCandidate({{ $application->id }})" class="btn btn-outline-danger btn-sm">
-                                        <i class="fas fa-times me-2"></i>Reject
-                                    </button>
+                                    <form method="POST" action="{{ route('admin.candidates.approve', $application->id) }}" class="d-inline">
+                                        @csrf
+                                        <button type="submit" onclick="return confirm('Are you sure you want to approve this candidate?')" class="btn btn-success btn-sm w-100 mb-2 text-start">
+                                            <i class="fas fa-check me-2"></i>Approve
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.candidates.reject', $application->id) }}" class="d-inline">
+                                        @csrf
+                                        <button type="submit" onclick="return confirm('Are you sure you want to reject this candidate?')" class="btn btn-outline-danger btn-sm w-100 mb-2 text-start">
+                                            <i class="fas fa-times me-2"></i>Reject
+                                        </button>
+                                    </form>
                                     @endif
-                                    <button class="btn btn-outline-secondary btn-sm">
+                                    <a href="{{ route('admin.candidates.show', $application->id) }}" class="btn btn-outline-secondary btn-sm text-start mb-2">
                                         <i class="fas fa-user me-2"></i>View Profile
-                                    </button>
-                                    @if($application->resume_path)
-                                    <a href="{{ asset('storage/' . $application->resume_path) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
-                                        <i class="fas fa-file-alt me-2"></i>View Resume
                                     </a>
-                                    @endif
+                
                                 </div>
                             </div>
                         </div>
@@ -129,124 +144,21 @@
                 </div>
                 @endif
             @else
-                <!-- Sample Data (when no applications in database) -->
                 <div class="card border-0 shadow-sm rounded-4 mb-3">
-                    <div class="card-body p-4">
-                        <div class="row align-items-start g-4">
-                            <div class="col-md-8">
-                                <div class="d-flex gap-3">
-                                    <div class="flex-shrink-0">
-                                        <div class="bg-primary bg-gradient text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.2rem; font-weight: 600;">A</div>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="fw-bold text-dark mb-1">Alice Thompson</h5>
-                                        <p class="text-secondary small mb-3"><i class="far fa-envelope me-1"></i>alice.t@example.com</p>
-                                        <div class="row g-3">
-                                            <div class="col-sm-4">
-                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Position</p>
-                                                <p class="fw-semibold text-dark mb-0 small">Software Engineer</p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Experience</p>
-                                                <p class="fw-semibold text-dark mb-0 small">5 years</p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Applied Date</p>
-                                                <p class="fw-semibold text-dark mb-0 small">2024-06-10</p>
-                                            </div>
-                                        </div>
-                                        <div class="mt-3">
-                                            <span class="badge bg-warning-subtle text-warning rounded-pill px-3 py-2"><i class="fas fa-clock me-1"></i>Pending</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="d-flex flex-column gap-2">
-                                    <button onclick="approveCandidate(1)" class="btn btn-success btn-sm"><i class="fas fa-check me-2"></i>Approve</button>
-                                    <button onclick="rejectCandidate(1)" class="btn btn-outline-danger btn-sm"><i class="fas fa-times me-2"></i>Reject</button>
-                                    <button class="btn btn-outline-secondary btn-sm"><i class="fas fa-user me-2"></i>View Profile</button>
-                                    <button class="btn btn-outline-secondary btn-sm"><i class="fas fa-file-alt me-2"></i>View Resume</button>
-                                </div>
-                            </div>
+                    <div class="card-body p-5 text-center">
+                        <div class="text-muted mb-3">
+                            <i class="fas fa-users-slash fa-3x"></i>
                         </div>
-                    </div>
-                </div>
-
-                <div class="card border-0 shadow-sm rounded-4 mb-3">
-                    <div class="card-body p-4">
-                        <div class="row align-items-start g-4">
-                            <div class="col-md-8">
-                                <div class="d-flex gap-3">
-                                    <div class="flex-shrink-0">
-                                        <div class="bg-info bg-gradient text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; font-size: 1.2rem; font-weight: 600;">B</div>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <h5 class="fw-bold text-dark mb-1">Bob Martin</h5>
-                                        <p class="text-secondary small mb-3"><i class="far fa-envelope me-1"></i>bob.m@example.com</p>
-                                        <div class="row g-3">
-                                            <div class="col-sm-4">
-                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Position</p>
-                                                <p class="fw-semibold text-dark mb-0 small">Product Manager</p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Experience</p>
-                                                <p class="fw-semibold text-dark mb-0 small">7 years</p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Applied Date</p>
-                                                <p class="fw-semibold text-dark mb-0 small">2024-06-12</p>
-                                            </div>
-                                        </div>
-                                        <div class="mt-3">
-                                            <span class="badge bg-warning-subtle text-warning rounded-pill px-3 py-2"><i class="fas fa-clock me-1"></i>Pending</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="d-flex flex-column gap-2">
-                                    <button onclick="approveCandidate(2)" class="btn btn-success btn-sm"><i class="fas fa-check me-2"></i>Approve</button>
-                                    <button onclick="rejectCandidate(2)" class="btn btn-outline-danger btn-sm"><i class="fas fa-times me-2"></i>Reject</button>
-                                    <button class="btn btn-outline-secondary btn-sm"><i class="fas fa-user me-2"></i>View Profile</button>
-                                    <button class="btn btn-outline-secondary btn-sm"><i class="fas fa-file-alt me-2"></i>View Resume</button>
-                                </div>
-                            </div>
-                        </div>
+                        <h5 class="fw-bold text-dark mb-1">No Candidates Found</h5>
+                        <p class="text-secondary small">There are currently no job applications to review.</p>
                     </div>
                 </div>
             @endif
-
-            <!-- Pagination placeholder -->
-            <nav class="mt-4">
-                <ul class="pagination justify-content-center">
-                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
-                    <li class="page-item active"><span class="page-link">1</span></li>
-                    <li class="page-item"><a class="page-link" href="#">2</a></li>
-                    <li class="page-item"><a class="page-link" href="#">3</a></li>
-                    <li class="page-item"><a class="page-link" href="#">Next</a></li>
-                </ul>
-            </nav>
         </div>
     </main>
 
     <!-- Bootstrap Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script>
-    function approveCandidate(applicationId) {
-        if (confirm('Are you sure you want to approve this candidate?')) {
-            // Show loading or make API call
-            alert('Approved candidate #' + applicationId);
-        }
-    }
-
-    function rejectCandidate(applicationId) {
-        const reason = prompt('Please provide a reason for rejection:');
-        if (reason) {
-            alert('Rejected candidate #' + applicationId + ' for: ' + reason);
-        }
-    }
-    </script>
+    <script src="{{ asset('js/admin.js') }}"></script>
 </body>
 </html>

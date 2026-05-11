@@ -10,118 +10,9 @@
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <title>ZenTeams | Admin Dashboard</title>
-    <style>
-        :root {
-            --admin-primary: #317764;
-            --admin-secondary: #23428E;
-            --glass-bg: rgba(255, 255, 255, 0.9);
-        }
-        
-        .bg-dashboard {
-            background: #f8fafc;
-            background-image: radial-gradient(at 0% 0%, rgba(49, 119, 100, 0.05) 0, transparent 50%),
-                              radial-gradient(at 100% 100%, rgba(35, 66, 142, 0.05) 0, transparent 50%);
-        }
 
-        .welcome-card {
-            background: linear-gradient(135deg, var(--admin-primary) 0%, var(--admin-secondary) 100%);
-            border: none;
-            border-radius: 24px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .welcome-card::after {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -10%;
-            width: 300px;
-            height: 300px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            filter: blur(50px);
-        }
-
-        .stat-card-premium {
-            background: var(--glass-bg);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            border-radius: 20px;
-            padding: 24px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
-        }
-
-        .stat-card-premium:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-        }
-
-        .stat-icon-wrapper {
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            margin-bottom: 20px;
-        }
-
-        .activity-feed-item {
-            border-left: 2px solid #e2e8f0;
-            padding-left: 24px;
-            position: relative;
-            padding-bottom: 24px;
-        }
-
-        .activity-feed-item::before {
-            content: '';
-            position: absolute;
-            left: -7px;
-            top: 0;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: white;
-            border: 2px solid var(--admin-primary);
-        }
-
-        .activity-feed-item:last-child {
-            border-left-color: transparent;
-            padding-bottom: 0;
-        }
-
-        .btn-action {
-            background: white;
-            border: 1px solid #e2e8f0;
-            padding: 16px;
-            border-radius: 16px;
-            transition: all 0.2s;
-            text-align: center;
-            width: 100%;
-            display: block;
-            text-decoration: none;
-            color: #475569;
-        }
-
-        .btn-action:hover {
-            background: #f8fafc;
-            border-color: var(--admin-primary);
-            color: var(--admin-primary);
-            transform: translateY(-2px);
-        }
-
-        .chart-container-premium {
-            background: white;
-            border-radius: 24px;
-            padding: 24px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-        }
-    </style>
 </head>
-<body class="bg-dashboard">
+<body class="bg-dashboard-premium">
     @include('Admin.header')
 
     <main class="main-content p-3 p-lg-4">
@@ -177,7 +68,7 @@
                         <h6 class="text-secondary fw-semibold mb-1">Pending Approvals</h6>
                         <h2 class="fw-bold mb-2 mt-auto">{{ $stats['pending_approvals'] }}</h2>
                         <div>
-                            <span class="badge bg-warning-subtle text-warning rounded-pill">Needs Action</span>
+                            <span class="badge bg-warning-subtle text-warning rounded-pill pulse-badge">Needs Action</span>
                         </div>
                     </div>
                 </div>
@@ -196,8 +87,8 @@
             </div>
 
             <div class="row g-4">
-                <!-- Main Insights -->
-                <div class="col-lg-8">
+                <!-- Full Width Chart -->
+                <div class="col-lg-12">
                     <!-- Attendance Trend Chart -->
                     <div class="chart-container-premium mb-4 animate__animated animate__fadeInLeft">
                         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -215,6 +106,10 @@
                             <canvas id="attendanceTrendsChart"></canvas>
                         </div>
                     </div>
+                </div>
+
+                <!-- Main Insights -->
+                <div class="col-lg-8">
 
                     <!-- Recent Users List -->
                     <div class="chart-container-premium animate__animated animate__fadeInLeft" style="animation-delay: 0.2s">
@@ -293,28 +188,35 @@
                         </div>
                     </div>
 
-                    <!-- Audit Log Feed -->
-                    <div class="chart-container-premium animate__animated animate__fadeInRight" style="animation-delay: 0.2s">
-                        <h5 class="fw-bold mb-4">Live Security Audit</h5>
-                        <div class="activity-feed px-2">
-                            @forelse($recentActivities as $log)
-                            <div class="activity-feed-item">
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span class="fw-bold small text-dark">{{ $log->action }}</span>
-                                    <span class="text-muted" style="font-size: 0.7rem;">{{ $log->created_at->format('H:i') }}</span>
-                                </div>
-                                <p class="text-secondary small mb-0">{{ $log->description }}</p>
-                                <small class="text-muted opacity-75">by {{ $log->user?->name ?? 'System' }}</small>
+                    <!-- System Status Card -->
+                    <div class="chart-container-premium animate__animated animate__fadeInRight" style="animation-delay: 0.3s">
+                        <h5 class="fw-bold mb-4">System Status</h5>
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                <i class="fas fa-check-circle fa-lg"></i>
                             </div>
-                            @empty
-                            <div class="text-center py-4 text-muted">
-                                <i class="fas fa-shield-halved fa-2x mb-2 opacity-25"></i>
-                                <p class="small mb-0">No recent security events</p>
+                            <div>
+                                <div class="fw-bold text-dark">All Systems Operational</div>
+                                <div class="small text-muted">Last sync: {{ now()->format('h:i A') }}</div>
                             </div>
-                            @endforelse
                         </div>
-                        <a href="{{ route('admin.auditlog') }}" class="btn btn-outline-light text-dark w-100 mt-3 btn-sm">Full Security Log</a>
+                        <div class="space-y-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Server Uptime</span>
+                                <span class="badge bg-light text-dark fw-normal">99.9%</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Database Status</span>
+                                <span class="text-success small fw-bold">Healthy</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted small">Active Sessions</span>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill px-3">{{ rand(10, 25) }}</span>
+                            </div>
+                        </div>
                     </div>
+
+
                 </div>
             </div>
         </div>

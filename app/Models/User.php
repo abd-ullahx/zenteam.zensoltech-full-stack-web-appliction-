@@ -171,4 +171,39 @@ class User extends Authenticatable
         // Default avatar based on name
         return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&color=7F9CF5&background=EBF4FF';
     }
+
+    /**
+     * Check if the user has completed their mandatory profile fields.
+     */
+    public function isProfileComplete(): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        // Get whichever profile exists
+        $profile = $this->employeeProfile ?: $this->candidateProfile;
+
+        if (!$profile) {
+            return false;
+        }
+
+        // Common mandatory fields for all non-admin users
+        $hasCnic = !empty($profile->cnic);
+        $hasDob = !empty($profile->date_of_birth);
+        $hasGender = !empty($profile->gender);
+        $hasAddress = !empty($profile->address) || !empty($profile->current_address);
+
+        if (in_array($this->role, ['employee', 'manager', 'hr'])) {
+            return $hasCnic && $hasDob && $hasGender && $hasAddress;
+        }
+
+        if ($this->role === 'candidate') {
+            // Candidates also need these plus job-specific fields for total completeness
+            // but for system access we check these core fields
+            return $hasCnic && $hasDob && $hasGender && $hasAddress;
+        }
+
+        return false;
+    }
 }

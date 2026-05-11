@@ -20,8 +20,8 @@ class AuditService
             $attendance->id,
             "Attendance correction requested for {$attendance->created_at->format('Y-m-d')}",
             [
-                'original_check_in' => $attendance->check_in_time,
-                'original_check_out' => $attendance->check_out_time,
+                'original_check_in' => $attendance->check_in,
+                'original_check_out' => $attendance->check_out,
                 'original_type' => $attendance->attendance_type,
             ],
             [

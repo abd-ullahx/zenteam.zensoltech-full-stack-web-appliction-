@@ -41,6 +41,17 @@ class Attendance extends Model
         return $this->hasMany(AttendanceCorrection::class);
     }
 
+    public function getStatusAttribute()
+    {
+        if (!$this->check_in) {
+            return 'absent';
+        }
+        if ($this->is_late) {
+            return 'late';
+        }
+        return 'present';
+    }
+
     // Accessors
     public function getTotalHoursAttribute()
     {
@@ -58,26 +69,7 @@ class Attendance extends Model
         return false;
     }
 
-    public function getIsOvertimeAttribute()
-    {
-        if ($this->check_out) {
-            return $this->check_out->format('H:i') > '18:00';
-        }
-        return false;
-    }
 
-    public function getOvertimeHoursAttribute()
-    {
-        if ($this->check_in && $this->check_out) {
-            $checkoutTime = $this->check_out->copy();
-            $regularEnd = $checkoutTime->copy()->setTime(18, 0, 0);
-            
-            if ($checkoutTime > $regularEnd) {
-                return $checkoutTime->diffInHours($regularEnd);
-            }
-        }
-        return 0;
-    }
 
     // Scopes
     public function scopeToday($query)

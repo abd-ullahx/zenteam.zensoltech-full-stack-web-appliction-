@@ -27,6 +27,12 @@
                 </div>
             </div>
 
+            <form action="{{ route('admin.setting.update') }}" method="POST">
+                @csrf
+                @php
+                    $workingDays = explode(',', $settings['working_days'] ?? 'Mon,Tue,Wed,Thu,Fri,Sat');
+                @endphp
+
             <!-- Organization Details -->
             <div class="card border-0 shadow-sm rounded-4 mb-4">
                 <div class="card-body p-4">
@@ -38,25 +44,21 @@
                     </div>
 
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <label class="form-label fw-semibold small text-uppercase">Organization Name</label>
-                            <input type="text" value="ZenTeams" class="form-control" />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-uppercase">Tax ID</label>
-                            <input type="text" value="12-3456789" class="form-control" />
+                            <input type="text" name="org_name" value="{{ $settings['org_name'] ?? 'ZenTeams' }}" class="form-control" required />
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-semibold small text-uppercase">Address</label>
-                            <input type="text" value="123 Business Street, City, State 12345" class="form-control" />
+                            <input type="text" name="address" value="{{ $settings['address'] ?? 'City Square, R-7 Office Khadim Ali Rd, Sialkot' }}" class="form-control" required />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-uppercase">Phone</label>
-                            <input type="text" value="+1 (555) 123-4567" class="form-control" />
+                            <input type="text" name="phone" value="{{ $settings['phone'] ?? '+92 300 0000000' }}" class="form-control" />
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-uppercase">Email</label>
-                            <input type="email" value="info@zenteams.com" class="form-control" />
+                            <input type="email" name="email" value="{{ $settings['email'] ?? 'info@zenteams.com' }}" class="form-control" required />
                         </div>
                     </div>
                 </div>
@@ -74,146 +76,41 @@
 
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Start Time</label>
-                            <input type="text" value="09:00 AM" class="form-control" />
+                            <label class="form-label fw-semibold small">Shift Start Time</label>
+                            <input type="time" name="shift_start" value="{{ $settings['shift_start'] ?? '09:15' }}" class="form-control" required />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">End Time</label>
-                            <input type="text" value="05:00 PM" class="form-control" />
+                            <label class="form-label fw-semibold small">Shift End Time</label>
+                            <input type="time" name="shift_end" value="{{ $settings['shift_end'] ?? '18:00' }}" class="form-control" required />
                         </div>
                     </div>
 
                     <div>
                         <label class="form-label fw-semibold small">Working Days</label>
                         <div class="d-flex flex-wrap gap-3">
+                            @foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $day)
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" checked id="mon">
-                                <label class="form-check-label" for="mon">Mon</label>
+                                <input class="form-check-input" type="checkbox" name="working_days[]" value="{{ $day }}" 
+                                    {{ in_array($day, $workingDays) ? 'checked' : '' }} id="{{ strtolower($day) }}">
+                                <label class="form-check-label" for="{{ strtolower($day) }}">{{ $day }}</label>
                             </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" checked id="tue">
-                                <label class="form-check-label" for="tue">Tue</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" checked id="wed">
-                                <label class="form-check-label" for="wed">Wed</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" checked id="thu">
-                                <label class="form-check-label" for="thu">Thu</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" checked id="fri">
-                                <label class="form-check-label" for="fri">Fri</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="sat">
-                                <label class="form-check-label" for="sat">Sat</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="sun">
-                                <label class="form-check-label" for="sun">Sun</label>
-                            </div>
+                            @endforeach
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Office Locations -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center mb-4">
-                        <div class="p-2 bg-info bg-opacity-10 rounded-3 me-3">
-                            <i class="fas fa-map-marker-alt text-info"></i>
-                        </div>
-                        <h5 class="card-title mb-0 fw-semibold">Office Locations</h5>
-                    </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <div class="card bg-light border-0">
-                                <div class="card-body p-3">
-                                    <div class="d-flex justify-content-between align-items-start">
-                                        <div>
-                                            <h6 class="fw-bold mb-1">Main Office</h6>
-                                            <p class="text-secondary small mb-1">123 Business Street, City</p>
-                                            <p class="text-muted small mb-0">Radius: 100 meters</p>
-                                        </div>
-                                        <button class="btn btn-link btn-sm text-primary p-0">Edit</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="card bg-light border-0">
-                                <div class="card-body p-3">
-                                    <div class="d-flex justify-content-between align-items-start">
-                                        <div>
-                                            <h6 class="fw-bold mb-1">Branch Office</h6>
-                                            <p class="text-secondary small mb-1">456 Commerce Avenue, City</p>
-                                            <p class="text-muted small mb-0">Radius: 100 meters</p>
-                                        </div>
-                                        <button class="btn btn-link btn-sm text-primary p-0">Edit</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
 
-                    <button class="btn btn-outline-primary w-100 border-dashed">
-                        <i class="fas fa-plus me-2"></i>Add New Location
-                    </button>
-                </div>
-            </div>
 
-            <!-- Notification Settings -->
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center mb-4">
-                        <div class="p-2 bg-warning bg-opacity-10 rounded-3 me-3">
-                            <i class="fas fa-bell text-warning"></i>
-                        </div>
-                        <h5 class="card-title mb-0 fw-semibold">Notification Settings</h5>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center p-3 border rounded-3 mb-3">
-                        <div>
-                            <h6 class="fw-bold mb-1">Email Notifications</h6>
-                            <p class="text-secondary small mb-0">Receive email alerts for important events</p>
-                        </div>
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" checked>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center p-3 border rounded-3 mb-3">
-                        <div>
-                            <h6 class="fw-bold mb-1">Approval Notifications</h6>
-                            <p class="text-secondary small mb-0">Get notified about pending approvals</p>
-                        </div>
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" checked>
-                        </div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center p-3 border rounded-3">
-                        <div>
-                            <h6 class="fw-bold mb-1">System Alerts</h6>
-                            <p class="text-secondary small mb-0">Receive critical system alerts</p>
-                        </div>
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" checked>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
             <!-- Save Button -->
-            <div class="d-flex justify-content-end">
-                <button class="btn btn-primary">
-                    <i class="fas fa-save me-2"></i>Save Changes
+            <div class="d-flex justify-content-end mb-5">
+                <button type="submit" class="btn btn-primary px-5 py-2 fw-bold rounded-pill shadow">
+                    <i class="fas fa-save me-2"></i>Apply Changes & Notify Staff
                 </button>
             </div>
+            </form>
         </div>
     </main>
 

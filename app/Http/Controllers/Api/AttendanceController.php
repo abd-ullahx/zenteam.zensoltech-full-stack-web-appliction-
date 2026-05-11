@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
+use App\Models\GeoFence;
 use App\Models\Notification;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
@@ -26,10 +27,14 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         $attendances = Attendance::where('user_id', $user->id)
-            ->orderBy('created_at', 'desc')
+            ->orderBy('date', 'desc')
             ->paginate(30);
 
-        return response()->json($attendances);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Attendance history retrieved.',
+            'data' => $attendances
+        ]);
     }
 
     // ✅ Calendar
@@ -38,11 +43,15 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         $attendances = Attendance::where('user_id', $user->id)
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
+            ->whereMonth('date', now()->month)
+            ->whereYear('date', now()->year)
             ->get();
 
-        return response()->json($attendances);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Calendar data retrieved.',
+            'data' => $attendances
+        ]);
     }
 
     // ✅ Show by Date
@@ -51,14 +60,18 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', $date)
+            ->whereDate('date', $date)
             ->first();
 
         if (!$attendance) {
             return response()->json(['error' => 'No record found'], 404);
         }
 
-        return response()->json($attendance);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Attendance record found.',
+            'data' => $attendance
+        ]);
     }
 
     // ✅ Correction Request Page Data
@@ -67,11 +80,15 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         $recentAttendances = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', '>=', now()->subDays(30))
-            ->orderBy('created_at', 'desc')
+            ->whereDate('date', '>=', now()->subDays(30))
+            ->orderBy('date', 'desc')
             ->get();
 
-        return response()->json($recentAttendances);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Recent records for correction retrieved.',
+            'data' => $recentAttendances
+        ]);
     }
 
     // ✅ Submit Correction
@@ -87,7 +104,7 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('created_at', $request->attendance_date)
+            ->whereDate('date', $request->attendance_date)
             ->first();
 
         if (!$attendance) {
@@ -119,7 +136,8 @@ class AttendanceController extends Controller
         }
 
         return response()->json([
-            'message' => 'Correction request submitted',
+            'status' => 'success',
+            'message' => 'Correction request submitted successfully.',
             'data' => $correction
         ]);
     }
@@ -134,7 +152,11 @@ class AttendanceController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
-        return response()->json($corrections);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Correction history retrieved.',
+            'data' => $corrections
+        ]);
     }
 
     // ✅ Monthly Summary
@@ -152,18 +174,18 @@ class AttendanceController extends Controller
 
         $stats = [
             'total_days' => $attendances->count(),
-            'present_days' => $attendances->whereNotNull('check_in_time')->count(),
-            'absent_days' => $attendances->whereNull('check_in_time')->count(),
+            'present_days' => $attendances->whereNotNull('check_in')->count(),
+            'absent_days' => $attendances->whereNull('check_in')->count(),
             'late_arrivals' => $attendances->filter(fn($a) =>
-                $a->check_in_time && $a->check_in_time->format('H:i') > '09:15'
+                $a->check_in && $a->check_in->format('H:i') > '09:15'
             )->count(),
             'total_hours' => $attendances->sum(fn($a) =>
-                $a->check_in_time && $a->check_out_time
-                    ? $a->check_in_time->diffInHours($a->check_out_time)
+                $a->check_in && $a->check_out
+                    ? $a->check_in->diffInHours($a->check_out)
                     : 0
             ),
-            'avg_hours_per_day' => $attendances->whereNotNull('check_out_time')
-                ->avg(fn($a) => $a->check_in_time->diffInHours($a->check_out_time)) ?? 0,
+            'avg_hours_per_day' => $attendances->whereNotNull('check_out')
+                ->avg(fn($a) => $a->check_in->diffInHours($a->check_out)) ?? 0,
         ];
 
         $stats['attendance_rate'] = $stats['total_days'] > 0
@@ -171,8 +193,12 @@ class AttendanceController extends Controller
             : 0;
 
         return response()->json([
-            'attendances' => $attendances,
-            'stats' => $stats
+            'status' => 'success',
+            'message' => 'Monthly summary calculated.',
+            'data' => [
+                'attendances' => $attendances,
+                'stats' => $stats
+            ]
         ]);
     }
 
@@ -189,27 +215,49 @@ class AttendanceController extends Controller
             ]);
 
             $existing = Attendance::where('user_id', $user->id)
-                ->whereDate('created_at', today())
+                ->whereDate('date', today())
                 ->first();
 
             if ($existing) {
-                return response()->json(['error' => 'Already marked'], 400);
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You have already marked your attendance for today.'
+                ], 400);
+            }
+
+            // 📍 Geo-fencing Validation
+            if ($request->attendance_type === 'on_site') {
+                $locationData = GeoFence::validateLocation($request->latitude, $request->longitude);
+                if (!$locationData['valid']) {
+                    return response()->json([
+                        'error' => 'Geofence check failed',
+                        'message' => 'You are outside the allowed office area (' . $locationData['distance'] . 'm away).',
+                        'distance' => $locationData['distance']
+                    ], 403);
+                }
             }
 
             $attendance = Attendance::create([
                 'user_id' => $user->id,
-                'check_in_time' => now(),
+                'date' => today(),
+                'month' => now()->format('F'),
+                'check_in' => now(),
                 'attendance_type' => $request->attendance_type,
                 'latitude' => $request->latitude,
                 'longitude' => $request->longitude,
             ]);
 
             return response()->json([
-                'message' => 'Check-in successful',
+                'status' => 'success',
+                'message' => 'Attendance marked successfully. Have a productive day!',
                 'data' => $attendance
-            ]);
+            ], 200);
         } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed'], 500);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'We encountered an issue while marking your attendance.',
+                'debug' => $e->getMessage()
+            ], 500);
         }
     }
 
@@ -220,26 +268,36 @@ class AttendanceController extends Controller
             $user = Auth::user();
 
             $attendance = Attendance::where('user_id', $user->id)
-                ->whereDate('created_at', today())
-                ->whereNull('check_out_time')
+                ->whereDate('date', today())
+                ->whereNull('check_out')
                 ->first();
 
             if (!$attendance) {
                 return response()->json(['error' => 'No active record'], 404);
             }
 
-            $attendance->update([
-                'check_out_time' => now(),
-            ]);
+            $checkOutTime = now();
+            $hours = $attendance->check_in->diffInHours($checkOutTime);
 
-            $hours = $attendance->check_in_time->diffInHours(now());
+            $attendance->update([
+                'check_out' => $checkOutTime,
+                'total_hours' => $hours
+            ]);
 
             return response()->json([
-                'message' => 'Checked out',
-                'hours_worked' => $hours
-            ]);
+                'status' => 'success',
+                'message' => 'Check-out successful. You worked for ' . $hours . ' hours today.',
+                'data' => [
+                    'hours_worked' => $hours,
+                    'check_out_time' => $checkOutTime->format('H:i:s'),
+                ]
+            ], 200);
         } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed'], 500);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to process check-out.',
+                'debug' => $e->getMessage()
+            ], 500);
         }
     }
 

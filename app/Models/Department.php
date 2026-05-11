@@ -32,6 +32,6 @@ class Department extends Model
     // Relationship with employee profiles
     public function employeeProfiles()
     {
-        return $this->hasMany(EmployeeProfile::class, 'department_id', 'department_id');
+        return $this->hasMany(EmployeeProfile::class, 'department', 'department_name');
     }
 }

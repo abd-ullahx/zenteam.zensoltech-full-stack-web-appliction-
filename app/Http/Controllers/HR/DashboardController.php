@@ -684,16 +684,24 @@ class DashboardController extends Controller
             
             // Update or create profile
             if ($profile) {
-                $profile->update([
+                $profileData = [
                     'cnic' => str_replace('-', '', $validated['cnic']),
                     'date_of_birth' => $validated['date_of_birth'],
                     'gender' => $validated['gender'],
                     'nationality' => $validated['nationality'],
-                    'current_address' => $validated['current_address'],
                     'permanent_address' => $validated['permanent_address'],
                     'emergency_contact_name' => $validated['emergency_contact_name'],
                     'emergency_contact_phone' => $validated['emergency_contact_phone'],
-                ]);
+                ];
+
+                // Handle different address column names in different profile models
+                if ($profile instanceof \App\Models\EmployeeProfile) {
+                    $profileData['address'] = $validated['current_address'];
+                } else {
+                    $profileData['current_address'] = $validated['current_address'];
+                }
+
+                $profile->update($profileData);
             } else {
                 // Create new employee profile if doesn't exist
                 \App\Models\EmployeeProfile::create([
@@ -702,7 +710,7 @@ class DashboardController extends Controller
                     'date_of_birth' => $validated['date_of_birth'],
                     'gender' => $validated['gender'],
                     'nationality' => $validated['nationality'],
-                    'current_address' => $validated['current_address'],
+                    'address' => $validated['current_address'],
                     'permanent_address' => $validated['permanent_address'],
                     'emergency_contact_name' => $validated['emergency_contact_name'],
                     'emergency_contact_phone' => $validated['emergency_contact_phone'],

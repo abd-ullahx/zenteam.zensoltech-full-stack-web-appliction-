@@ -4,195 +4,270 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <!-- Prevent browser caching for authenticated pages -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
     <title>Zen Teams | Approvals</title>
+    <style>
+        .nav-tabs .nav-link {
+            color: #64748b;
+            border: none;
+            border-bottom: 2px solid transparent;
+            padding: 1rem 1.5rem;
+            transition: all 0.2s;
+        }
+        .nav-tabs .nav-link:hover {
+            color: #317764;
+            border-bottom-color: rgba(49, 119, 100, 0.3);
+        }
+        .nav-tabs .nav-link.active {
+            color: #317764;
+            background: transparent;
+            border-bottom: 2px solid #317764;
+        }
+    </style>
 </head>
-<body>
+<body class="bg-dashboard-premium">
     @include('Admin.header')
 
     <main class="main-content p-3 p-lg-4">
         <div class="container-fluid">
-            <!-- Header -->
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
-                <div>
+            <!-- Header & Search -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 animate__animated animate__fadeInDown">
+                <div class="mb-3 mb-md-0">
                     <h1 class="h3 fw-bold text-dark mb-1">Approvals</h1>
-                    <p class="text-secondary small mb-0">Review and approve pending requests</p>
+                    <p class="text-secondary mb-0">Review and manage employee requests</p>
                 </div>
+                <form action="{{ route('admin.approval') }}" method="GET" class="d-flex shadow-sm rounded-pill" style="max-width: 400px; width: 100%;">
+                    <div class="input-group input-group-premium bg-white rounded-pill overflow-hidden">
+                        <span class="input-group-text bg-transparent border-0 pe-1"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" name="search" class="form-control border-0 ps-2 shadow-none" placeholder="Search by name..." value="{{ request('search') }}">
+                        <button class="btn btn-primary px-4 fw-bold" type="submit">Search</button>
+                    </div>
+                </form>
             </div>
 
-            <!-- Stats Cards -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="flex-shrink-0">
-                                    <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                                        <i class="fas fa-clock fa-lg"></i>
-                                    </div>
-                                </div>
-                                <div>
-                                    <p class="text-muted small mb-1">Pending Approvals</p>
-                                    <h3 class="fw-bold mb-0">24</h3>
-                                </div>
+            <div class="card border-0 shadow-sm rounded-4 animate__animated animate__fadeIn">
+                <div class="card-header bg-white border-bottom px-0 pt-0 pb-0 rounded-top-4">
+                    <ul class="nav nav-tabs border-bottom-0 px-4" id="approvalTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-bold" id="pending-leave-tab" data-bs-toggle="tab" data-bs-target="#pending-leave" type="button" role="tab">
+                                Pending Leaves <span class="badge bg-danger ms-1 rounded-pill">{{ $leaveRequests->total() }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="pending-att-tab" data-bs-toggle="tab" data-bs-target="#pending-att" type="button" role="tab">
+                                Pending Attendances <span class="badge bg-warning text-dark ms-1 rounded-pill">{{ $attendanceCorrections->total() }}</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="history-leave-tab" data-bs-toggle="tab" data-bs-target="#history-leave" type="button" role="tab">
+                                Leave Records
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-bold" id="history-att-tab" data-bs-toggle="tab" data-bs-target="#history-att" type="button" role="tab">
+                                Attendance Records
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-body p-0">
+                    <div class="tab-content" id="approvalTabsContent">
+                        
+                        <!-- Pending Leaves Tab -->
+                        <div class="tab-pane fade show active" id="pending-leave" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-premium mb-0 align-middle">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="ps-4">Employee</th>
+                                            <th>Type & Reason</th>
+                                            <th>Date</th>
+                                            <th class="pe-4 text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($leaveRequests as $leave)
+                                        <tr>
+                                            <td class="ps-4">
+                                                <div class="fw-bold text-dark">{{ $leave->user->name ?? 'Unknown' }}</div>
+                                                <div class="text-secondary small">Submitted: {{ $leave->created_at->format('M d, Y') }}</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-primary bg-opacity-10 text-primary mb-1">{{ $leave->leaveType->name ?? 'Leave' }}</span>
+                                                <div class="small text-secondary text-truncate" style="max-width: 250px;" title="{{ $leave->reason }}">{{ $leave->reason }}</div>
+                                            </td>
+                                            <td>
+                                                <div class="small text-dark fw-semibold">{{ \Carbon\Carbon::parse($leave->start_date)->format('M d, Y') }} - {{ \Carbon\Carbon::parse($leave->end_date)->format('M d, Y') }}</div>
+                                            </td>
+                                            <td class="pe-4">
+                                                <div class="d-flex justify-content-end gap-2">
+                                                    <form method="POST" action="{{ route('admin.approval.leave.approve', $leave->id) }}">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-success btn-sm rounded-circle shadow-sm" style="width: 32px; height: 32px;" title="Approve" onclick="return confirm('Approve this leave request?')"><i class="fas fa-check"></i></button>
+                                                    </form>
+                                                    <form method="POST" action="{{ route('admin.approval.leave.reject', $leave->id) }}">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-danger btn-sm rounded-circle shadow-sm" style="width: 32px; height: 32px;" title="Reject" onclick="return confirm('Reject this leave request?')"><i class="fas fa-times"></i></button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        @empty
+                                        <tr><td colspan="4" class="text-center py-5 text-muted">No pending leave requests found.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="p-3 border-top bg-white rounded-bottom-4">
+                                {{ $leaveRequests->appends(request()->query())->links('pagination::bootstrap-5') }}
                             </div>
                         </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="flex-shrink-0">
-                                    <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                                        <i class="fas fa-check-circle fa-lg"></i>
-                                    </div>
-                                </div>
-                                <div>
-                                    <p class="text-muted small mb-1">Approved This Month</p>
-                                    <h3 class="fw-bold mb-0">156</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="flex-shrink-0">
-                                    <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                                        <i class="fas fa-times-circle fa-lg"></i>
-                                    </div>
-                                </div>
-                                <div>
-                                    <p class="text-muted small mb-1">Rejected This Month</p>
-                                    <h3 class="fw-bold mb-0">8</h3>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Pending Requests Section -->
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                    <h5 class="fw-bold mb-0">Pending Requests</h5>
-                </div>
-                <div class="card-body p-4">
-                    <!-- Leave Request -->
-                    <div class="card border mb-3">
-                        <div class="card-body p-4">
-                            <div class="row align-items-start g-3">
-                                <div class="col-md-8">
-                                    <div class="d-flex flex-wrap gap-2 mb-3">
-                                        <span class="badge bg-primary bg-opacity-10 text-primary">Leave Request</span>
-                                        <span class="badge bg-warning bg-opacity-10 text-warning"><i class="fas fa-clock me-1"></i>Pending</span>
-                                    </div>
-                                    <h5 class="fw-bold mb-2">John Doe</h5>
-                                    <p class="text-secondary mb-3">Sick leave for 2 days</p>
-                                    <div class="row g-3">
-                                        <div class="col-sm-6">
-                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Date</p>
-                                            <p class="fw-semibold mb-0 small">2024-06-20 to 2024-06-21</p>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Submitted On</p>
-                                            <p class="fw-semibold mb-0 small">2024-06-18</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="d-flex flex-column gap-2">
-                                        <button onclick="approveLeave(1)" class="btn btn-success btn-sm">
-                                            <i class="fas fa-check me-2"></i>Approve
-                                        </button>
-                                        <button onclick="rejectLeave(1)" class="btn btn-outline-danger btn-sm">
-                                            <i class="fas fa-times me-2"></i>Reject
-                                        </button>
-                                    </div>
-                                </div>
+                        <!-- Pending Attendances Tab -->
+                        <div class="tab-pane fade" id="pending-att" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-premium mb-0 align-middle">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="ps-4">Employee</th>
+                                            <th>Reason</th>
+                                            <th>Date & Times</th>
+                                            <th class="pe-4 text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($attendanceCorrections as $attendance)
+                                        <tr>
+                                            <td class="ps-4">
+                                                <div class="fw-bold text-dark">{{ $attendance->user->name ?? 'Unknown' }}</div>
+                                                <div class="text-secondary small">Submitted: {{ $attendance->created_at->format('M d, Y') }}</div>
+                                            </td>
+                                            <td>
+                                                <div class="small text-secondary text-truncate" style="max-width: 300px;" title="{{ $attendance->reason }}">{{ $attendance->reason }}</div>
+                                            </td>
+                                            <td>
+                                                <div class="small text-dark fw-semibold">{{ $attendance->request_date ? \Carbon\Carbon::parse($attendance->request_date)->format('M d, Y') : 'N/A' }}</div>
+                                                <div class="text-secondary small" style="font-size: 0.75rem;">
+                                                    In: <span class="text-dark fw-medium">{{ $attendance->requested_check_in ? \Carbon\Carbon::parse($attendance->requested_check_in)->format('h:i A') : '--:--' }}</span> &bull; 
+                                                    Out: <span class="text-dark fw-medium">{{ $attendance->requested_check_out ? \Carbon\Carbon::parse($attendance->requested_check_out)->format('h:i A') : '--:--' }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="pe-4">
+                                                <div class="d-flex justify-content-end gap-2">
+                                                    <form method="POST" action="{{ route('admin.approval.attendance.approve', $attendance->id) }}">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-success btn-sm rounded-circle shadow-sm" style="width: 32px; height: 32px;" title="Approve" onclick="return confirm('Approve this attendance correction?')"><i class="fas fa-check"></i></button>
+                                                    </form>
+                                                    <form method="POST" action="{{ route('admin.approval.attendance.reject', $attendance->id) }}">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-danger btn-sm rounded-circle shadow-sm" style="width: 32px; height: 32px;" title="Reject" onclick="return confirm('Reject this attendance correction?')"><i class="fas fa-times"></i></button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        @empty
+                                        <tr><td colspan="4" class="text-center py-5 text-muted">No pending attendance corrections found.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="p-3 border-top bg-white rounded-bottom-4">
+                                {{ $attendanceCorrections->appends(request()->query())->links('pagination::bootstrap-5') }}
                             </div>
                         </div>
-                    </div>
 
-                    <!-- Attendance Correction -->
-                    <div class="card border mb-3">
-                        <div class="card-body p-4">
-                            <div class="row align-items-start g-3">
-                                <div class="col-md-8">
-                                    <div class="d-flex flex-wrap gap-2 mb-3">
-                                        <span class="badge bg-info bg-opacity-10 text-info">Attendance Override</span>
-                                        <span class="badge bg-warning bg-opacity-10 text-warning"><i class="fas fa-clock me-1"></i>Pending</span>
-                                    </div>
-                                    <h5 class="fw-bold mb-2">Jane Smith</h5>
-                                    <p class="text-secondary mb-3">Late entry due to emergency</p>
-                                    <div class="row g-3">
-                                        <div class="col-sm-6">
-                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Date</p>
-                                            <p class="fw-semibold mb-0 small">2024-06-19</p>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Submitted On</p>
-                                            <p class="fw-semibold mb-0 small">2024-06-19</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="d-flex flex-column gap-2">
-                                        <button onclick="approveAttendanceCorrection(1)" class="btn btn-success btn-sm">
-                                            <i class="fas fa-check me-2"></i>Approve
-                                        </button>
-                                        <button onclick="rejectAttendanceCorrection(1)" class="btn btn-outline-danger btn-sm">
-                                            <i class="fas fa-times me-2"></i>Reject
-                                        </button>
-                                    </div>
-                                </div>
+                        <!-- Leave History Tab -->
+                        <div class="tab-pane fade" id="history-leave" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-premium mb-0 align-middle">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="ps-4">Employee</th>
+                                            <th>Type</th>
+                                            <th>Date</th>
+                                            <th class="pe-4 text-end">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($leaveHistory as $leave)
+                                        <tr>
+                                            <td class="ps-4">
+                                                <div class="fw-bold text-dark">{{ $leave->user->name ?? 'Unknown' }}</div>
+                                                <div class="text-secondary small">Processed: {{ $leave->updated_at->format('M d, Y') }}</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-primary bg-opacity-10 text-primary">{{ $leave->leaveType->name ?? 'Leave' }}</span>
+                                            </td>
+                                            <td>
+                                                <div class="small text-dark fw-semibold">{{ \Carbon\Carbon::parse($leave->start_date)->format('M d, Y') }} - {{ \Carbon\Carbon::parse($leave->end_date)->format('M d, Y') }}</div>
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                <span class="badge {{ $leave->status == 'approved' ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger' }} px-3 py-2 rounded-pill">
+                                                    <i class="fas {{ $leave->status == 'approved' ? 'fa-check' : 'fa-times' }} me-1"></i>{{ ucfirst($leave->status) }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        @empty
+                                        <tr><td colspan="4" class="text-center py-5 text-muted">No leave records found.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="p-3 border-top bg-white rounded-bottom-4">
+                                {{ $leaveHistory->appends(request()->query())->links('pagination::bootstrap-5') }}
                             </div>
                         </div>
-                    </div>
 
-                    <!-- Role Change -->
-                    <div class="card border mb-3">
-                        <div class="card-body p-4">
-                            <div class="row align-items-start g-3">
-                                <div class="col-md-8">
-                                    <div class="d-flex flex-wrap gap-2 mb-3">
-                                        <span class="badge bg-secondary bg-opacity-10 text-secondary">Role Change</span>
-                                        <span class="badge bg-warning bg-opacity-10 text-warning"><i class="fas fa-clock me-1"></i>Pending</span>
-                                    </div>
-                                    <h5 class="fw-bold mb-2">Mike Johnson</h5>
-                                    <p class="text-secondary mb-3">Promotion to Senior Developer</p>
-                                    <div class="row g-3">
-                                        <div class="col-sm-6">
-                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Date</p>
-                                            <p class="fw-semibold mb-0 small">2024-07-01</p>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Submitted On</p>
-                                            <p class="fw-semibold mb-0 small">2024-06-15</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="d-flex flex-column gap-2">
-                                        <button onclick="approveCandidate(1)" class="btn btn-success btn-sm">
-                                            <i class="fas fa-check me-2"></i>Approve
-                                        </button>
-                                        <button onclick="rejectCandidate(1)" class="btn btn-outline-danger btn-sm">
-                                            <i class="fas fa-times me-2"></i>Reject
-                                        </button>
-                                    </div>
-                                </div>
+                        <!-- Attendance History Tab -->
+                        <div class="tab-pane fade" id="history-att" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-premium mb-0 align-middle">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th class="ps-4">Employee</th>
+                                            <th>Reason</th>
+                                            <th>Date & Times</th>
+                                            <th class="pe-4 text-end">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse($attendanceHistory as $attendance)
+                                        <tr>
+                                            <td class="ps-4">
+                                                <div class="fw-bold text-dark">{{ $attendance->user->name ?? 'Unknown' }}</div>
+                                                <div class="text-secondary small">Processed: {{ $attendance->updated_at->format('M d, Y') }}</div>
+                                            </td>
+                                            <td>
+                                                <div class="small text-secondary text-truncate" style="max-width: 300px;" title="{{ $attendance->reason }}">{{ $attendance->reason }}</div>
+                                            </td>
+                                            <td>
+                                                <div class="small text-dark fw-semibold">{{ $attendance->request_date ? \Carbon\Carbon::parse($attendance->request_date)->format('M d, Y') : 'N/A' }}</div>
+                                                <div class="text-secondary small" style="font-size: 0.75rem;">
+                                                    In: <span class="text-dark fw-medium">{{ $attendance->requested_check_in ? \Carbon\Carbon::parse($attendance->requested_check_in)->format('h:i A') : '--:--' }}</span> &bull; 
+                                                    Out: <span class="text-dark fw-medium">{{ $attendance->requested_check_out ? \Carbon\Carbon::parse($attendance->requested_check_out)->format('h:i A') : '--:--' }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                <span class="badge {{ $attendance->status == 'approved' ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger' }} px-3 py-2 rounded-pill">
+                                                    <i class="fas {{ $attendance->status == 'approved' ? 'fa-check' : 'fa-times' }} me-1"></i>{{ ucfirst($attendance->status) }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        @empty
+                                        <tr><td colspan="4" class="text-center py-5 text-muted">No attendance records found.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="p-3 border-top bg-white rounded-bottom-4">
+                                {{ $attendanceHistory->appends(request()->query())->links('pagination::bootstrap-5') }}
                             </div>
                         </div>
+
                     </div>
                 </div>
             </div>
@@ -201,47 +276,24 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-    // Leave Request Actions
-    function approveLeave(leaveId) {
-        if (confirm('Are you sure you want to approve this leave request?')) {
-            alert('Approved leave request #' + leaveId);
-        }
-    }
+        // Optional: Persist active tab across page reloads (helpful for pagination)
+        document.addEventListener("DOMContentLoaded", function() {
+            var activeTab = localStorage.getItem('activeApprovalTab');
+            if (activeTab) {
+                var tabTrigger = document.querySelector('button[data-bs-target="' + activeTab + '"]');
+                if (tabTrigger) {
+                    var tab = new bootstrap.Tab(tabTrigger);
+                    tab.show();
+                }
+            }
 
-    function rejectLeave(leaveId) {
-        const reason = prompt('Please provide a reason for rejection:');
-        if (reason) {
-            alert('Rejected leave request #' + leaveId + ' for: ' + reason);
-        }
-    }
-
-    // Attendance Correction Actions
-    function approveAttendanceCorrection(correctionId) {
-        if (confirm('Are you sure you want to approve this attendance correction?')) {
-            alert('Approved attendance correction #' + correctionId);
-        }
-    }
-
-    function rejectAttendanceCorrection(correctionId) {
-        const reason = prompt('Please provide a reason for rejection:');
-        if (reason) {
-            alert('Rejected attendance correction #' + correctionId + ' for: ' + reason);
-        }
-    }
-
-    // Candidate Application Actions
-    function approveCandidate(applicationId) {
-        if (confirm('Are you sure you want to approve this candidate application?')) {
-            alert('Approved candidate #' + applicationId);
-        }
-    }
-
-    function rejectCandidate(applicationId) {
-        const reason = prompt('Please provide a reason for rejection:');
-        if (reason) {
-            alert('Rejected candidate #' + applicationId + ' for: ' + reason);
-        }
-    }
+            var tabButtons = document.querySelectorAll('button[data-bs-toggle="tab"]');
+            tabButtons.forEach(function(button) {
+                button.addEventListener('shown.bs.tab', function(event) {
+                    localStorage.setItem('activeApprovalTab', event.target.getAttribute('data-bs-target'));
+                });
+            });
+        });
     </script>
 </body>
 </html>

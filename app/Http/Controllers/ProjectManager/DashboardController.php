@@ -171,6 +171,7 @@ class DashboardController extends Controller
                 'emergency_contact_name' => 'required|string|min:3|max:255',
                 'emergency_contact_phone' => ['required', 'string', 'regex:/^(\+92|0)?[0-9]{10,11}$/'],
                 'address' => 'required|string|min:5|max:255',
+                'permanent_address' => 'required|string|min:5|max:255',
             ]);
 
             // Normalize CNIC
@@ -194,6 +195,7 @@ class DashboardController extends Controller
                     'gender' => $validated['gender'],
                     'nationality' => $validated['nationality'],
                     'address' => $validated['address'],
+                    'permanent_address' => $validated['permanent_address'],
                     'emergency_contact_name' => $validated['emergency_contact_name'],
                     'emergency_contact_phone' => $validated['emergency_contact_phone'],
                 ]);
@@ -205,6 +207,7 @@ class DashboardController extends Controller
                     'gender' => $validated['gender'],
                     'nationality' => $validated['nationality'],
                     'address' => $validated['address'],
+                    'permanent_address' => $validated['permanent_address'],
                     'emergency_contact_name' => $validated['emergency_contact_name'],
                     'emergency_contact_phone' => $validated['emergency_contact_phone'],
                     'department' => 'Management',

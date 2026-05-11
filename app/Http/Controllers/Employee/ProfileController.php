@@ -21,10 +21,9 @@ class ProfileController extends Controller
     public function show()
     {
         $user = Auth::user();
-        $profile = $user->employeeProfile;
+        $profile = $user->employeeProfile ?: $user->candidateProfile;
         
-        return view('employee.profile.show', compact('user', 'profile'));
-        return view('employee.profile.show', compact('user'));
+        return view('employee.view-details', compact('user', 'profile'));
     }
 
     public function edit()

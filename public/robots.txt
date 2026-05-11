@@ -1,2 +1,14 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /login
+Allow: /register
+
+# Disallow indexing of internal dashboard and administrative panels
+Disallow: /admin/
+Disallow: /hr/
+Disallow: /employee/
+Disallow: /project-manager/
+Disallow: /storage/
+Disallow: /api/
+
+Sitemap: https://zensoltech.com/sitemap.xml

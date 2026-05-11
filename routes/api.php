@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\LeaveController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\PublicJobController;
 
@@ -104,5 +105,25 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ✅ Delete manual attendance request
     Route::delete('/attendance/manual/{attendanceCorrection}', [AttendanceController::class, 'destroyManualAttendance']);
+
+
+    // ===============================
+    // 📌 Leave Routes
+    // ===============================
+
+    // ✅ Leave History
+    Route::get('/leaves', [LeaveController::class, 'index']);
+
+    // ✅ Get Leave Types
+    Route::get('/leave-types', [LeaveController::class, 'leaveTypes']);
+
+    // ✅ Apply for Leave
+    Route::post('/leaves', [LeaveController::class, 'store']);
+
+    // ✅ Leave Details
+    Route::get('/leaves/{id}', [LeaveController::class, 'show']);
+
+    // ✅ Cancel Leave
+    Route::post('/leaves/{id}/cancel', [LeaveController::class, 'cancel']);
 
 });
