@@ -21,12 +21,6 @@ class BroadcastAuthController extends Controller
         $channelName = $request->input('channel_name');
         $socketId = $request->input('socket_id');
 
-        // Log for debugging
-        \Log::info('Broadcast auth attempt', [
-            'user_id' => $user->id,
-            'channel' => $channelName,
-            'socket_id' => $socketId
-        ]);
 
         // For project channels, check if user is a member
         if (str_starts_with($channelName, 'project.')) {
@@ -62,14 +56,6 @@ class BroadcastAuthController extends Controller
             }
         }
 
-        // Debug: Log all requests to see what's happening
-        \Log::info('Broadcast auth request received', [
-            'channel' => $channelName,
-            'socket_id' => $socketId,
-            'user_authenticated' => $user ? true : false,
-            'user_id' => $user ? $user->id : null,
-            'request_data' => $request->all()
-        ]);
 
         // For Reverb, we need to return the socket_id and channel_data
         if (str_starts_with($channelName, 'project.')) {

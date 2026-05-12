@@ -229,6 +229,7 @@
             @foreach($navItems as $key => $item)
                 @include('Project_Manager.partials.sidebar-nav-item', [
                     'route' => $item['route'],
+                    'active' => (isset($currentRoute) && ($currentRoute === $item['route'] || str_starts_with($currentRoute, $item['route'] . '.'))),
                     'activeRoutes' => $item['activeRoutes'],
                     'label' => $item['label'],
                     'icon' => $item['icon'],

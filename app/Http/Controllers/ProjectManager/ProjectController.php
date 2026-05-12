@@ -144,21 +144,17 @@ class ProjectController extends Controller
 
 
 
-    // 🔹 Show edit form
+    /**
+     * Show the form for editing the specified project.
+     */
     public function edit($id)
     {
-        $project = Project::findOrFail($id);
-        $employees = User::where('role', 'employee')->get();
-        
-        // Load current team members
-        $project->teamMembers = \App\Models\ProjectTeamMember::where('project_id', $project->id)
-            ->with('user:id,name,role')
-            ->get();
-        
-        return view('Project_Manager.edit', compact('project', 'employees'));
+        return redirect()->route('manager.project')->with('info', 'Please use the edit button on the project portfolio page.');
     }
 
-    // 🔹 Update project
+    /**
+     * Update the specified project in storage.
+     */
     public function update(Request $request, $id)
     {
         $project = Project::findOrFail($id);
@@ -168,7 +164,6 @@ class ProjectController extends Controller
             'description' => 'nullable',
             'start_date' => 'required|date',
             'end_date' => 'nullable|date',
-            'team_size' => 'nullable|integer',
             'status' => 'required',
             'team_members' => 'nullable|array',
             'team_members.*' => 'exists:users,id'
@@ -180,7 +175,7 @@ class ProjectController extends Controller
             'description' => $request->description,
             'start_date' => $request->start_date,
             'end_date' => $request->end_date,
-            'team_size' => 1 + count($request->team_members ?? []), // 1 for manager + selected team members
+            'team_size' => 1 + count($request->team_members ?? []),
             'status' => $request->status
         ]);
 

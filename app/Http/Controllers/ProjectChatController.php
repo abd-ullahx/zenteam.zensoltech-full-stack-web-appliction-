@@ -103,7 +103,6 @@ class ProjectChatController extends Controller
             ->where('user_id', '!=', $user->id) // Don't notify sender
             ->pluck('user_id');
         
-        \Log::info('Creating notifications for team members', ['count' => $teamMembers->count(), 'members' => $teamMembers->toArray()]);
             
         foreach ($teamMembers as $memberId) {
             // Create notification record
@@ -121,12 +120,10 @@ class ProjectChatController extends Controller
                 ]
             ]);
             
-            \Log::info('Created notification for user', ['user_id' => $memberId, 'notification_id' => $notification->id]);
             
             // Broadcast to user's private channel
             broadcast(new NotificationSent($memberId, $notification));
             
-            \Log::info('Broadcasted NotificationSent event', ['user_id' => $memberId, 'channel' => 'App.Models.User.' . $memberId]);
         }
 
         return response()->json([
@@ -295,13 +292,6 @@ class ProjectChatController extends Controller
      */
     private function canAccessProject($user, $projectId)
     {
-        // Debug: Log access check attempt
-        \Log::info('Project access check', [
-            'user_id' => $user ? $user->id : 'null',
-            'user_role' => $user ? $user->role : 'null',
-            'project_id' => $projectId,
-            'method' => 'canAccessProject'
-        ]);
 
         // Managers can access projects they created OR are team members of
         if ($user && $user->role === 'manager') {
@@ -316,12 +306,6 @@ class ProjectChatController extends Controller
                     ->first();
             }
             
-            \Log::info('Manager access check', [
-                'user_id' => $user->id,
-                'project_id' => $projectId,
-                'has_access' => $hasAccess,
-                'method' => 'manager check (creator or team member)'
-            ]);
             
             return $hasAccess;
         }
@@ -332,22 +316,10 @@ class ProjectChatController extends Controller
                 ->where('user_id', $user->id)
                 ->first();
             
-            \Log::info('Employee access check', [
-                'user_id' => $user->id,
-                'project_id' => $projectId,
-                'has_access' => $hasAccess,
-                'method' => 'employee check'
-            ]);
             
             return $hasAccess;
         }
         
-        \Log::warning('Access denied', [
-            'user_id' => $user ? $user->id : 'null',
-            'user_role' => $user ? $user->role : 'null',
-            'project_id' => $projectId,
-            'reason' => 'User not authenticated or invalid role'
-        ]);
         
         return false;
     }

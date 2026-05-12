@@ -144,13 +144,6 @@ class PublicJobController extends Controller
             'timestamp' => now()
         ]);
         
-        // Debug: Log session storage
-        \Log::info('Apply Click Session Stored:', [
-            'tracking_id' => $trackingId,
-            'session_key' => 'apply_click_' . $trackingId,
-            'stored_data' => Session::get('apply_click_' . $trackingId),
-            'all_session_keys_after' => array_keys(Session::all())
-        ]);
         
         // Store job ID for authentication flow
         Session::put('zensol_redirect_job', $id);
@@ -240,12 +233,6 @@ class PublicJobController extends Controller
         $isAuthenticated = $user !== null;
         $isProfileComplete = $isAuthenticated ? $this->isProfileComplete($user) : false;
         
-        \Log::info('Apply Redirect Auth Check:', [
-            'tracking_id' => $trackingId,
-            'is_authenticated' => $isAuthenticated,
-            'user_id' => $user?->id,
-            'debug' => $tokenDebug
-        ]);
         
         // Determine final redirect
         if (!$isAuthenticated) {

@@ -14,7 +14,6 @@ class Project extends Model
         'description',
         'start_date',
         'end_date',
-        'priority',
         'status',
         'created_by',
     ];
@@ -49,24 +48,16 @@ class Project extends Model
 
     public function getDaysRemainingAttribute()
     {
+        if (!$this->end_date) return null;
         return $this->end_date->diffInDays(today(), false);
     }
 
     public function getIsOverdueAttribute()
     {
+        if (!$this->end_date) return false;
         return $this->end_date < today() && $this->status !== 'completed';
     }
 
-    public function getPriorityBadgeAttribute()
-    {
-        return match($this->priority) {
-            'low' => '<span class="badge bg-info">Low</span>',
-            'medium' => '<span class="badge bg-primary">Medium</span>',
-            'high' => '<span class="badge bg-warning">High</span>',
-            'critical' => '<span class="badge bg-danger">Critical</span>',
-            default => '<span class="badge bg-secondary">' . ucfirst($this->priority) . '</span>',
-        };
-    }
 
     public function getStatusBadgeAttribute()
     {
@@ -91,10 +82,6 @@ class Project extends Model
         return $query->where('status', 'completed');
     }
 
-    public function scopeByPriority($query, $priority)
-    {
-        return $query->where('priority', $priority);
-    }
 
     public function scopeOverdue($query)
     {

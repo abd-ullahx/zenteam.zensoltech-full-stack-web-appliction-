@@ -121,7 +121,6 @@ class Notification extends Model
             broadcast(new \App\Events\NotificationSent($userId, $notification))->toOthers();
         } catch (\Exception $e) {
             // Silently fail if broadcasting is not available
-            Log::debug('Broadcasting failed: ' . $e->getMessage());
         }
 
         return $notification;
