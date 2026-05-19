@@ -249,6 +249,16 @@ Route::middleware(['auth', 'role:hr', 'profile.complete'])->prefix('hr')->name('
     // Audit Logs Routes
     Route::get('/audit-logs', [App\Http\Controllers\HR\DashboardController::class, 'auditLogs'])->name('audit-logs');
     
+    // Utility Routes
+    Route::get('/utility/storage-link', function() {
+        try {
+            \Illuminate\Support\Facades\Artisan::call('storage:link');
+            return "Storage link created successfully!";
+        } catch (\Exception $e) {
+            return "Failed to create storage link: " . $e->getMessage();
+        }
+    })->name('utility.storage-link');
+
     // Profile & Settings Routes
     Route::get('/profile', [App\Http\Controllers\HR\DashboardController::class, 'profile'])->name('profile');
     Route::get('/settings', [App\Http\Controllers\HR\DashboardController::class, 'settings'])->name('settings');
@@ -285,6 +295,14 @@ Route::middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'
 
     Route::get('/setting', [App\Http\Controllers\Admin\AdminController::class, 'setting'])->name('setting');
     Route::post('/setting', [App\Http\Controllers\Admin\AdminController::class, 'updateSettings'])->name('setting.update');
+
+    // Notifications Routes
+    Route::get('/notifications', [App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifications');
+    Route::get('/notifications/all', [App\Http\Controllers\Admin\NotificationController::class, 'getAll'])->name('notifications.all');
+    Route::get('/notifications/list', [App\Http\Controllers\Admin\NotificationController::class, 'getNotifications'])->name('notifications.list');
+    Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\Admin\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
+    Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\Admin\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
+    Route::get('/notifications/unread-count', [App\Http\Controllers\Admin\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
 });
 
 

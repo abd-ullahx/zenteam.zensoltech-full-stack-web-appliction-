@@ -72,10 +72,43 @@
             </div>
         </div>
 
-        <!-- User Profile Dropdown -->
+        <!-- User Profile & Notifications -->
         <div class="d-flex align-items-center gap-3">
+            <!-- Notification Bell -->
             <div class="dropdown">
-                <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2 dropdown-toggle" type="button" onclick="toggleProfileDropdown();">
+                <button class="btn btn-link text-white text-decoration-none p-0 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="notificationDropdown">
+                    <div class="notification-bell-icon">
+                        <i class="fas fa-bell"></i>
+                        <span id="notificationBadge" class="notification-badge">0</span>
+                    </div>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end notification-panel" id="notificationList">
+                    <div class="notification-panel-header">
+                        <h6 class="notification-title">Notifications</h6>
+                        <button class="mark-all-read-btn" id="markAllRead" title="Mark all as read">
+                            <i class="fas fa-check-double"></i> Mark all as read
+                        </button>
+                    </div>
+                    <div class="notification-list" id="notificationItems">
+                        <div class="notification-empty">
+                            <div class="empty-icon">
+                                <i class="fas fa-bell-slash"></i>
+                            </div>
+                            <p class="empty-title">No notifications yet</p>
+                            <p class="empty-text">You're all caught up! New notifications will appear here.</p>
+                        </div>
+                    </div>
+                    <div class="notification-footer">
+                        <a href="{{ route('admin.notifications') }}" class="view-all-link">
+                            View All <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="text-white text-end d-none d-sm-block profile-text">
                         <div class="fw-semibold profile-name">{{ Auth::user()?->name ?? 'Guest' }}</div>
                         <small class="text-white-50 profile-clock" id="realtime-clock">{{ now()->format('M d, h:i A') }}</small>
@@ -139,28 +172,9 @@
     </div>
 </div>
 
-<!-- Shared UI Utilities for Admin -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
 
-<!-- Profile Dropdown Toggle Function -->
+<!-- Real-time Clock Script -->
 <script>
-function toggleProfileDropdown() {
-    console.log('Toggle clicked');
-    var dropdownEl = document.querySelector('.dropdown .dropdown-toggle');
-    if (dropdownEl) {
-        var dropdown = bootstrap.Dropdown.getInstance(dropdownEl);
-        if (!dropdown) {
-            dropdown = new bootstrap.Dropdown(dropdownEl);
-        }
-        dropdown.toggle();
-        console.log('Dropdown toggled');
-    } else {
-        console.log('Dropdown element not found');
-    }
-}
-
-// Real-time Clock Script
 function updateHeaderClock() {
     const options = { 
         timeZone: 'Asia/Karachi',
@@ -233,15 +247,36 @@ setInterval(updateHeaderClock, 60000);
 })();
 </script>
 
-<!-- Disable notifications for admin panel -->
+<!-- Real Notifications System for Admin Panel -->
+<script src="{{ asset('js/shared/ui-utils.js') }}"></script>
+<script src="{{ asset('js/shared/notifications.js') }}"></script>
 <script>
-window.NotificationManager = class {
-    constructor() {
-        console.log('Admin panel - Notifications disabled');
+document.addEventListener('DOMContentLoaded', function() {
+    if (document.getElementById('notificationDropdown')) {
+        const adminNotificationRoutes = {
+            'leave': '/admin/approval',
+            'attendance': '/admin/attendance',
+            'manual_attendance': '/admin/approval',
+            'interview': '/admin/condidates',
+            'application': '/admin/condidates',
+            'candidate': '/admin/condidates',
+            'task': '/admin/dashboard',
+            'default': '/admin/notifications'
+        };
+        
+        const adminApiEndpoints = {
+            list: '/admin/notifications/list',
+            markAsRead: '/admin/notifications/:notification/mark-as-read',
+            markAllAsRead: '/admin/notifications/mark-all-as-read'
+        };
+        
+        new NotificationManager({
+            badgeId: 'notificationBadge',
+            itemsId: 'notificationItems',
+            markAllBtnId: 'markAllRead',
+            routes: adminNotificationRoutes,
+            apiEndpoints: adminApiEndpoints
+        });
     }
-    init() { return; }
-    fetchNotifications() { return; }
-    markAsRead() { return; }
-    markAllAsRead() { return; }
-};
+});
 </script>

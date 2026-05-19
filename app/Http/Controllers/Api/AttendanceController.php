@@ -74,56 +74,55 @@ class AttendanceController extends Controller
         ]);
     }
 
-    // ✅ Correction Request Page Data
-    public function correctionRequest()
-    {
-        $user = Auth::user();
 
-        $recentAttendances = Attendance::where('user_id', $user->id)
-            ->whereDate('date', '>=', now()->subDays(30))
-            ->orderBy('date', 'desc')
-            ->get();
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Recent records for correction retrieved.',
-            'data' => $recentAttendances
-        ]);
-    }
-
-    // ✅ Submit Correction
+    // ✅ Submit Correction / Manual Attendance
     public function submitCorrection(Request $request)
     {
         $request->validate([
-            'attendance_date' => 'required|date|before_or_equal:today',
-            'requested_check_in' => 'required|date_format:H:i',
-            'requested_check_out' => 'required|date_format:H:i|after:requested_check_in',
+            'date' => 'required|date|before_or_equal:today',
+            'check_in_time' => 'required|date_format:H:i',
+            'check_out_time' => 'required|date_format:H:i|after:check_in_time',
+            'attendance_type' => 'nullable|string',
             'reason' => 'required|string|max:500',
         ]);
 
         $user = Auth::user();
 
-        $attendance = Attendance::where('user_id', $user->id)
-            ->whereDate('date', $request->attendance_date)
-            ->first();
-
-        if (!$attendance) {
-            return response()->json(['error' => 'No attendance record'], 404);
-        }
+        // Find existing or create a new empty attendance record for this date
+        $attendance = Attendance::firstOrCreate(
+            ['user_id' => $user->id, 'date' => $request->date],
+            ['month' => \Carbon\Carbon::parse($request->date)->format('F'), 'attendance_type' => $request->attendance_type ?? 'on_site']
+        );
 
         $existingRequest = AttendanceCorrection::where('attendance_id', $attendance->id)
             ->where('status', 'pending')
             ->first();
 
         if ($existingRequest) {
-            return response()->json(['error' => 'Request already pending'], 400);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'A request for this date is already pending.'
+            ], 400);
+        }
+
+        // Determine correction type based on existing record
+        $correctionType = 'missed_both';
+        if ($attendance->check_in && !$attendance->check_out) {
+            $correctionType = 'missed_check_out';
+        } elseif (!$attendance->check_in && $attendance->check_out) {
+            $correctionType = 'missed_check_in';
         }
 
         $correction = AttendanceCorrection::create([
             'attendance_id' => $attendance->id,
             'user_id' => $user->id,
-            'requested_check_in' => $request->attendance_date . ' ' . $request->requested_check_in,
-            'requested_check_out' => $request->attendance_date . ' ' . $request->requested_check_out,
+            'request_date' => $request->date,
+            'attendance_type' => $correctionType,
+            'original_check_in' => $attendance->check_in,
+            'original_check_out' => $attendance->check_out,
+            'requested_check_in' => $request->date . ' ' . $request->check_in_time,
+            'requested_check_out' => $request->date . ' ' . $request->check_out_time,
             'reason' => $request->reason,
             'status' => 'pending',
         ]);
@@ -137,7 +136,7 @@ class AttendanceController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Correction request submitted successfully.',
+            'message' => 'Attendance request submitted successfully.',
             'data' => $correction
         ]);
     }
@@ -301,68 +300,21 @@ class AttendanceController extends Controller
         }
     }
 
-    // ✅ Manual Attendance List
-    public function manualAttendance(Request $request)
-    {
-        $user = Auth::user();
-
-        $month = $request->month ?? now()->format('Y-m');
-
-        $query = AttendanceCorrection::where('user_id', $user->id)
-            ->orderBy('created_at', 'desc');
-
-        if ($month) {
-            $monthDate = Carbon::parse($month);
-            $query->whereYear('request_date', $monthDate->year)
-                  ->whereMonth('request_date', $monthDate->month);
-        }
-
-        return response()->json($query->get());
-    }
-
-    // ✅ Store Manual Attendance
-    public function storeApplyManualAttendance(Request $request)
-    {
-        $user = Auth::user();
-
-        $request->validate([
-            'date' => 'required|date',
-            'attendance_type' => 'required',
-            'check_in_time' => 'required',
-            'check_out_time' => 'required|after:check_in_time',
-            'reason' => 'required'
-        ]);
-
-        $attendance = Attendance::firstOrCreate(
-            ['user_id' => $user->id, 'date' => $request->date]
-        );
-
-        $correction = AttendanceCorrection::create([
-            'attendance_id' => $attendance->id,
-            'user_id' => $user->id,
-            'request_date' => $request->date,
-            'attendance_type' => $request->attendance_type,
-            'requested_check_in' => $request->date . ' ' . $request->check_in_time,
-            'requested_check_out' => $request->date . ' ' . $request->check_out_time,
-            'reason' => $request->reason,
-            'status' => 'pending',
-        ]);
-
-        return response()->json([
-            'message' => 'Manual request submitted',
-            'data' => $correction
-        ]);
-    }
-
-    // ✅ Delete Manual Attendance
-    public function destroyManualAttendance(AttendanceCorrection $attendanceCorrection)
+    // ✅ Delete Correction / Manual Request
+    public function destroyCorrection(AttendanceCorrection $attendanceCorrection)
     {
         if ($attendanceCorrection->status !== 'pending') {
-            return response()->json(['error' => 'Cannot delete'], 400);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Cannot delete this request as it is no longer pending'
+            ], 400);
         }
 
         $attendanceCorrection->delete();
 
-        return response()->json(['message' => 'Deleted successfully']);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Deleted successfully'
+        ]);
     }
 }

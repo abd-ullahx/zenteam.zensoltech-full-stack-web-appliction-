@@ -17,8 +17,8 @@ class GeoFenceSeeder extends Seeder
 
         GeoFence::create([
             'name' => 'Main Office',
-            'latitude' => 32.50663857,
-            'longitude' => 74.52075518,
+            'latitude' => 32.5067497,
+            'longitude' => 74.5207180,
             'radius' => 50, // 50 meters
             'address' => 'Your Office Address Here',
             'is_active' => true,

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\LeaveController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\PublicJobController;
+use App\Http\Controllers\Api\ProfileController;
 
 
 Route::post('/login', [LoginController::class, 'login']);
@@ -48,6 +49,11 @@ Route::middleware('throttle:100,60')->prefix('public')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
 
     // ===============================
+    // 📌 User Profile Route
+    // ===============================
+    Route::get('/profile', [ProfileController::class, 'show']);
+
+    // ===============================
     // 📌 Attendance Routes
     // ===============================
 
@@ -57,8 +63,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // ✅ Calendar (Current Month)
     Route::get('/attendance/calendar', [AttendanceController::class, 'calendar']);
 
-    // ✅ Get Attendance by Date
-    Route::get('/attendance/{date}', [AttendanceController::class, 'show']);
 
     // ===============================
     // 📌 Check-in / Check-out
@@ -72,18 +76,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
     // ===============================
-    // 📌 Attendance Correction
+    // 📌 Attendance Correction / Manual Attendance
     // ===============================
 
-    // ✅ Get recent attendance (for correction page)
-    Route::get('/attendance/correction', [AttendanceController::class, 'correctionRequest']);
+    // ✅ Get Correction / Manual history
+    Route::get('/attendance/correction', [AttendanceController::class, 'correctionHistory']);
 
-    // ✅ Submit correction request
+    // ✅ Submit manual attendance or correction request
     Route::post('/attendance/correction', [AttendanceController::class, 'submitCorrection']);
 
-    // ✅ Correction history
-    Route::get('/attendance/correction-history', [AttendanceController::class, 'correctionHistory']);
-
+    // ✅ Delete pending correction / manual request
+    Route::delete('/attendance/correction/{attendanceCorrection}', [AttendanceController::class, 'destroyCorrection']);
 
     // ===============================
     // 📌 Reports / Summary
@@ -92,19 +95,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // ✅ Monthly summary
     Route::get('/attendance/monthly-summary', [AttendanceController::class, 'monthlySummary']);
 
-
-    // ===============================
-    // 📌 Manual Attendance
-    // ===============================
-
-    // ✅ Get manual attendance list
-    Route::get('/attendance/manual', [AttendanceController::class, 'manualAttendance']);
-
-    // ✅ Apply manual attendance
-    Route::post('/attendance/manual', [AttendanceController::class, 'storeApplyManualAttendance']);
-
-    // ✅ Delete manual attendance request
-    Route::delete('/attendance/manual/{attendanceCorrection}', [AttendanceController::class, 'destroyManualAttendance']);
+    // ✅ Get Attendance by Date (Wildcard - Keep at bottom)
+    Route::get('/attendance/{date}', [AttendanceController::class, 'show']);
 
 
     // ===============================

@@ -41,6 +41,14 @@ class LoginController extends Controller
             ], 403);
         }
 
+        // ✅ Block candidate role from mobile app login
+        if ($user->role === 'candidate') {
+            Auth::logout();
+            return response()->json([
+                'message' => 'Access denied. The ZenTeams mobile application is exclusively for active employees. Candidates, please access the portal via a web browser.'
+            ], 403);
+        }
+
         // ✅ Audit log login
         try {
             $this->auditService->logUserLogin($user);

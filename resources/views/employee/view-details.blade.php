@@ -52,12 +52,21 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
                     <h2 class="fw-bold text-dark mb-1">{{ Auth::user()->name }}</h2>
                     <p class="text-secondary mb-3"><i class="far fa-envelope me-2"></i>{{ Auth::user()->email }}</p>
                     <div class="d-flex flex-wrap gap-2">
-                        <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-1 fw-bold">
-                            <i class="fas fa-id-badge me-2"></i>Employee ID: {{ $profile->employee_id ?? Auth::user()->id }}
-                        </span>
-                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 fw-bold">
-                            <i class="fas fa-check-circle me-2"></i>Verified Profile
-                        </span>
+                        @if(in_array(Auth::user()->role, ['employee', 'manager', 'hr']))
+                            <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-1 fw-bold">
+                                <i class="fas fa-id-badge me-2"></i>Employee ID: {{ $profile->employee_id ?? Auth::user()->id }}
+                            </span>
+                        @endif
+                        
+                        @if($profileCompletionPercent == 100)
+                            <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 fw-bold">
+                                <i class="fas fa-check-circle me-2"></i>Verified Profile
+                            </span>
+                        @else
+                            <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-3 py-1 fw-bold">
+                                <i class="fas fa-exclamation-circle me-2"></i>Unverified Profile
+                            </span>
+                        @endif
                     </div>
                 </div>
                 <div class="col-md-auto text-md-end">
@@ -334,4 +343,10 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
     .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important; }
     .profile-avatar-wrapper { transition: all 0.3s ease; }
     .profile-avatar-wrapper:hover { transform: scale(1.05); border-color: #4f46e5 !important; }
+    
+    /* Highly identifiable placeholder color */
+    .form-control::placeholder {
+        color: #adb5bd !important;
+        opacity: 1; /* For Firefox */
+    }
 </style>

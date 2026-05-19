@@ -476,19 +476,21 @@ class JobApplicationController extends Controller
             $candidateProfile = CandidateProfile::where('user_id', $user->id)->first();
             
             if ($candidateProfile) {
-                EmployeeProfile::create([
-                    'user_id' => $user->id,
-                    'gender' => $candidateProfile->gender,
-                    'department' => $application->jobPosition->department ?? 'General',
-                    'position' => $application->jobPosition->title,
-                    'hire_date' => now(),
-                    'address' => $candidateProfile->permanent_address ?? $candidateProfile->current_address,
-                    'emergency_contact_name' => $candidateProfile->emergency_contact_name,
-                    'emergency_contact_phone' => $candidateProfile->emergency_contact_phone,
-                    'date_of_birth' => $candidateProfile->date_of_birth,
-                    'cnic' => $candidateProfile->cnic,
-                    'nationality' => $candidateProfile->nationality,
-                ]);
+                EmployeeProfile::updateOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'gender' => $candidateProfile->gender,
+                        'department' => $application->jobPosition->department ?? 'General',
+                        'position' => $application->jobPosition->title,
+                        'hire_date' => now(),
+                        'address' => $candidateProfile->permanent_address ?? $candidateProfile->current_address,
+                        'emergency_contact_name' => $candidateProfile->emergency_contact_name,
+                        'emergency_contact_phone' => $candidateProfile->emergency_contact_phone,
+                        'date_of_birth' => $candidateProfile->date_of_birth,
+                        'cnic' => $candidateProfile->cnic,
+                        'nationality' => $candidateProfile->nationality,
+                    ]
+                );
             }
             
             DB::commit();
@@ -523,7 +525,7 @@ class JobApplicationController extends Controller
             \Log::error('Offer acceptance failed: ' . $e->getMessage());
             
             return redirect()->route('employee.view-tracking')
-                ->with('error', 'Failed to accept offer. Please try again.');
+                ->with('error', 'Failed to accept offer: ' . $e->getMessage());
         }
     }
 

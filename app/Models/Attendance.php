@@ -24,6 +24,10 @@ class Attendance extends Model
         'verified_by',
     ];
 
+    protected $appends = [
+        'status'
+    ];
+
     protected $casts = [
         'check_in' => 'datetime',
         'check_out' => 'datetime',

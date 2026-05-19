@@ -28,6 +28,12 @@
         @media (max-width: 991px) {
             .main-content { margin-left: 0; }
         }
+
+        /* Highly identifiable placeholder color */
+        .form-control::placeholder {
+            color: #adb5bd !important;
+            opacity: 1; /* For Firefox */
+        }
     </style>
 </head>
 <body class="bg-dashboard">
@@ -81,9 +87,15 @@
                                 <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-1 fw-bold">
                                     <i class="fas fa-id-badge me-2"></i>HR ID: {{ $profile->employee_id ?? Auth::user()->id }}
                                 </span>
-                                <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 fw-bold">
-                                    <i class="fas fa-check-circle me-2"></i>Verified Profile
-                                </span>
+                                @if($profileCompletionPercent == 100)
+                                    <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-1 fw-bold">
+                                        <i class="fas fa-check-circle me-2"></i>Verified Profile
+                                    </span>
+                                @else
+                                    <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-3 py-1 fw-bold">
+                                        <i class="fas fa-exclamation-circle me-2"></i>Unverified Profile
+                                    </span>
+                                @endif
                             </div>
                         </div>
                         <div class="col-md-auto text-md-end">

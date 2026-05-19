@@ -78,43 +78,55 @@ class OfferController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'job_application_id' => 'required|exists:job_applications,id',
-            'position' => 'required|string|max:255',
-            'department' => 'required|string|max:255',
-            'salary' => 'required|numeric|min:0',
-            'join_date' => 'required|date|after:today',
-            'valid_until' => 'required|date|after:today|before_or_equal:join_date',
-            'offer_letter' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
-            'additional_notes' => 'nullable|string',
-        ]);
+        try {
+            $request->validate([
+                'job_application_id' => 'required|exists:job_applications,id',
+                'position' => 'required|string|max:255',
+                'department' => 'required|string|max:255',
+                'salary' => 'required|numeric|min:0',
+                'join_date' => 'required|date|after:today',
+                'valid_until' => 'required|date|after:today|before_or_equal:join_date',
+                'offer_letter' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
+                'additional_notes' => 'nullable|string',
+            ]);
 
-        $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($request->job_application_id);
+            $application = JobApplication::with(['candidate', 'jobPosition'])->findOrFail($request->job_application_id);
 
-        // Handle file upload
-        $offerLetterPath = null;
-        if ($request->hasFile('offer_letter')) {
-            $file = $request->file('offer_letter');
-            $filename = 'offer_letter_' . time() . '_' . $application->candidate_id . '.' . $file->getClientOriginalExtension();
-            $offerLetterPath = $file->storeAs('offer_letters', $filename, 'public');
+            // Handle file upload
+            $offerLetterPath = null;
+            if ($request->hasFile('offer_letter')) {
+                // Ensure directory exists
+                if (!Storage::disk('public')->exists('offer_letters')) {
+                    Storage::disk('public')->makeDirectory('offer_letters');
+                }
+
+                $file = $request->file('offer_letter');
+                $filename = 'offer_letter_' . time() . '_' . $application->candidate_id . '.' . $file->getClientOriginalExtension();
+                $offerLetterPath = $file->storeAs('offer_letters', $filename, 'public');
+            }
+
+            // Create offer
+            $offer = Offer::create([
+                'job_application_id' => $request->job_application_id,
+                'candidate_id' => $application->candidate_id,
+                'created_by' => Auth::id(),
+                'position' => $request->position,
+                'department' => $request->department,
+                'salary' => $request->salary,
+                'join_date' => $request->join_date,
+                'valid_until' => $request->valid_until,
+                'status' => 'draft',
+                'offer_letter_path' => $offerLetterPath,
+                'additional_notes' => $request->additional_notes,
+            ]);
+
+            return redirect()->route('hr.offers')->with('success', 'Offer letter created successfully!');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            \Log::error('Offer creation failed: ' . $e->getMessage());
+            return redirect()->back()->withInput()->with('error', 'CRITICAL ERROR: ' . $e->getMessage());
         }
-
-        // Create offer
-        $offer = Offer::create([
-            'job_application_id' => $request->job_application_id,
-            'candidate_id' => $application->candidate_id,
-            'created_by' => Auth::id(),
-            'position' => $request->position,
-            'department' => $request->department,
-            'salary' => $request->salary,
-            'join_date' => $request->join_date,
-            'valid_until' => $request->valid_until,
-            'status' => 'draft',
-            'offer_letter_path' => $offerLetterPath,
-            'additional_notes' => $request->additional_notes,
-        ]);
-
-        return redirect()->route('hr.offers')->with('success', 'Offer letter created successfully!');
     }
 
     /**
@@ -122,43 +134,52 @@ class OfferController extends Controller
      */
     public function send($id)
     {
-        $offer = Offer::with(['candidate', 'jobApplication.jobPosition'])->findOrFail($id);
-
-        if ($offer->status !== 'draft') {
-            return redirect()->back()->with('error', 'Offer can only be sent from draft status.');
-        }
-
-        // Update status
-        $offer->update([
-            'status' => 'sent',
-            'sent_at' => now(),
-        ]);
-
-        // Update job application with offer sent timestamp
-        $application = $offer->jobApplication;
-        $application->update([
-            'status' => 'offer_sent',
-            'offer_sent_at' => now(),
-        ]);
-
-        // Send email notification
         try {
-            Mail::to($offer->candidate->email)
-                ->send(new OfferLetterMail($offer));
+            $offer = Offer::with(['candidate', 'jobApplication.jobPosition'])->findOrFail($id);
+
+            if ($offer->status !== 'draft') {
+                return redirect()->back()->with('error', 'Offer can only be sent from draft status.');
+            }
+
+            // Update status
+            $offer->update([
+                'status' => 'sent',
+                'sent_at' => now(),
+            ]);
+
+            // Update job application with offer sent timestamp
+            $application = $offer->jobApplication;
+            if ($application) {
+                $application->update([
+                    'status' => 'offer_sent',
+                    'offer_sent_at' => now(),
+                ]);
+            }
+
+            // Send email notification
+            try {
+                Mail::to($offer->candidate->email)
+                    ->send(new OfferLetterMail($offer));
+            } catch (\Exception $e) {
+                \Log::warning('Offer letter email failed: ' . $e->getMessage());
+                // We continue because the status is already updated, but we notify the user
+                session()->flash('warning', 'Offer status updated, but email failed to send: ' . $e->getMessage());
+            }
+
+            // Create notification for candidate
+            Notification::createNotification(
+                $offer->candidate_id,
+                'Offer Letter Received',
+                "You have received an offer letter for the position of {$offer->position}. Salary: {$offer->formatted_salary}. Valid until: " . ($offer->valid_until ? $offer->valid_until->format('M j, Y') : 'N/A') . ". Please review and respond.",
+                'offer',
+                ['offer_id' => $offer->id, 'job_application_id' => $offer->job_application_id]
+            );
+
+            return redirect()->back()->with('success', 'Offer letter sent successfully!');
         } catch (\Exception $e) {
-            \Log::warning('Offer letter email failed: ' . $e->getMessage());
+            \Log::error('Offer sending failed: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Failed to send offer letter: ' . $e->getMessage());
         }
-
-        // Create notification for candidate
-        Notification::createNotification(
-            $offer->candidate_id,
-            'Offer Letter Received',
-            "You have received an offer letter for the position of {$offer->position}. Salary: {$offer->formatted_salary}. Valid until: {$offer->valid_until->format('M j, Y')}. Please review and respond.",
-            'offer',
-            ['offer_id' => $offer->id, 'job_application_id' => $offer->job_application_id]
-        );
-
-        return redirect()->back()->with('success', 'Offer letter sent successfully!');
     }
 
     /**

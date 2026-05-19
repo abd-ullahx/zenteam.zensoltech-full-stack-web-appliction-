@@ -46,7 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
             '/otp/send',
             '/otp/verify',
             '/login/complete',
+            'api/*', // Ensure all API routes are exempt
         ]);
+
+        $middleware->statefulApi(); // Enable Sanctum for mobile
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Handle authentication exceptions - redirect to login
@@ -112,6 +115,15 @@ return Application::configure(basePath: dirname(__DIR__))
         
         // Handle all other exceptions
         $exceptions->render(function (\Throwable $e, Request $request) {
+            // Do not override Laravel's built-in Validation and HTTP exceptions
+            if ($e instanceof \Illuminate\Validation\ValidationException ||
+                $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ||
+                $e instanceof \Illuminate\Http\Exceptions\HttpResponseException ||
+                $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException ||
+                $e instanceof \Illuminate\Session\TokenMismatchException) {
+                return null; // Fall back to Laravel's default handler
+            }
+
             Log::error('Unhandled exception', [
                 'exception' => get_class($e),
                 'message' => $e->getMessage(),
