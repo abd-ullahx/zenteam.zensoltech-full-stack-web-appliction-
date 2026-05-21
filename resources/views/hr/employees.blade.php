@@ -11,9 +11,7 @@
             <p class="page-subtitle">Manage your workforce and employee data</p>
         </div>
         <div class="d-flex align-items-center gap-2 animate__animated animate__fadeInRight">
-            <button class="top-action-btn primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
-                <i class="fas fa-plus"></i> Add Employee
-            </button>
+            <!-- Add Employee Button Removed -->
         </div>
     </div>
 
@@ -93,7 +91,6 @@
                         <th>Position</th>
                         <th>Join Date</th>
                         <th>Status</th>
-                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody id="employeeTableBody">

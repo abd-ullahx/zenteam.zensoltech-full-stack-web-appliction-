@@ -134,7 +134,25 @@
     align-self: flex-start;
 }
 
-/* Avatar Styling */
+/* Avatar Wrapper */
+.chat-avatar-wrapper {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+/* Avatar - Photo */
+.chat-avatar-img {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    object-fit: cover;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    display: block;
+}
+
+/* Avatar - Initials Fallback */
 .chat-avatar {
     width: 36px;
     height: 36px;
@@ -149,12 +167,14 @@
     flex-shrink: 0;
 }
 
-.sent .chat-avatar {
+.sent .chat-avatar,
+.sent .chat-avatar-fallback {
     background: #e2e8f0;
     color: #475569;
 }
 
-.received .chat-avatar {
+.received .chat-avatar,
+.received .chat-avatar-fallback {
     background: #3b82f6;
     color: white;
 }

@@ -36,7 +36,7 @@ class OtpController extends Controller
         
         // Store OTP in cache for 1 minute
         Cache::put('otp_' . $email, $otp, now()->addMinutes(1));
-        Cache::put('otp_created_' . $email, now(), now()->addMinutes(1));
+        Cache::put('otp_created_' . $email, time(), now()->addMinutes(1));
         
         // Send email
         try {
@@ -82,17 +82,20 @@ class OtpController extends Controller
             ], 422);
         }
 
-        // Check resend cooldown (5 minutes)
-        $lastResend = Cache::get('otp_resend_' . $email);
-        if ($lastResend && now()->diffInMinutes($lastResend) < 5) {
-            $remainingMinutes = 5 - now()->diffInMinutes($lastResend);
-            $remainingSeconds = (5 * 60) - now()->diffInSeconds($lastResend);
+        // Check resend counter limit (Max 3 resends)
+        $resendCount = (int) Cache::get('otp_resend_count_' . $email, 0);
+        if ($resendCount >= 3) {
+            // Exceeded limit: Clear all cached OTP and registration data
+            Cache::forget('otp_' . $email);
+            Cache::forget('otp_created_' . $email);
+            Cache::forget('register_user_' . $email);
+            Cache::forget('otp_resend_count_' . $email);
+            Cache::forget('otp_resend_' . $email);
             
             return response()->json([
                 'success' => false,
-                'message' => "Please wait {$remainingMinutes} minutes before requesting another OTP.",
-                'cooldown_remaining' => $remainingSeconds
-            ], 429);
+                'message' => 'You have exceeded the maximum limit of 3 OTP resends. Your registration session has expired. Please register again.'
+            ], 422);
         }
 
         // Generate new OTP
@@ -100,8 +103,11 @@ class OtpController extends Controller
         
         // Store OTP in cache for 1 minute
         Cache::put('otp_' . $email, $otp, now()->addMinutes(1));
-        Cache::put('otp_created_' . $email, now(), now()->addMinutes(1));
-        Cache::put('otp_resend_' . $email, now(), now()->addMinutes(5)); // 5-minute cooldown
+        Cache::put('otp_created_' . $email, time(), now()->addMinutes(1));
+        
+        // Increment resend counter
+        $resendCount++;
+        Cache::put('otp_resend_count_' . $email, $resendCount, now()->addMinutes(15));
         
         // Send email
         try {
@@ -110,7 +116,9 @@ class OtpController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'OTP resent successfully',
-                'cooldown' => 300 // 5 minutes in seconds
+                'resends_used' => $resendCount,
+                'resends_remaining' => 3 - $resendCount,
+                'cooldown' => 60 // 1 minute in seconds
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -137,18 +145,43 @@ class OtpController extends Controller
 
         // Check if OTP exists
         if (!$cachedOtp) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'OTP not found. Please register again.'
+                ], 422);
+            }
             return redirect()->back()
                 ->with('error', 'OTP not found. Please register again.');
         }
 
-        // Check if OTP expired (1 minute)
-        if ($otpCreated && now()->diffInMinutes($otpCreated) >= 1) {
+        // Check if OTP expired (1 minute = 60 seconds)
+        if ($otpCreated && (time() - (int)$otpCreated) >= 60) {
+            // Clear registration data
+            Cache::forget('otp_' . $email);
+            Cache::forget('otp_created_' . $email);
+            Cache::forget('register_user_' . $email);
+            Cache::forget('otp_resend_count_' . $email);
+            Cache::forget('otp_resend_' . $email);
+            
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'OTP expired. Please register again.'
+                ], 422);
+            }
             return redirect()->route('register')
                 ->with('error', 'OTP expired. Please register again to get a new OTP.');
         }
 
         // Check if OTP matches
         if ($cachedOtp !== $otp) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid OTP. Please try again.'
+                ], 422);
+            }
             return redirect()->back()
                 ->with('error', 'Invalid OTP. Please try again.');
         }
@@ -157,6 +190,12 @@ class OtpController extends Controller
         $userData = Cache::get('register_user_' . $email);
         
         if (!$userData) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Registration session expired. Please register again.'
+                ], 422);
+            }
             return redirect()->route('login')
                 ->with('error', 'Registration session expired. Please register again.');
         }
@@ -184,10 +223,31 @@ class OtpController extends Controller
             Cache::forget('otp_' . $email);
             Cache::forget('otp_created_' . $email);
             Cache::forget('register_user_' . $email);
+            Cache::forget('otp_resend_count_' . $email);
+            Cache::forget('otp_resend_' . $email);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Your account has been verified successfully. Please login.',
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'role' => $user->role,
+                    ]
+                ], 200);
+            }
 
             return redirect()->route('login')
                 ->with('success', 'Your account has been verified successfully. Please login.');
         } catch (\Exception $e) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Registration failed: ' . $e->getMessage()
+                ], 500);
+            }
             return redirect()->back()
                 ->with('error', 'Registration failed: ' . $e->getMessage());
         }

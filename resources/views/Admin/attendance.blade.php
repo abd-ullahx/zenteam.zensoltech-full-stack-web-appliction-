@@ -108,12 +108,12 @@
                                     </td>
                                     <td>
                                         <div class="small fw-medium {{ $record->check_in ? 'text-primary' : 'text-muted' }}">
-                                            <i class="fas fa-sign-in-alt me-1"></i>{{ $record->check_in ? \Carbon\Carbon::parse($record->check_in)->format('h:i A') : '--:--' }}
+                                            <i class="fas fa-sign-in-alt me-1"></i>{{ $record->check_in ? \Carbon\Carbon::parse($record->check_in)->timezone('Asia/Karachi')->format('g:i A') : '--:--' }}
                                         </div>
                                     </td>
                                     <td>
                                         <div class="small fw-medium {{ $record->check_out ? 'text-primary' : 'text-muted' }}">
-                                            <i class="fas fa-sign-out-alt me-1"></i>{{ $record->check_out ? \Carbon\Carbon::parse($record->check_out)->format('h:i A') : '--:--' }}
+                                            <i class="fas fa-sign-out-alt me-1"></i>{{ $record->check_out ? \Carbon\Carbon::parse($record->check_out)->timezone('Asia/Karachi')->format('g:i A') : '--:--' }}
                                         </div>
                                     </td>
                                     <td>

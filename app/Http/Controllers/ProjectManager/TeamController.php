@@ -328,8 +328,8 @@ class TeamController extends Controller
             'employee_id' => $member->employeeProfile?->employee_id ?? 'N/A',
             'active_projects' => $activeProjects,
             'attendance_today' => $todayAttendance ? [
-                'check_in' => $todayAttendance->check_in?->format('H:i'),
-                'check_out' => $todayAttendance->check_out?->format('H:i'),
+                'check_in' => $todayAttendance->check_in?->timezone('Asia/Karachi')->format('H:i'),
+                'check_out' => $todayAttendance->check_out?->timezone('Asia/Karachi')->format('H:i'),
                 'status' => $this->getAttendanceStatus($todayAttendance)
             ] : null,
             'on_leave' => $onLeave,
@@ -347,7 +347,7 @@ class TeamController extends Controller
             return 'absent';
         }
 
-        $checkInTime = $attendance->check_in->format('H:i');
+        $checkInTime = $attendance->check_in->timezone('Asia/Karachi')->format('H:i');
         if ($checkInTime > '09:15') {
             return 'late';
         }

@@ -336,7 +336,8 @@ class AdminController extends Controller
 
     public function updateSettings(Request $request)
     {
-        $data = $request->except(['_token', '_method']);
+        $action = $request->input('action', 'save');
+        $data = $request->except(['_token', '_method', 'action']);
         
         // Handle working days specially if it's an array
         if ($request->has('working_days')) {
@@ -358,19 +359,27 @@ class AdminController extends Controller
             }
         }
 
-        if (!empty($changes)) {
-            // Build a readable summary of what changed
-            $changeLabels = [
-                'org_name'     => 'Organization Name',
-                'shift_start'  => 'Shift Start Time',
-                'shift_end'    => 'Shift End Time',
-                'working_days' => 'Working Days',
-                'address'      => 'Office Address',
-            ];
+        if ($action === 'notify') {
+            $shiftStart = SystemSetting::get('shift_start', '09:15');
+            $shiftEnd = SystemSetting::get('shift_end', '18:00');
+            $workingDays = SystemSetting::get('working_days', 'Mon,Tue,Wed,Thu,Fri,Sat');
+            
+            $summaryText = "Shift starts at {$shiftStart}, ends at {$shiftEnd} on days: {$workingDays}.";
 
-            $changeSummary = collect($changes)
-                ->map(fn($v, $k) => ($changeLabels[$k] ?? ucfirst(str_replace('_', ' ', $k))) . ' updated to: ' . $v)
-                ->implode(' | ');
+            if (!empty($changes)) {
+                $changeLabels = [
+                    'org_name'     => 'Organization Name',
+                    'shift_start'  => 'Shift Start Time',
+                    'shift_end'    => 'Shift End Time',
+                    'working_days' => 'Working Days',
+                    'address'      => 'Office Address',
+                ];
+                $summaryText = collect($changes)
+                    ->map(function($v, $k) use ($changeLabels) {
+                        return ($changeLabels[$k] ?? ucfirst(str_replace('_', ' ', $k))) . ' updated to: ' . $v;
+                    })
+                    ->implode(' | ');
+            }
 
             // Notify all active staff via the project's custom Notification model
             $users = User::whereIn('role', ['employee', 'manager', 'hr'])
@@ -383,24 +392,36 @@ class AdminController extends Controller
                 // In-app notification
                 Notification::createNotification(
                     $user->id,
-                    '📢 System Policy Updated',
-                    "Admin ({$adminName}) has updated company policies: {$changeSummary}",
+                    '📢 System Policy Notification',
+                    "Admin ({$adminName}) has broadcasted current company policies: {$summaryText}",
                     'warning'
                 );
 
                 // Email notification — silent fail to prevent page crash
                 try {
                     Mail::to($user->email)->send(
-                        new PolicyUpdatedMail($user->name, $adminName, $changes)
+                        new PolicyUpdatedMail(
+                            $user->name,
+                            $adminName,
+                            !empty($changes) ? $changes : [
+                                'shift_start' => $shiftStart,
+                                'shift_end' => $shiftEnd,
+                                'working_days' => $workingDays
+                            ]
+                        )
                     );
                 } catch (\Exception $e) {
                     Log::warning('Policy update email failed for user ' . $user->id . ': ' . $e->getMessage());
                 }
             }
+            
+            return redirect()->back()->with('success', 'System settings broadcasted successfully. Staff have been notified.');
         }
 
-        return redirect()->back()->with('success', 'System settings updated successfully. Staff have been notified.');
+        return redirect()->back()->with('success', 'System settings saved successfully.');
     }
+
+
 
 
 }

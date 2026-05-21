@@ -9,6 +9,11 @@ use App\Models\EmployeeProfile;
 use App\Models\CandidateProfile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
+use App\Mail\UserAccountCreatedMail;
+use App\Mail\UserAccountUpdatedMail;
+use App\Mail\AccountStatusChangedMail;
 
 class UserController extends Controller
 {
@@ -24,22 +29,28 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email',
-            'phone'    => 'required|string|max:20|unique:users,phone',
-            'password' => 'required|min:6',
+            'name'     => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z\s\.\-]+$/'], // Only letters, spaces, dots, hyphens
+            'email'    => 'required|email:rfc,dns|unique:users,email', // Strict RFC & DNS check
+            'phone'    => ['required', 'string', 'min:10', 'max:20', 'unique:users,phone', 'regex:/^([0-9\s\-\+\(\)]*)$/'], // Proper phone format
             'role'     => 'required|in:admin,hr,manager,employee,candidate',
-            'status'   => 'required|in:active,inactive,pending_verification',
+            'status'   => 'required|in:active,inactive',
             'gender'   => 'required|in:Male,Female,Other',
             'department' => 'nullable|string|max:100',
+        ], [
+            'name.regex' => 'The name may only contain letters, spaces, dots, and hyphens.',
+            'phone.regex' => 'The phone number format is invalid.',
+            'email.email' => 'Please provide a valid email address.'
         ]);
 
-        DB::transaction(function () use ($request) {
+        // Auto-generate password
+        $generatedPassword = \Illuminate\Support\Str::random(10);
+        
+        $user = DB::transaction(function () use ($request, $generatedPassword) {
             $user = User::create([
                 'name'     => $request->name,
                 'email'    => $request->email,
                 'phone'    => $request->phone,
-                'password' => Hash::make($request->password),
+                'password' => Hash::make($generatedPassword),
                 'role'     => $request->role,
                 'status'   => $request->status,
             ]);
@@ -59,10 +70,25 @@ class UserController extends Controller
                     'gender'  => $request->gender,
                 ]);
             }
+            // For 'admin' role, only the user record is created.
+            
+            return $user;
         });
 
+        // Send Welcome Email
+        try {
+            Mail::to($user->email)->send(new UserAccountCreatedMail(
+                $user->name,
+                $user->email,
+                $generatedPassword,
+                $user->role
+            ));
+        } catch (\Exception $e) {
+            Log::error("Failed to send welcome email to {$user->email}: " . $e->getMessage());
+        }
+
         return redirect()->route('admin.user')
-            ->with('success', 'User and profile created successfully');
+            ->with('success', 'User created successfully with an auto-generated password.');
     }
 
     // ✅ Edit user (for modal or form)
@@ -77,18 +103,65 @@ class UserController extends Controller
     // ✅ Update user
     public function update(Request $request, $id)
     {
-        $user = User::findOrFail($id);
+        $user = User::with(['employeeProfile', 'candidateProfile'])->findOrFail($id);
 
         $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email,' . $id,
-            'phone'    => 'required|string|max:20|unique:users,phone,' . $id,
+            'name'     => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z\s\.\-]+$/'],
+            'email'    => 'required|email:rfc,dns|unique:users,email,' . $id,
+            'phone'    => ['required', 'string', 'min:10', 'max:20', 'unique:users,phone,' . $id, 'regex:/^([0-9\s\-\+\(\)]*)$/'],
             'role'     => 'required|in:admin,hr,manager,employee,candidate',
-            'status'   => 'required|in:active,inactive,pending_verification',
+            'status'   => 'required|in:active,inactive',
             'gender'   => 'required|in:Male,Female,Other',
             'password' => 'nullable|min:6',
             'department' => 'nullable|string|max:100',
+        ], [
+            'name.regex' => 'The name may only contain letters, spaces, dots, and hyphens.',
+            'phone.regex' => 'The phone number format is invalid.',
+            'email.email' => 'Please provide a valid email address.'
         ]);
+
+        // Self-protection: Admin cannot demote or deactivate themselves
+        if (auth()->id() == $id && ($request->role !== 'admin' || $request->status !== 'active')) {
+            return back()->withErrors(['error' => 'You cannot change your own administrative role or deactivate your own account.']);
+        }
+
+        // Track changes
+        $changes = [];
+        $newEmail = null;
+        $newPassword = null;
+
+        if ($user->name !== $request->name) {
+            $changes[] = "Name was updated to {$request->name}.";
+        }
+        if ($user->email !== $request->email) {
+            $changes[] = "Email address was updated.";
+            $newEmail = $request->email;
+        }
+        if ($user->phone !== $request->phone) {
+            $changes[] = "Phone number was updated.";
+        }
+        if ($user->role !== $request->role) {
+            $changes[] = "System role was changed to " . ucfirst($request->role) . ".";
+        }
+        $statusChanged = false;
+        if ($user->status !== $request->status) {
+            $statusChanged = true;
+        }
+        if ($request->filled('password')) {
+            $changes[] = "Password was reset/changed.";
+            $newPassword = $request->password;
+        }
+
+        // Department and Gender check
+        $oldGender = $user->employeeProfile->gender ?? ($user->candidateProfile->gender ?? null);
+        if ($oldGender && strcasecmp($oldGender, $request->gender) !== 0) {
+            $changes[] = "Gender identity was updated.";
+        }
+        
+        $oldDept = $user->employeeProfile->department ?? null;
+        if (in_array($request->role, ['employee', 'manager', 'hr']) && $request->filled('department') && $oldDept !== $request->department) {
+            $changes[] = "Department was updated to {$request->department}.";
+        }
 
         DB::transaction(function () use ($request, $user) {
             $user->update([
@@ -122,8 +195,37 @@ class UserController extends Controller
             }
         });
 
+        // Send Email if there are changes
+        if (!empty($changes)) {
+            try {
+                // Determine which email to send to (use new email if changed, else old)
+                $targetEmail = $newEmail ?? $user->email;
+                Mail::to($targetEmail)->send(new UserAccountUpdatedMail(
+                    $request->name,
+                    $changes,
+                    $newEmail,
+                    $newPassword
+                ));
+            } catch (\Exception $e) {
+                Log::error("Failed to send update email to {$user->email}: " . $e->getMessage());
+            }
+        }
+
+        // Send dedicated status change email
+        if ($statusChanged) {
+            try {
+                $targetEmail = $newEmail ?? $user->email;
+                Mail::to($targetEmail)->send(new AccountStatusChangedMail(
+                    $request->name,
+                    $request->status
+                ));
+            } catch (\Exception $e) {
+                Log::error("Failed to send status update email to {$user->email}: " . $e->getMessage());
+            }
+        }
+
         return redirect()->route('admin.user')
-            ->with('success', 'User and profile updated successfully');
+            ->with('success', 'User and profile updated successfully. The user has been notified via email.');
     }
 
     // ✅ Delete user

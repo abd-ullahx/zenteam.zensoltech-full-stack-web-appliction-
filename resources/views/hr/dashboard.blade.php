@@ -36,7 +36,7 @@
             <div class="row g-3 mb-3">
                 <!-- Total Applicants -->
                 <div class="col-6 col-md-4">
-                    <div class="stat-card-hr">
+                    <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.applications') }}'" style="cursor: pointer;">
                         <div class="stat-icon-hr stat-icon-blue">
                             <i class="fas fa-users"></i>
                         </div>
@@ -51,7 +51,7 @@
 
                 <!-- Pending Applications -->
                 <div class="col-6 col-md-4">
-                    <div class="stat-card-hr">
+                    <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.applications') }}'" style="cursor: pointer;">
                         <div class="stat-icon-hr stat-icon-orange">
                             <i class="fas fa-clock"></i>
                         </div>
@@ -66,7 +66,7 @@
 
                 <!-- Interviews Today -->
                 <div class="col-6 col-md-4">
-                    <div class="stat-card-hr">
+                    <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.interviews') }}'" style="cursor: pointer;">
                         <div class="stat-icon-hr stat-icon-teal">
                             <i class="fas fa-calendar-check"></i>
                         </div>
@@ -81,7 +81,7 @@
 
                 <!-- Active Employees -->
                 <div class="col-6 col-md-4">
-                    <div class="stat-card-hr">
+                    <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.employees') }}'" style="cursor: pointer;">
                         <div class="stat-icon-hr stat-icon-green">
                             <i class="fas fa-user-check"></i>
                         </div>
@@ -110,7 +110,7 @@
                 <div class="row g-3 mb-4">
                     <!-- Total Employees -->
                     <div class="col-6 col-md-4">
-                        <div class="stat-card-hr">
+                        <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.employees') }}'" style="cursor: pointer;">
                             <div class="stat-icon-hr stat-icon-purple">
                                 <i class="fas fa-users-cog"></i>
                             </div>
@@ -125,7 +125,7 @@
 
                     <!-- Pending HR Requests -->
                     <div class="col-6 col-md-4">
-                        <div class="stat-card-hr">
+                        <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.leaves') }}'" style="cursor: pointer;">
                             <div class="stat-icon-hr stat-icon-pink">
                                 <i class="fas fa-clipboard-list"></i>
                             </div>
@@ -140,7 +140,7 @@
 
                     <!-- Attendance Today -->
                     <div class="col-6 col-md-4">
-                        <div class="stat-card-hr">
+                        <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.attendance.summary') }}'" style="cursor: pointer;">
                             <div class="stat-icon-hr stat-icon-cyan">
                                 <i class="fas fa-calendar-day"></i>
                             </div>
@@ -155,7 +155,7 @@
 
                     <!-- Actions Needed -->
                     <div class="col-6 col-md-4">
-                        <div class="stat-card-hr">
+                        <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.manual-requests') }}'" style="cursor: pointer;">
                             <div class="stat-icon-hr stat-icon-red">
                                 <i class="fas fa-bell"></i>
                             </div>
@@ -177,7 +177,7 @@
         <div class="row g-3 mb-4">
             <!-- Total Applicants -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.applications') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-blue">
                         <i class="fas fa-users"></i>
                     </div>
@@ -192,7 +192,7 @@
 
             <!-- Pending Applications -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.applications') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-orange">
                         <i class="fas fa-clock"></i>
                     </div>
@@ -207,7 +207,7 @@
 
             <!-- Interviews Today -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.interviews') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-teal">
                         <i class="fas fa-calendar-check"></i>
                     </div>
@@ -222,7 +222,7 @@
 
             <!-- Active Employees -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.4s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.employees') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-green">
                         <i class="fas fa-user-check"></i>
                     </div>
@@ -237,7 +237,7 @@
 
             <!-- Total Employees -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.5s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.employees') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-purple">
                         <i class="fas fa-users-cog"></i>
                     </div>
@@ -252,7 +252,7 @@
 
             <!-- Pending HR Requests -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.6s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.leaves') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-pink">
                         <i class="fas fa-clipboard-list"></i>
                     </div>
@@ -267,7 +267,7 @@
 
             <!-- Attendance Today -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.7s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.attendance.summary') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-cyan">
                         <i class="fas fa-calendar-day"></i>
                     </div>
@@ -282,7 +282,7 @@
 
             <!-- Actions Needed -->
             <div class="col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.8s">
-                <div class="stat-card-hr">
+                <div class="stat-card-hr" onclick="window.location.href='{{ route('hr.manual-requests') }}'" style="cursor: pointer;">
                     <div class="stat-icon-hr stat-icon-red">
                         <i class="fas fa-bell"></i>
                     </div>

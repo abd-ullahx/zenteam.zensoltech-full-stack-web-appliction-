@@ -73,6 +73,37 @@ class CandidateProfile extends Model
         return $this->skills ? explode(',', $this->skills) : [];
     }
 
+    public function getEmergencyContactPhoneAttribute($value)
+    {
+        if (empty($value)) {
+            return $value;
+        }
+
+        if (strpos($value, '+') === 0) {
+            return $value;
+        }
+
+        if (strpos($value, '03') === 0 && strlen($value) === 11) {
+            return '+92' . substr($value, 1);
+        }
+
+        if (strpos($value, '3') === 0 && strlen($value) === 10) {
+            return '+92' . $value;
+        }
+
+        foreach (['92', '971', '31', '44', '1'] as $prefix) {
+            if (strpos($value, $prefix) === 0) {
+                return '+' . $value;
+            }
+        }
+
+        if (preg_match('/^[0-9]+$/', $value)) {
+            return '+' . $value;
+        }
+
+        return $value;
+    }
+
     public function getProfileCompletenessAttribute()
     {
         $fields = [

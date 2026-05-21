@@ -259,7 +259,7 @@
                             
                             <!-- Message -->
                             <div class="message-box">
-                                {{ $message }}
+                                {{ $statusMessage }}
                             </div>
                             
                             @if($status === 'selected')
@@ -276,7 +276,7 @@
                             
                             <!-- CTA Button -->
                             <div class="cta-container">
-                                <a href="{{ url('/employee/login') }}" class="cta-button cta-button-green">View Offer Details</a>
+                                <a href="https://zenteam.zensoltech.com" class="cta-button cta-button-green">View Offer Details</a>
                             </div>
                             @endif
                             

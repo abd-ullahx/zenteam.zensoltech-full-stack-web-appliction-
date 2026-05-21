@@ -295,7 +295,7 @@
                             
                             <!-- CTA Button -->
                             <div class="cta-container">
-                                <a href="{{ url('/employee/login') }}" class="cta-button">View Updated Schedule</a>
+                                <a href="https://zenteam.zensoltech.com" class="cta-button">View Updated Schedule</a>
                             </div>
                             
                         </td>

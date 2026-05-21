@@ -74,6 +74,18 @@ class LeaveController extends Controller
 
             $user = Auth::user();
 
+            // Check if user has already submitted a leave request today
+            $alreadyAppliedToday = LeaveRequest::where('user_id', $user->id)
+                ->whereDate('created_at', Carbon::today())
+                ->exists();
+
+            if ($alreadyAppliedToday) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You cannot apply for more than one leave request in a single day.'
+                ], 422);
+            }
+
             // Calculate days requested
             $start = Carbon::parse($request->start_date);
             $end = Carbon::parse($request->end_date);

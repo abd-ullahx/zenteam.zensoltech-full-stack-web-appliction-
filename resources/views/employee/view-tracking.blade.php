@@ -30,13 +30,13 @@
 
                         <!-- Timeline Icon -->
                         <div class="timeline-dot-wrapper position-absolute start-0 top-0 d-flex align-items-center justify-content-center bg-white" style="width: 40px; height: 40px; z-index: 1;">
-                            <div class="stat-icon {{ $step['status'] === 'completed' ? 'bg-success' : ($step['status'] === 'in_progress' ? 'bg-primary' : 'bg-light text-secondary') }} text-white shadow-sm" style="width: 32px; height: 32px; font-size: 0.8rem;">
-                                <i class="fas {{ $step['status'] === 'completed' ? 'fa-check' : ($step['status'] === 'in_progress' ? 'fa-spinner fa-spin' : 'fa-clock') }}"></i>
+                            <div class="stat-icon {{ in_array($step['status'], ['completed', 'pass']) ? 'bg-success text-white' : ($step['status'] === 'fail' ? 'bg-danger text-white' : ($step['status'] === 'in_progress' ? 'bg-primary text-white' : 'bg-light text-secondary')) }} shadow-sm" style="width: 32px; height: 32px; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                                <i class="fas {{ $step['status'] === 'completed' ? 'fa-check' : ($step['status'] === 'pass' ? 'fa-thumbs-up' : ($step['status'] === 'fail' ? 'fa-times' : ($step['status'] === 'in_progress' ? 'fa-spinner fa-spin' : 'fa-clock'))) }}"></i>
                             </div>
                         </div>
 
                         <!-- Content Card -->
-                        <div class="p-4 rounded-5 border bg-light bg-opacity-50 hover-lift transition-all">
+                        <div class="p-4 rounded-5 border {{ $step['status'] === 'fail' ? 'border-danger border-opacity-25 bg-danger bg-opacity-5' : 'bg-light bg-opacity-50' }} hover-lift transition-all">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                                 <div>
                                     <h5 class="fw-bold text-dark mb-1">{{ $step['title'] }}</h5>
@@ -51,6 +51,14 @@
                                     @if($step['status'] === 'completed')
                                         <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-10 px-3 py-2 small fw-bold">
                                             Completed
+                                        </span>
+                                    @elseif($step['status'] === 'pass')
+                                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-10 px-3 py-2 small fw-bold">
+                                            Pass
+                                        </span>
+                                    @elseif($step['status'] === 'fail')
+                                        <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 px-3 py-2 small fw-bold">
+                                            Fail
                                         </span>
                                     @elseif($step['status'] === 'in_progress')
                                         <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 px-3 py-2 small fw-bold animate__animated animate__pulse animate__infinite">

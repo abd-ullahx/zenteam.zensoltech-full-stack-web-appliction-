@@ -110,12 +110,6 @@
                         <textarea name="reason" class="form-control bg-light border-0 rounded-4 py-3 px-3 @error('reason') is-invalid @enderror" rows="4" placeholder="Briefly explain why you couldn't use the biometric system..." required></textarea>
                     </div>
 
-                    <div class="p-3 rounded-4 bg-danger bg-opacity-05 border border-danger border-opacity-10 mb-4">
-                        <p class="extra-small text-danger mb-0">
-                            <i class="fas fa-info-circle me-1"></i> Fraudulent entries will be flagged and reported to HR Management.
-                        </p>
-                    </div>
-                    
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn btn-primary rounded-pill py-3 fw-bold shadow-sm hover-lift">Submit Correction</button>
                         <button type="button" class="btn btn-light rounded-pill py-2 fw-bold" data-bs-dismiss="modal">Cancel</button>

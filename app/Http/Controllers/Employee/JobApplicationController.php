@@ -249,7 +249,6 @@ class JobApplicationController extends Controller
         
         // Always build tracking steps - if no application, all steps are pending
         $trackingSteps = $this->buildTrackingSteps($application);
-        
         return view('employee.view-tracking', compact('trackingSteps', 'application'));
     }
 
@@ -299,41 +298,92 @@ class JobApplicationController extends Controller
         $status = $application->status;
         $interview = $application->latestInterview;
         
+        // Step 1: Application Submission
         $steps = [
             [
                 'id' => 1,
                 'title' => 'Application Submission',
                 'description' => 'Application successfully submitted',
                 'date' => $application->applied_at?->format('M d, Y'),
-                'status' => 'completed', // Always completed if application exists
+                'status' => 'completed',
                 'icon' => 'fa-check'
-            ],
-            [
-                'id' => 2,
-                'title' => 'Review by Hiring Team',
-                'description' => $this->getReviewDescription($status),
-                'date' => $this->getReviewDate($application),
-                'status' => $this->isReviewed($status) ? 'completed' : 'pending',
-                'icon' => 'fa-user-check'
-            ],
-            [
-                'id' => 3,
-                'title' => 'Interview & Shortlisting',
-                'description' => $this->getInterviewDescription($status, $interview),
-                'date' => $interview?->scheduled_at?->format('M d, Y') ?? ($status === 'shortlisted' ? $application->updated_at?->format('M d, Y') : null),
-                'status' => $this->getInterviewStatus($status, $interview),
-                'icon' => 'fa-users'
-            ],
-            [
+            ]
+        ];
+
+        // Step 2: Review by Hiring Team
+        $steps[] = [
+            'id' => 2,
+            'title' => 'Review by Hiring Team',
+            'description' => $this->getReviewDescription($status),
+            'date' => $this->getReviewDate($application),
+            'status' => $this->isReviewed($status) ? 'completed' : 'pending',
+            'icon' => 'fa-user-check'
+        ];
+
+        // Step 3: Interview & Shortlisting
+        $interviewStatus = 'pending';
+        $interviewDesc = 'Waiting for interview invitation';
+        $interviewDate = null;
+        
+        if ($status === 'shortlisted') {
+            $interviewStatus = 'in_progress';
+            $interviewDesc = 'Shortlisted - Waiting for interview schedule';
+            $interviewDate = $application->updated_at?->format('M d, Y');
+        } elseif ($status === 'interview_scheduled' || ($interview && $interview->status === 'scheduled')) {
+            $interviewStatus = 'in_progress';
+            $interviewDesc = 'Interview scheduled for ' . ($interview ? $interview->scheduled_at?->format('M d, Y \a\t h:i A') : 'TBD');
+            $interviewDate = $interview?->scheduled_at?->format('M d, Y');
+        } elseif ($interview && $interview->status === 'completed') {
+            if ($interview->outcome === 'pass') {
+                $interviewStatus = 'pass';
+                $interviewDesc = 'Congratulations! You have passed the interview.';
+                $interviewDate = $interview->updated_at?->format('M d, Y');
+            } elseif ($interview->outcome === 'fail') {
+                $interviewStatus = 'fail';
+                $interviewDesc = 'Unfortunately, you did not pass the interview.';
+                $interviewDate = $interview->updated_at?->format('M d, Y');
+            } else {
+                $interviewStatus = 'completed';
+                $interviewDesc = 'Interview completed - Pending outcome review';
+                $interviewDate = $interview->updated_at?->format('M d, Y');
+            }
+        } elseif ($status === 'rejected') {
+            $interviewStatus = 'fail';
+            $interviewDesc = 'Application rejected by hiring team.';
+            $interviewDate = $application->updated_at?->format('M d, Y');
+        } elseif (in_array($status, ['selected', 'interview_completed', 'offer_sent', 'offer_accepted', 'hired'])) {
+            // Check if latest completed interview exists
+            if ($interview && $interview->outcome === 'pass') {
+                $interviewStatus = 'pass';
+                $interviewDesc = 'Congratulations! You have passed the interview.';
+            } else {
+                $interviewStatus = 'completed';
+                $interviewDesc = 'Interview completed successfully.';
+            }
+            $interviewDate = $interview?->updated_at?->format('M d, Y') ?? $application->updated_at?->format('M d, Y');
+        }
+
+        $steps[] = [
+            'id' => 3,
+            'title' => 'Interview & Shortlisting',
+            'description' => $interviewDesc,
+            'date' => $interviewDate,
+            'status' => $interviewStatus,
+            'icon' => 'fa-users'
+        ];
+
+        // Step 4: Offer Issuance (ONLY show if NOT failed/rejected)
+        if ($interviewStatus !== 'fail' && $status !== 'rejected') {
+            $steps[] = [
                 'id' => 4,
                 'title' => 'Offer Issuance',
                 'description' => $this->getOfferDescription($status),
-                'date' => in_array($status, ['selected', 'interview_completed', 'interview_passed', 'offer_sent', 'offer_accepted', 'hired']) ? now()->format('M d, Y') : null,
+                'date' => in_array($status, ['selected', 'offer_sent', 'offer_accepted', 'hired']) ? $application->updated_at?->format('M d, Y') : null,
                 'status' => $this->getOfferStatus($status),
                 'icon' => 'fa-file-signature'
-            ],
-        ];
-        
+            ];
+        }
+
         return $steps;
     }
 

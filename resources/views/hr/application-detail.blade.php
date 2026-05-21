@@ -86,20 +86,26 @@
                             </button>
                         </form>
 
-                        @if($application->status === 'interview_completed')
+                        @php
+                            $latestInterview = $application->interviews()->latest()->first();
+                        @endphp
+
+                        @if($latestInterview && $latestInterview->outcome === 'pass' && $application->status !== 'selected' && $application->status !== 'rejected')
                             <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#selectModal" style="border-radius: 8px; font-size: 14px; font-weight: 500;">
                                 <i class="fas fa-trophy me-2"></i>Mark as Selected
                             </button>
                         @endif
 
-                        @if($application->status !== 'rejected')
-                            <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal" style="border-radius: 8px; font-size: 14px; font-weight: 500;">
-                                <i class="fas fa-times me-2"></i>Reject Candidate
-                            </button>
-                        @else
-                            <button type="button" class="btn btn-danger w-100" disabled style="border-radius: 8px; font-size: 14px;">
-                                <i class="fas fa-times me-2"></i>Candidate Rejected
-                            </button>
+                        @if($application->status !== 'selected')
+                            @if($application->status !== 'rejected')
+                                <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal" style="border-radius: 8px; font-size: 14px; font-weight: 500;">
+                                    <i class="fas fa-times me-2"></i>Reject Candidate
+                                </button>
+                            @else
+                                <button type="button" class="btn btn-danger w-100" disabled style="border-radius: 8px; font-size: 14px;">
+                                    <i class="fas fa-times me-2"></i>Candidate Rejected
+                                </button>
+                            @endif
                         @endif
                     </div>
                 </div>

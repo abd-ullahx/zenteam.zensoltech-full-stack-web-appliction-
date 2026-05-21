@@ -111,7 +111,7 @@
             <hr class="divider">
 
             <div class="cta">
-                <a href="{{ url('/') }}" class="btn">View My Dashboard →</a>
+                <a href="https://zenteam.zensoltech.com" class="btn">View My Dashboard →</a>
             </div>
 
             <p style="font-size: 13px; color: #94a3b8; text-align: center;">

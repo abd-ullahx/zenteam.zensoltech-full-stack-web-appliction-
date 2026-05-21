@@ -96,6 +96,69 @@ Returned if the authenticated user is an active employee but does not have a pro
 }
 ```
 
+### 🔵 Upload/Update Profile Photo
+Uploads a new profile photo or updates the existing one. Changes are immediately visible on both the web portal and mobile application.
+
+* **URL:** `/api/profile/photo`
+* **Method:** `POST`
+* **Content-Type:** `multipart/form-data`
+* **Authentication Required:** Yes (Sanctum Bearer Token)
+
+#### 📥 Request Parameters (Form-Data)
+| Parameter Name | Type | Rules | Description |
+| :--- | :--- | :--- | :--- |
+| `profile_photo` | `file (image)` | `required`, `jpeg`/`png`/`jpg`, max `2MB` | The profile photo image to upload. |
+
+#### 📥 Request Example
+```http
+POST /api/profile/photo HTTP/1.1
+Host: zenteam.zensoltech.com
+Accept: application/json
+Authorization: Bearer 19|vVq58uB34hO5U9e...
+Content-Type: multipart/form-data
+
+(Form parameters: profile_photo=[Binary File Data])
+```
+
+#### 📤 Success Response (200 OK)
+Returned when the photo is successfully validated, stored, and updated in the user record.
+
+```json
+{
+    "success": true,
+    "message": "Profile photo updated successfully.",
+    "profile_photo_url": "http://127.0.0.1:8000/uploads/profile_photos/1779183421.png"
+}
+```
+
+#### 📤 Error Responses
+
+##### ❌ 1. Validation Failed (422 Unprocessable Content)
+Returned if the uploaded file is not an image or exceeds 2MB.
+
+```json
+{
+    "success": false,
+    "message": "Validation failed",
+    "errors": {
+        "profile_photo": [
+            "The profile photo field is required.",
+            "The profile photo must be an image."
+        ]
+    }
+}
+```
+
+##### ❌ 2. Candidate Role Blocked (403 Forbidden)
+Returned if a user with a `candidate` role attempts to update a profile photo.
+
+```json
+{
+    "success": false,
+    "message": "Access denied. Candidates cannot update profile photos via this endpoint."
+}
+```
+
 ---
 
 ## 💡 Mobile Integration Flow

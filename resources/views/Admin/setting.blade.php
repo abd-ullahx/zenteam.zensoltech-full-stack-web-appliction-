@@ -104,13 +104,17 @@
 
 
 
-            <!-- Save Button -->
-            <div class="d-flex justify-content-end mb-5">
-                <button type="submit" class="btn btn-primary px-5 py-2 fw-bold rounded-pill shadow">
-                    <i class="fas fa-save me-2"></i>Apply Changes & Notify Staff
+            <!-- Save Buttons -->
+            <div class="d-flex justify-content-end gap-3 mb-5">
+                <button type="submit" name="action" value="save" class="btn btn-outline-primary px-4 py-2.5 fw-bold rounded-pill">
+                    <i class="fas fa-save me-2"></i>Apply Changes
+                </button>
+                <button type="submit" name="action" value="notify" class="btn btn-primary px-4 py-2.5 fw-bold rounded-pill shadow">
+                    <i class="fas fa-bullhorn me-2"></i>Notify Staff
                 </button>
             </div>
             </form>
+
         </div>
     </main>
 

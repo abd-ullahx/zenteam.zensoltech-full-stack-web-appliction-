@@ -272,7 +272,7 @@ class DashboardController extends Controller
         return Cache::remember('chart_data_' . $userId, 300, function() use ($userId) {
             // Get user join date (from employee profile or user created_at)
             $user = User::with('employeeProfile')->find($userId);
-            $joinDate = $user->employeeProfile?->hire_date ?? $user->created_at;
+            $joinDate = ($user->employeeProfile && isset($user->employeeProfile->hire_date)) ? $user->employeeProfile->hire_date : $user->created_at;
             
             // Monthly attendance data (last 6 months since joining, or fewer if new joiner)
             $attendanceLabels = [];

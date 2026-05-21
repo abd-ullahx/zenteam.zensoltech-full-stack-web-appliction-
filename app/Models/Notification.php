@@ -116,12 +116,6 @@ class Notification extends Model
             'data' => $data,
         ]);
 
-        // Broadcast real-time notification (wrapped in try-catch to prevent errors)
-        try {
-            broadcast(new \App\Events\NotificationSent($userId, $notification))->toOthers();
-        } catch (\Exception $e) {
-            // Silently fail if broadcasting is not available
-        }
 
         return $notification;
     }

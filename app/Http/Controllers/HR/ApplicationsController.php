@@ -20,9 +20,7 @@ class ApplicationsController extends Controller
     public function index(Request $request)
     {
         $query = JobApplication::with(['candidate.candidateProfile', 'jobPosition'])
-            ->whereHas('candidate', function($q) {
-                $q->where('role', 'candidate');
-            });
+            ->whereHas('candidate');
 
         // Search by candidate name, email, or position
         if ($request->filled('search')) {

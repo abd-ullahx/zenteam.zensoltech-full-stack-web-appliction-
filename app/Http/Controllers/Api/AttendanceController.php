@@ -30,6 +30,13 @@ class AttendanceController extends Controller
             ->orderBy('date', 'desc')
             ->paginate(30);
 
+        $attendances->getCollection()->transform(function($attendance) {
+            $data = $attendance->toArray();
+            $data['check_in'] = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
+            $data['check_out'] = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+            return $data;
+        });
+
         return response()->json([
             'status' => 'success',
             'message' => 'Attendance history retrieved.',
@@ -45,7 +52,13 @@ class AttendanceController extends Controller
         $attendances = Attendance::where('user_id', $user->id)
             ->whereMonth('date', now()->month)
             ->whereYear('date', now()->year)
-            ->get();
+            ->get()
+            ->map(function($attendance) {
+                $data = $attendance->toArray();
+                $data['check_in'] = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
+                $data['check_out'] = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+                return $data;
+            });
 
         return response()->json([
             'status' => 'success',
@@ -67,10 +80,14 @@ class AttendanceController extends Controller
             return response()->json(['error' => 'No record found'], 404);
         }
 
+        $data = $attendance->toArray();
+        $data['check_in'] = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
+        $data['check_out'] = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+
         return response()->json([
             'status' => 'success',
             'message' => 'Attendance record found.',
-            'data' => $attendance
+            'data' => $data
         ]);
     }
 
@@ -246,10 +263,14 @@ class AttendanceController extends Controller
                 'longitude' => $request->longitude,
             ]);
 
+            $responseData = $attendance->toArray();
+            $responseData['check_in_time_formatted'] = $attendance->check_in->timezone('Asia/Karachi')->format('g:i A');
+            $responseData['check_in'] = $attendance->check_in->timezone('Asia/Karachi')->format('g:i A'); // Override for app display
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Attendance marked successfully. Have a productive day!',
-                'data' => $attendance
+                'data' => $responseData
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
@@ -288,7 +309,7 @@ class AttendanceController extends Controller
                 'message' => 'Check-out successful. You worked for ' . $hours . ' hours today.',
                 'data' => [
                     'hours_worked' => $hours,
-                    'check_out_time' => $checkOutTime->format('H:i:s'),
+                    'check_out_time' => $checkOutTime->timezone('Asia/Karachi')->format('g:i A'),
                 ]
             ], 200);
         } catch (\Exception $e) {

@@ -142,6 +142,7 @@ Route::middleware(['auth', 'role:manager', 'profile.complete'])->prefix('project
     // Profile Routes
     Route::get('/profile', [App\Http\Controllers\ProjectManager\DashboardController::class, 'profile'])->name('profile');
     Route::put('/profile', [App\Http\Controllers\ProjectManager\DashboardController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile/upload-photo', [App\Http\Controllers\ProjectManager\DashboardController::class, 'uploadPhoto'])->name('profile.upload-photo');
     
     // Attendance Routes
     Route::prefix('attendance')->name('attendance.')->group(function () {
@@ -181,6 +182,7 @@ Route::middleware(['auth', 'role:hr', 'profile.complete'])->prefix('hr')->name('
     Route::get('/profile', [App\Http\Controllers\HR\DashboardController::class, 'viewDetails'])->name('profile');
     Route::get('/view-details', [App\Http\Controllers\HR\DashboardController::class, 'viewDetails'])->name('view-details');
     Route::put('/profile/update', [App\Http\Controllers\HR\DashboardController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile/upload-photo', [App\Http\Controllers\HR\DashboardController::class, 'uploadPhoto'])->name('profile.upload-photo');
     
     // Applications Routes (Candidate Management)
     Route::get('/applications', [App\Http\Controllers\HR\ApplicationsController::class, 'index'])->name('applications');
@@ -262,6 +264,11 @@ Route::middleware(['auth', 'role:hr', 'profile.complete'])->prefix('hr')->name('
     // Profile & Settings Routes
     Route::get('/profile', [App\Http\Controllers\HR\DashboardController::class, 'profile'])->name('profile');
     Route::get('/settings', [App\Http\Controllers\HR\DashboardController::class, 'settings'])->name('settings');
+
+    // Holiday Management Routes
+    Route::get('/schedule-holidays', [App\Http\Controllers\HR\HolidayController::class, 'index'])->name('holidays');
+    Route::post('/holidays', [App\Http\Controllers\HR\HolidayController::class, 'store'])->name('holidays.store');
+    Route::delete('/holidays/{id}', [App\Http\Controllers\HR\HolidayController::class, 'destroy'])->name('holidays.destroy');
 });
 
 // Admin Routes
@@ -283,10 +290,10 @@ Route::middleware(['auth', \App\Http\Middleware\RoleMiddleware::class . ':admin'
     Route::post('/candidates/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveCandidate'])->name('candidates.approve');
     Route::post('/candidates/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectCandidate'])->name('candidates.reject');
     Route::get('/approval', [App\Http\Controllers\Admin\AdminController::class, 'approval'])->name('approval');
-    Route::post('/approval/leave/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveLeave'])->name('admin.approval.leave.approve');
-    Route::post('/approval/leave/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectLeave'])->name('admin.approval.leave.reject');
-    Route::post('/approval/attendance/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveAttendance'])->name('admin.approval.attendance.approve');
-    Route::post('/approval/attendance/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectAttendance'])->name('admin.approval.attendance.reject');
+    Route::post('/approval/leave/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveLeave'])->name('approval.leave.approve');
+    Route::post('/approval/leave/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectLeave'])->name('approval.leave.reject');
+    Route::post('/approval/attendance/{id}/approve', [App\Http\Controllers\Admin\AdminController::class, 'approveAttendance'])->name('approval.attendance.approve');
+    Route::post('/approval/attendance/{id}/reject', [App\Http\Controllers\Admin\AdminController::class, 'rejectAttendance'])->name('approval.attendance.reject');
 
     Route::get('/attendance', [App\Http\Controllers\Admin\AdminController::class, 'attendance'])->name('attendance');
 
@@ -337,7 +344,7 @@ Route::middleware(['auth'])->get('/debug-project/{projectId}', function ($projec
     
     return response()->json([
         'project_id' => $projectId,
-        'project_name' => $project?->name,
+        'project_name' => $project ? $project->name : null,
         'current_user_id' => $currentUser->id,
         'current_user_name' => $currentUser->name,
         'team_members_count' => $teamMembers->count(),
@@ -346,7 +353,7 @@ Route::middleware(['auth'])->get('/debug-project/{projectId}', function ($projec
                 'id' => $tm->id,
                 'user_id' => $tm->user_id,
                 'role' => $tm->role,
-                'user_name' => $tm->user?->name
+                'user_name' => $tm->user ? $tm->user->name : null
             ];
         }),
         'is_current_user_in_team' => $teamMembers->contains('user_id', $currentUser->id)
@@ -402,13 +409,18 @@ Route::middleware(['auth'])->get('/project/attachment/{attachmentId}/download', 
 Route::get('/', function () {
     if (auth()->check()) {
         $user = auth()->user();
-        return match($user->role) {
-            'admin' => redirect()->route('admin.dashboard'),
-            'hr' => redirect()->route('hr.dashboard'),
-            'manager' => redirect()->route('manager.dashboard'),
-            'employee', 'candidate' => redirect()->route('employee.dashboard'),
-            default => redirect()->route('employee.dashboard'),
-        };
+        switch ($user->role) {
+            case 'admin':
+                return redirect()->route('admin.dashboard');
+            case 'hr':
+                return redirect()->route('hr.dashboard');
+            case 'manager':
+                return redirect()->route('manager.dashboard');
+            case 'employee':
+            case 'candidate':
+            default:
+                return redirect()->route('employee.dashboard');
+        }
     }
     return redirect()->route('login');
 });

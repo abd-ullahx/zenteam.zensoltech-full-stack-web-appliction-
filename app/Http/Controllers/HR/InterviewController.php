@@ -142,12 +142,12 @@ class InterviewController extends Controller
 
         $request->validate([
             'feedback' => 'nullable|string|max:1000',
-            'outcome' => 'nullable|in:pass,fail,no_show',
+            'outcome' => 'required|in:pass,fail',
         ]);
 
         $interview->update([
             'status' => 'completed',
-            'outcome' => $request->outcome ?? 'pending',
+            'outcome' => $request->outcome,
             'feedback' => $request->feedback,
         ]);
 
@@ -159,15 +159,20 @@ class InterviewController extends Controller
 
         // Notify candidate about interview completion
         if ($application && $application->candidate) {
-            $resultText = 'Your interview has been completed. HR will review and update the final status soon.';
-            $type = 'info';
+            if ($request->outcome === 'pass') {
+                $resultText = 'Congratulations! You have passed the interview for ' . $application->jobPosition->title . '. Our team will contact you soon with the next steps.';
+                $type = 'success';
+            } else {
+                $resultText = 'Thank you for taking the time to interview with us for the position of ' . $application->jobPosition->title . '. Unfortunately, we have decided not to move forward with your application at this time.';
+                $type = 'warning';
+            }
             
             Notification::createNotification(
                 $application->candidate->id,
-                'Interview Result: ' . $application->jobPosition->title,
-                $resultText . " the interview for " . $application->jobPosition->title . "." . ($request->feedback ? " Feedback: " . $request->feedback : ""),
+                'Interview Result Update: ' . $application->jobPosition->title,
+                $resultText . ($request->feedback ? " Feedback: " . $request->feedback : ""),
                 $type,
-                ['interview_id' => $interview->id, 'outcome' => 'pending']
+                ['interview_id' => $interview->id, 'outcome' => $request->outcome]
             );
         }
 

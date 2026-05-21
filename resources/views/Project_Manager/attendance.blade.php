@@ -215,8 +215,8 @@
                                         {{ ucfirst($attendance->status) }}
                                     </span>
                                 </td>
-                                <td><code class="text-dark">{{ $attendance->check_in ? $attendance->check_in->format('h:i A') : '--:--' }}</code></td>
-                                <td><code class="text-dark">{{ $attendance->check_out ? $attendance->check_out->format('h:i A') : '--:--' }}</code></td>
+                                <td><code class="text-dark">{{ $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('h:i A') : '--:--' }}</code></td>
+                                <td><code class="text-dark">{{ $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('h:i A') : '--:--' }}</code></td>
                                 <td>
                                     @if($attendance->working_hours)
                                         <span class="badge bg-light text-dark fw-bold">{{ number_format($attendance->working_hours, 1) }}h</span>

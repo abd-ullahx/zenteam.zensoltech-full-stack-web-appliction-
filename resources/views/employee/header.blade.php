@@ -167,8 +167,8 @@
                         <div class="fw-semibold profile-name">{{ Auth::user()?->name ?? 'Guest' }}</div>
                         <small class="text-white-50 profile-clock" id="realtime-clock">{{ now('Asia/Karachi')->format('M d, h:i A') }}</small>
                     </div>
-                    <div class="profile-icon d-flex align-items-center justify-content-center">
-                        <i class="fas fa-user"></i>
+                    <div class="profile-icon d-flex align-items-center justify-content-center overflow-hidden rounded-circle">
+                        <img src="{{ Auth::user()?->profile_photo_url }}" class="w-100 h-100 object-fit-cover rounded-circle" alt="{{ Auth::user()?->name }}">
                     </div>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2 user-dropdown-menu">

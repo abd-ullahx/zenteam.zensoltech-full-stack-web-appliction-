@@ -120,9 +120,9 @@
                             </div>
                         </div>
 
-                        <div class="p-3 rounded-4 bg-primary bg-opacity-05 border border-primary border-opacity-10 mb-4">
-                            <p class="extra-small text-secondary mb-0">
-                                <i class="fas fa-info-circle text-primary me-1"></i> By applying, you confirm that the provided data is accurate and you agree to our recruitment policy.
+                        <div class="p-3 rounded-4 bg-primary text-white mb-4 shadow-sm">
+                            <p class="extra-small text-white mb-0">
+                                <i class="fas fa-info-circle me-1"></i> By applying, you confirm that the provided data is accurate and you agree to our recruitment policy.
                             </p>
                         </div>
 

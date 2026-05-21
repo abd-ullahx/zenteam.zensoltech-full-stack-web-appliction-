@@ -182,13 +182,13 @@ class AttendanceController extends Controller
                     'department'  => $user->employeeProfile->department,
                 ] : null,
             ],
-            'check_in'           => $attendance->check_in ? $attendance->check_in->format('Y-m-d H:i:s') : null,
-            'check_out'          => $attendance->check_out ? $attendance->check_out->format('Y-m-d H:i:s') : null,
-            'check_in_formatted' => $attendance->check_in ? $attendance->check_in->format('h:i A') : null,
-            'check_out_formatted'=> $attendance->check_out ? $attendance->check_out->format('h:i A') : null,
+            'check_in'           => $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('Y-m-d H:i:s') : null,
+            'check_out'          => $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('Y-m-d H:i:s') : null,
+            'check_in_formatted' => $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('h:i A') : null,
+            'check_out_formatted'=> $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('h:i A') : null,
             'is_late'            => $attendance->is_late,
             'total_hours'        => ($attendance->check_in && $attendance->check_out)
-                                    ? $attendance->check_in->diffInHours($attendance->check_out) : null,
+                                    ? $attendance->check_in->timezone('Asia/Karachi')->diffInHours($attendance->check_out->timezone('Asia/Karachi')) : null,
         ]] : [];
 
         $monthlyRecords = Attendance::where('user_id', $user->id)

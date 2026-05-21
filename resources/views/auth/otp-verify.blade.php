@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verify OTP | GovPortal</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <style>
@@ -101,9 +102,6 @@
             <button type="button" id="resendBtn" class="btn btn-link text-decoration-none" disabled>
                 <i class="fas fa-redo me-1"></i>Resend Code
             </button>
-            <div id="resendCooldown" class="text-muted small mt-2" style="display: none;">
-                Please wait <span id="cooldownTimer">5:00</span> before requesting another code
-            </div>
         </div>
 
         <div class="text-center mt-3">
@@ -169,54 +167,37 @@
             updateFullOtp();
         });
 
-        // Countdown timer
+        // OTP expiry timer & Resend handling
         let timeLeft = 60;
+        let otpTimer = null;
         const countdownEl = document.getElementById('countdown');
         const resendBtn = document.getElementById('resendBtn');
-        const resendCooldown = document.getElementById('resendCooldown');
-        const cooldownTimer = document.getElementById('cooldownTimer');
         const userEmail = document.getElementById('userEmail').textContent;
 
-        // OTP expiry timer
-        const otpTimer = setInterval(() => {
-            timeLeft--;
-            const minutes = Math.floor(timeLeft / 60);
-            const seconds = timeLeft % 60;
-            countdownEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-
-            if (timeLeft <= 0) {
+        function startOtpExpiryTimer() {
+            if (otpTimer) {
                 clearInterval(otpTimer);
-                countdownEl.textContent = 'Expired';
-                resendBtn.disabled = false;
             }
-        }, 1000);
-
-        // Resend functionality
-        let cooldownTimeLeft = 0;
-        let cooldownTimerInterval = null;
-
-        function startCooldown(seconds) {
-            cooldownTimeLeft = seconds;
+            timeLeft = 60;
             resendBtn.disabled = true;
-            resendCooldown.style.display = 'block';
+            countdownEl.textContent = '1:00';
             
-            if (cooldownTimerInterval) {
-                clearInterval(cooldownTimerInterval);
-            }
-            
-            cooldownTimerInterval = setInterval(() => {
-                cooldownTimeLeft--;
-                const minutes = Math.floor(cooldownTimeLeft / 60);
-                const seconds = cooldownTimeLeft % 60;
-                cooldownTimer.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-                
-                if (cooldownTimeLeft <= 0) {
-                    clearInterval(cooldownTimerInterval);
-                    resendCooldown.style.display = 'none';
-                    resendBtn.disabled = timeLeft > 0; // Keep disabled if OTP hasn't expired
+            otpTimer = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                countdownEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(otpTimer);
+                    countdownEl.textContent = 'Expired';
+                    resendBtn.disabled = false;
                 }
             }, 1000);
         }
+
+        // Start timer on initial load
+        startOtpExpiryTimer();
 
         resendBtn.addEventListener('click', async function() {
             try {
@@ -237,12 +218,8 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    // Reset OTP expiry timer
-                    timeLeft = 60;
-                    countdownEl.textContent = '1:00';
-                    
-                    // Start 5-minute cooldown
-                    startCooldown(300);
+                    // Reset and start new expiry timer
+                    startOtpExpiryTimer();
                     
                     // Show success message
                     const alertDiv = document.createElement('div');
@@ -263,9 +240,13 @@
                     alertDiv.textContent = data.message;
                     document.querySelector('.otp-container').insertBefore(alertDiv, document.querySelector('form'));
                     
-                    // Handle cooldown from server
-                    if (data.cooldown_remaining) {
-                        startCooldown(data.cooldown_remaining);
+                    // If they have exceeded resend limits or expired, keep button disabled
+                    if (data.message.includes('exceeded') || data.message.includes('expired')) {
+                        resendBtn.disabled = true;
+                        // Redirect to registration after 3 seconds
+                        setTimeout(() => {
+                            window.location.href = '{{ route("register") }}';
+                        }, 3000);
                     } else {
                         resendBtn.disabled = false;
                     }

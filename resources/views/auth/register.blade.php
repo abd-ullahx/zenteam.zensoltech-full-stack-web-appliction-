@@ -6,6 +6,33 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Register — ZenTeams</title>
   <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+  <style>
+    .phone-input-container {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+    }
+    .country-code-select {
+      width: 130px;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background-color: #f9fafb;
+      font-size: 14px;
+      color: #374151;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .country-code-select:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    .phone-number-input {
+      flex: 1;
+      min-width: 0;
+    }
+  </style>
 </head>
 <body>
 
@@ -86,21 +113,24 @@
 
       {{-- Phone --}}
       <div class="form-group @error('phone') has-error @enderror">
-        <label for="phone">Phone Number</label>
-        <input 
-          type="tel" 
-          id="phone" 
-          name="phone" 
-          value="{{ old('phone') }}" 
-          placeholder="03001234567" 
-          autocomplete="tel" 
-          required 
-          minlength="11"
-          maxlength="11"
-          pattern="^[0-9]{11}$"
-          title="Phone number must be exactly 11 digits (e.g., 03001234567)"
-          class="@error('phone') is-invalid @enderror"
-        />
+        <label for="phone_local">Phone Number</label>
+        <div class="phone-input-container">
+          <select id="country_code" class="country-code-select" aria-label="Country Code">
+            <option value="+92" data-min="10" data-max="10" data-pattern="^[0-9]{10}$" data-title="Pakistan number should be exactly 10 digits (e.g. 3322617555)" selected>🇵🇰 PK (+92)</option>
+            <option value="+1" data-min="10" data-max="10" data-pattern="^[0-9]{10}$" data-title="USA number should be exactly 10 digits">🇺🇸 US (+1)</option>
+            <option value="+971" data-min="9" data-max="9" data-pattern="^[0-9]{9}$" data-title="UAE number should be exactly 9 digits">🇦🇪 AE (+971)</option>
+            <option value="+31" data-min="9" data-max="9" data-pattern="^[0-9]{9}$" data-title="Netherlands number should be exactly 9 digits">🇳🇱 NL (+31)</option>
+            <option value="+44" data-min="10" data-max="10" data-pattern="^[0-9]{10}$" data-title="England number should be exactly 10 digits">🇬🇧 UK (+44)</option>
+          </select>
+          <input 
+            type="tel" 
+            id="phone_local" 
+            placeholder="3001234567" 
+            required 
+            class="phone-number-input @error('phone') is-invalid @enderror"
+          />
+        </div>
+        <input type="hidden" id="phone_full" name="phone" value="{{ old('phone') }}" />
         @error('phone')
           <span class="field-error">{{ $message }}</span>
         @enderror
@@ -185,5 +215,84 @@
   <p class="page-footer">&copy; 2026 ZenTeams. All rights reserved.</p>
 
   <script src="{{ asset('js/main.js') }}"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const countryCodeSelect = document.getElementById('country_code');
+      const phoneLocalInput = document.getElementById('phone_local');
+      const phoneFullInput = document.getElementById('phone_full');
+
+      // Parse old value if it exists
+      const oldValue = phoneFullInput.value;
+      if (oldValue) {
+        const countryCodes = ['+92', '+971', '+31', '+44', '+1'];
+        let matchedCode = null;
+        for (const code of countryCodes) {
+          if (oldValue.startsWith(code)) {
+            matchedCode = code;
+            break;
+          }
+        }
+        
+        if (matchedCode) {
+          countryCodeSelect.value = matchedCode;
+          phoneLocalInput.value = oldValue.substring(matchedCode.length);
+        } else {
+          phoneLocalInput.value = oldValue;
+        }
+      }
+
+      function updatePhoneField() {
+        const selectedOption = countryCodeSelect.options[countryCodeSelect.selectedIndex];
+        const code = selectedOption.value;
+        const min = selectedOption.getAttribute('data-min');
+        const max = selectedOption.getAttribute('data-max');
+        const pattern = selectedOption.getAttribute('data-pattern');
+        const title = selectedOption.getAttribute('data-title');
+
+        phoneLocalInput.setAttribute('minlength', min);
+        phoneLocalInput.setAttribute('maxlength', max);
+        phoneLocalInput.setAttribute('pattern', pattern);
+        phoneLocalInput.setAttribute('title', title);
+
+        let localValue = phoneLocalInput.value.replace(/[^0-9]/g, '');
+        
+        // Strip any leading zeroes for all countries (users should not type 0 as country code is selected)
+        while (localValue.startsWith('0')) {
+          localValue = localValue.substring(1);
+        }
+
+        // Prevent typing the country code itself at the start of the input field
+        const codeDigits = code.replace('+', '');
+        if (localValue.startsWith(codeDigits)) {
+          localValue = localValue.substring(codeDigits.length);
+        }
+        
+        if (phoneLocalInput.value !== localValue) {
+          phoneLocalInput.value = localValue;
+        }
+
+        if (localValue) {
+          phoneFullInput.value = code + localValue;
+        } else {
+          phoneFullInput.value = '';
+        }
+      }
+
+      countryCodeSelect.addEventListener('change', function() {
+        const code = countryCodeSelect.value;
+        if (code === '+92') phoneLocalInput.placeholder = '3001234567';
+        else if (code === '+1') phoneLocalInput.placeholder = '2025550143';
+        else if (code === '+971') phoneLocalInput.placeholder = '501234567';
+        else if (code === '+31') phoneLocalInput.placeholder = '612345678';
+        else if (code === '+44') phoneLocalInput.placeholder = '7911123456';
+        
+        phoneLocalInput.value = '';
+        updatePhoneField();
+      });
+
+      phoneLocalInput.addEventListener('input', updatePhoneField);
+      updatePhoneField();
+    });
+  </script>
 </body>
 </html>

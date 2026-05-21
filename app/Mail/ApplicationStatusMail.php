@@ -14,16 +14,16 @@ class ApplicationStatusMail extends Mailable
 
     public $application;
     public $status;
-    public $message;
+    public $statusMessage;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(JobApplication $application, string $status, string $message)
+    public function __construct(JobApplication $application, string $status, string $statusMessage)
     {
         $this->application = $application;
         $this->status = $status;
-        $this->message = $message;
+        $this->statusMessage = $statusMessage;
     }
 
     /**

@@ -21,13 +21,18 @@ class LoginController extends Controller
     {
         if (Auth::check()) {
             $user = Auth::user();
-            return match($user->role) {
-                'admin' => redirect()->route('admin.dashboard'),
-                'hr' => redirect()->route('hr.dashboard'),
-                'manager' => redirect()->route('manager.dashboard'),
-                'employee', 'candidate' => redirect()->route('employee.dashboard'),
-                default => redirect()->route('employee.dashboard'),
-            };
+            switch ($user->role) {
+                case 'admin':
+                    return redirect()->route('admin.dashboard');
+                case 'hr':
+                    return redirect()->route('hr.dashboard');
+                case 'manager':
+                    return redirect()->route('manager.dashboard');
+                case 'employee':
+                case 'candidate':
+                default:
+                    return redirect()->route('employee.dashboard');
+            }
         }
         return view('auth.login');
     }
@@ -44,6 +49,14 @@ class LoginController extends Controller
                 $request->session()->regenerate();
                 
                 $user = Auth::user();
+                
+                // Check if user account is active
+                if ($user->status === 'inactive') {
+                    Auth::logout();
+                    return back()->withErrors([
+                        'email' => 'Your account is inactive. Please contact administration.',
+                    ])->withInput();
+                }
                 
                 // Check if user has a valid role assigned
                 if (empty($user->role)) {
@@ -80,13 +93,18 @@ class LoginController extends Controller
                         ->with('success', 'Welcome back! Please complete your job application.');
                 }
                 
-                return match($user->role) {
-                    'admin' => redirect()->route('admin.dashboard'),
-                    'hr' => redirect()->route('hr.dashboard'),
-                    'manager' => redirect()->route('manager.dashboard'),
-                    'employee', 'candidate' => redirect()->route('employee.dashboard'),
-                    default => redirect()->route('employee.dashboard'),
-                };
+                switch ($user->role) {
+                    case 'admin':
+                        return redirect()->route('admin.dashboard');
+                    case 'hr':
+                        return redirect()->route('hr.dashboard');
+                    case 'manager':
+                        return redirect()->route('manager.dashboard');
+                    case 'employee':
+                    case 'candidate':
+                    default:
+                        return redirect()->route('employee.dashboard');
+                }
             }
 
             return back()->withErrors([

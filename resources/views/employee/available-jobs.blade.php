@@ -19,7 +19,7 @@
 
     <!-- Stats Grid -->
     <div class="row g-4 mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
-        <div class="col-md-3">
+        <div class="col-md-6">
             <div class="stat-card-modern p-4 shadow-sm h-100 hover-lift">
                 <div class="stat-icon bg-primary text-white mb-3">
                     <i class="fas fa-briefcase"></i>
@@ -28,22 +28,13 @@
                 <p class="text-secondary small fw-bold text-uppercase tracking-wider mb-0">Open Positions</p>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-6">
             <div class="stat-card-modern p-4 shadow-sm h-100 hover-lift">
                 <div class="stat-icon bg-success text-white mb-3">
                     <i class="fas fa-paper-plane"></i>
                 </div>
                 <h3 class="h2 fw-bold text-dark mb-1">{{ count($appliedJobs) }}</h3>
                 <p class="text-secondary small fw-bold text-uppercase tracking-wider mb-0">Jobs Applied</p>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white p-4 d-flex align-items-center justify-content-between flex-row">
-                <div>
-                    <h6 class="fw-bold text-dark mb-1">Join Our Talent Network</h6>
-                    <p class="text-secondary small mb-0">Get notified about new roles matching your profile.</p>
-                </div>
-                <button class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm hover-lift">Notify Me</button>
             </div>
         </div>
     </div>

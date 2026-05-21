@@ -106,7 +106,7 @@
             <!-- Stats Grid -->
             <div class="row g-4 mb-5">
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
-                    <div class="glass-card-premium p-4 h-100 d-flex flex-column">
+                    <div class="glass-card-premium p-4 h-100 d-flex flex-column" onclick="window.location.href='{{ route('manager.project') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-primary-subtle text-primary">
                             <i class="fas fa-layer-group"></i>
                         </div>
@@ -118,7 +118,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
-                    <div class="glass-card-premium p-4 h-100 d-flex flex-column">
+                    <div class="glass-card-premium p-4 h-100 d-flex flex-column" onclick="window.location.href='{{ route('manager.team') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-success-subtle text-success">
                             <i class="fas fa-users-cog"></i>
                         </div>
@@ -128,7 +128,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
-                    <div class="glass-card-premium p-4 h-100 d-flex flex-column">
+                    <div class="glass-card-premium p-4 h-100 d-flex flex-column" onclick="window.location.href='{{ route('manager.project') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-warning-subtle text-warning">
                             <i class="fas fa-tasks"></i>
                         </div>
@@ -140,7 +140,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.4s">
-                    <div class="glass-card-premium p-4 h-100 d-flex flex-column">
+                    <div class="glass-card-premium p-4 h-100 d-flex flex-column" onclick="window.location.href='{{ route('manager.leave.index') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-danger-subtle text-danger">
                             <i class="fas fa-exclamation-circle"></i>
                         </div>

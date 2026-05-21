@@ -63,7 +63,20 @@
                 <div class="card-body p-4 p-xl-5">
                     <div class="row align-items-center g-4">
                         <div class="col-auto">
-                            <img src="https://ui-avatars.com/api/?name={{ urlencode($user->name) }}&background=3B82F6&color=fff&size=100" class="rounded-circle border" width="100" height="100" alt="{{ $user->name }}">
+                            <div class="position-relative">
+                                <form id="avatarUploadForm" action="{{ route('manager.profile.upload-photo') }}" method="POST" enctype="multipart/form-data">
+                                    @csrf
+                                    <div class="profile-avatar-wrapper shadow-sm rounded-circle p-1 bg-white border border-primary border-opacity-10" style="cursor: pointer; width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; overflow: hidden;" onclick="document.getElementById('profilePhotoInput').click();">
+                                        <img id="profileAvatarImg" src="{{ $user->profile_photo_url }}" class="rounded-circle object-fit-cover" style="width: 100px; height: 100px;" alt="{{ $user->name }}">
+                                    </div>
+                                    <div class="position-absolute bottom-0 end-0 mb-0 me-0 animate__animated animate__zoomIn" style="cursor: pointer; transition: all 0.2s;" onclick="document.getElementById('profilePhotoInput').click();">
+                                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm hover-lift" style="width: 30px; height: 30px; border: 2px solid white;">
+                                            <i class="fas fa-camera extra-small" id="cameraIcon"></i>
+                                        </div>
+                                    </div>
+                                    <input type="file" id="profilePhotoInput" name="profile_photo" accept="image/jpeg,image/png,image/jpg" style="display: none;" onchange="submitAvatarForm()">
+                                </form>
+                            </div>
                         </div>
                         <div class="col">
                             <h2 class="fw-bold text-dark mb-1">{{ $user->name }}</h2>
@@ -295,6 +308,21 @@
                 submitBtn.innerHTML = 'Save Changes';
             }
         });
+
+        function submitAvatarForm() {
+            const input = document.getElementById('profilePhotoInput');
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Profile photo size must be less than 2MB.');
+                    input.value = '';
+                    return;
+                }
+                document.getElementById('cameraIcon').className = 'fas fa-spinner fa-spin extra-small';
+                document.getElementById('profileAvatarImg').style.opacity = '0.6';
+                document.getElementById('avatarUploadForm').submit();
+            }
+        }
     </script>
 </body>
 </html>

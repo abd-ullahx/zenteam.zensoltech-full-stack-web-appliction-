@@ -35,7 +35,7 @@
         <div class="row g-3 mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
             <!-- Projects Card -->
             <div class="col-6 col-md-4 col-lg">
-                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all" onclick="window.location.href='{{ route('employee.projects') }}'" style="cursor: pointer;">
                     <div class="d-flex flex-column align-items-center text-center">
                         <div class="stat-icon bg-blue-light mb-3">
                             <i class="fas fa-project-diagram"></i>
@@ -48,7 +48,7 @@
 
             <!-- Active Projects Card -->
             <div class="col-6 col-md-4 col-lg">
-                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all" onclick="window.location.href='{{ route('employee.projects') }}'" style="cursor: pointer;">
                     <div class="d-flex flex-column align-items-center text-center">
                         <div class="stat-icon bg-orange-light mb-3">
                             <i class="fas fa-tasks"></i>
@@ -61,7 +61,7 @@
 
             <!-- Approved Leaves Card -->
             <div class="col-6 col-md-4 col-lg">
-                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all" onclick="window.location.href='{{ route('employee.my-leaves') }}'" style="cursor: pointer;">
                     <div class="d-flex flex-column align-items-center text-center">
                         <div class="stat-icon bg-green-light mb-3">
                             <i class="fas fa-calendar-check"></i>
@@ -74,7 +74,7 @@
 
             <!-- Pending Leaves Card -->
             <div class="col-6 col-md-4 col-lg">
-                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all" onclick="window.location.href='{{ route('employee.my-leaves') }}'" style="cursor: pointer;">
                     <div class="d-flex flex-column align-items-center text-center">
                         <div class="stat-icon bg-warning-light mb-3">
                             <i class="fas fa-hourglass-half"></i>
@@ -87,7 +87,7 @@
 
             <!-- Total Attendance Card -->
             <div class="col-6 col-md-4 col-lg">
-                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 hover-lift transition-all" onclick="window.location.href='{{ route('employee.attendance-summary') }}'" style="cursor: pointer;">
                     <div class="d-flex flex-column align-items-center text-center">
                         <div class="stat-icon bg-purple-light mb-3">
                             <i class="fas fa-user-check"></i>

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\LeaveController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\PublicJobController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ChatApiController;
 
 
 Route::post('/login', [LoginController::class, 'login']);
@@ -52,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // 📌 User Profile Route
     // ===============================
     Route::get('/profile', [ProfileController::class, 'show']);
+    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto']);
 
     // ===============================
     // 📌 Attendance Routes
@@ -117,5 +119,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ✅ Cancel Leave
     Route::post('/leaves/{id}/cancel', [LeaveController::class, 'cancel']);
+
+    // ===============================
+    // 📌 Chat Routes (Projects)
+    // ===============================
+    Route::get('/chat/projects', [ChatApiController::class, 'getProjects']);
+    Route::get('/chat/projects/{projectId}/messages', [ChatApiController::class, 'getMessages']);
+    Route::post('/chat/projects/{projectId}/messages', [ChatApiController::class, 'sendMessage']);
+    Route::post('/chat/projects/{projectId}/attachments', [ChatApiController::class, 'uploadAttachment']);
 
 });

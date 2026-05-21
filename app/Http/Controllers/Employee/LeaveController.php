@@ -51,6 +51,15 @@ class LeaveController extends Controller
         try {
             $user = Auth::user();
             
+            // Check if user has already submitted a leave request today
+            $alreadyAppliedToday = LeaveRequest::where('user_id', $user->id)
+                ->whereDate('created_at', \Carbon\Carbon::today())
+                ->exists();
+
+            if ($alreadyAppliedToday) {
+                return back()->with('error', 'You cannot apply for more than one leave request in a single day.');
+            }
+            
             // Check leave balance
             $leaveType = LeaveType::findOrFail($request->leave_type_id);
             $startDate = \Carbon\Carbon::parse($request->start_date);

@@ -169,9 +169,8 @@
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold">Outcome <span class="text-danger">*</span></label>
                                     <select name="outcome" class="form-select" required>
-                                        <option value="pass">Pass - Move to Selection</option>
-                                        <option value="fail">Fail - Reject Candidate</option>
-                                        <option value="no_show">No Show</option>
+                                        <option value="pass">Pass</option>
+                                        <option value="fail">Fail</option>
                                     </select>
                                 </div>
                                 <div class="mb-0">

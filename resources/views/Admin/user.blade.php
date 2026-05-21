@@ -54,7 +54,6 @@
                         <option value="">All Statuses</option>
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
-                        <option value="pending">Pending Verification</option>
                     </select>
                 </div>
             </div>
@@ -128,16 +127,18 @@
                                 </td>
                                 <td>
                                     <div class="d-flex gap-2 justify-content-center">
-                                        <button onclick='openEditModal(@json($user))' class="btn-action-premium btn-edit" title="Modify Access">
+                                        <button onclick='openEditModal(@json($user), "{{ $user->employeeProfile->gender ?? ($user->candidateProfile->gender ?? '') }}", "{{ $user->employeeProfile->department ?? 'General' }}")' class="btn-action-premium btn-edit" title="Modify Access">
                                             <i class="fas fa-user-edit"></i>
                                         </button>
-                                        <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}" onsubmit="return confirm('Archive this user record?')" class="m-0">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn-action-premium btn-delete" title="Remove User">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </form>
+                                        @if($user->role !== 'admin')
+                                            <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}" onsubmit="return confirm('Archive this user record?')" class="m-0">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn-action-premium btn-delete" title="Remove User">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -167,7 +168,7 @@
 
                         <div class="mb-4">
                             <label class="form-label fw-semibold text-dark small">Full Identity Name</label>
-                            <input id="name" name="name" type="text" class="form-control form-control-premium" placeholder="e.g. Alexander Pierce" required>
+                            <input id="name" name="name" type="text" class="form-control form-control-premium" placeholder="e.g. Alexander Pierce" required minlength="3" maxlength="255" pattern="^[a-zA-Z\s\.\-]+$" title="Only letters, spaces, dots, and hyphens are allowed">
                         </div>
 
                         <div class="row g-3 mb-4">
@@ -177,13 +178,13 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-dark small">Phone Number</label>
-                                <input id="phone" name="phone" type="tel" class="form-control form-control-premium" placeholder="+92 300 0000000" required>
+                                <input id="phone" name="phone" type="tel" class="form-control form-control-premium" placeholder="+92 300 0000000" required minlength="10" maxlength="20" pattern="^([0-9\s\-\+\(\)]*)$" title="Please enter a valid phone number format (e.g. +92 300 0000000)">
                             </div>
                         </div>
 
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">System Password</label>
+                                <label class="form-label fw-semibold text-dark small" id="passwordLabel">System Password</label>
                                 <input id="password" name="password" type="password" class="form-control form-control-premium" placeholder="Min 6 chars">
                                 <small class="text-muted mt-1 d-block" id="passwordHint">Required for new users</small>
                             </div>
@@ -223,7 +224,6 @@
                                 <select id="status" name="status" class="form-select form-control-premium">
                                     <option value="active">Active</option>
                                     <option value="inactive">Inactive</option>
-                                    <option value="pending_verification">Pending</option>
                                 </select>
                             </div>
                         </div>
@@ -242,18 +242,26 @@
     <script>
         function openAddModal() {
             document.getElementById('modalTitle').innerText = "Register New User";
-            document.getElementById('passwordHint').innerText = "Required for new registrations";
+            document.getElementById('passwordHint').innerText = "Password will be auto-generated securely";
+            document.getElementById('passwordLabel').innerHTML = "System Password <span class='text-primary small ms-1'>(Auto Generate)</span>";
             let form = document.getElementById('userForm');
             form.action = "{{ route('admin.users.store') }}";
             document.getElementById('formMethod').value = "";
             form.reset();
             document.getElementById('status').value = 'active';
+            
+            let pwdField = document.getElementById('password');
+            pwdField.placeholder = "Auto Generated";
+            pwdField.readOnly = true;
+            pwdField.value = "";
+
             new bootstrap.Modal(document.getElementById('userModal')).show();
         }
 
-        function openEditModal(user) {
+        function openEditModal(user, gender, department) {
             document.getElementById('modalTitle').innerText = "Modify Access: " + user.name;
             document.getElementById('passwordHint').innerText = "Leave blank to keep existing password";
+            document.getElementById('passwordLabel').innerHTML = "System Password";
             let form = document.getElementById('userForm');
             form.action = "/admin/users/" + user.id;
             document.getElementById('formMethod').value = "PUT";
@@ -262,9 +270,19 @@
             document.getElementById('phone').value = user.phone;
             document.getElementById('role').value = user.role;
             document.getElementById('status').value = user.status;
-            document.getElementById('gender').value = user.employee_profile?.gender || user.candidate_profile?.gender || "";
-            document.getElementById('department').value = user.employee_profile?.department || "General";
-            document.getElementById('password').value = "";
+            
+            // Normalize gender case (e.g. 'female' -> 'Female') so it matches dropdown options
+            if (gender) {
+                gender = gender.charAt(0).toUpperCase() + gender.slice(1).toLowerCase();
+            }
+            document.getElementById('gender').value = gender || "";
+            document.getElementById('department').value = department || "General";
+            
+            let pwdField = document.getElementById('password');
+            pwdField.placeholder = "Min 6 chars";
+            pwdField.readOnly = false;
+            pwdField.value = "";
+
             new bootstrap.Modal(document.getElementById('userModal')).show();
         }
 

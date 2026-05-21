@@ -36,7 +36,7 @@
             <!-- Stats Grid -->
             <div class="row g-4 mb-5">
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
-                    <div class="stat-card-premium h-100 d-flex flex-column">
+                    <div class="stat-card-premium h-100 d-flex flex-column" onclick="window.location.href='{{ route('admin.user') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-primary-subtle text-primary">
                             <i class="fas fa-users"></i>
                         </div>
@@ -49,7 +49,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
-                    <div class="stat-card-premium h-100 d-flex flex-column">
+                    <div class="stat-card-premium h-100 d-flex flex-column" onclick="window.location.href='{{ route('admin.attendance') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-success-subtle text-success">
                             <i class="fas fa-user-tie"></i>
                         </div>
@@ -61,7 +61,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
-                    <div class="stat-card-premium h-100 d-flex flex-column">
+                    <div class="stat-card-premium h-100 d-flex flex-column" onclick="window.location.href='{{ route('admin.approval') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-warning-subtle text-warning">
                             <i class="fas fa-clock-rotate-left"></i>
                         </div>
@@ -73,7 +73,7 @@
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-3 animate__animated animate__fadeInUp" style="animation-delay: 0.4s">
-                    <div class="stat-card-premium h-100 d-flex flex-column">
+                    <div class="stat-card-premium h-100 d-flex flex-column" onclick="window.location.href='{{ route('admin.reports') }}'" style="cursor: pointer;">
                         <div class="stat-icon-wrapper bg-info-subtle text-info">
                             <i class="fas fa-briefcase"></i>
                         </div>

@@ -20,21 +20,11 @@
             {{ ucfirst($employee->status) }}
         </span>
     </td>
-    <td data-label="Actions">
-        <div class="employee-actions">
-            <button class="action-icon-btn" title="View">
-                <i class="fas fa-eye"></i>
-            </button>
-            <button class="action-icon-btn" title="Edit">
-                <i class="fas fa-edit"></i>
-            </button>
-        </div>
-    </td>
 </tr>
 @endforeach
 
 @if($employees->isEmpty())
 <tr>
-    <td colspan="7" class="text-center py-4 text-muted">No employees found.</td>
+    <td colspan="6" class="text-center py-4 text-muted">No employees found.</td>
 </tr>
 @endif

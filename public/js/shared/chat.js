@@ -7,8 +7,8 @@
 if (typeof window.activeProjectIds === 'undefined') {
     window.activeProjectIds = new Set();
 }
-if (typeof window.currentUserId === 'undefined') {
-    window.currentUserId = null;
+if (typeof window.currentUserId === 'undefined' || !window.currentUserId) {
+    window.currentUserId = document.querySelector('meta[name="user-id"]')?.getAttribute('content') || window.authenticatedUserId || null;
 }
 if (typeof window.echo === 'undefined') {
     window.echo = null;
@@ -19,6 +19,7 @@ let typingTimeouts = {};
 let currentProjectId = null;
 let isTyping = false;
 let displayedMessageIds = new Set();
+let chatPollInterval = null;
 
 /**
  * Initialize project chat system
@@ -60,6 +61,11 @@ function initProjectChat() {
 function openProjectChat(projectId, projectName) {
     currentProjectId = projectId;
     
+    // Ensure currentUserId is set
+    if (!window.currentUserId) {
+        window.currentUserId = document.querySelector('meta[name="user-id"]')?.getAttribute('content') || window.authenticatedUserId || null;
+    }
+    
     // Set project info in modal
     document.getElementById('chatProjectName').textContent = projectName;
     document.getElementById('chatProjectId').value = projectId;
@@ -91,7 +97,17 @@ function openProjectChat(projectId, projectName) {
     // Load messages
     loadMessages(projectId);
     
-    // Subscribe to project channel if Echo is available
+    // Setup simple HTTP polling since WebSocket broadcasting is disabled
+    if (chatPollInterval) {
+        clearInterval(chatPollInterval);
+    }
+    chatPollInterval = setInterval(() => {
+        if (currentProjectId) {
+            loadMessages(currentProjectId, true);
+        }
+    }, 3000);
+    
+    // Subscribe to project channel if Echo is available (fallback)
     if (window.echo && currentProjectId) {
         subscribeToProjectChannel(projectId);
     }
@@ -235,6 +251,12 @@ function displayMessage(message, prepend = false) {
     messageElement.className = `chat-message ${isOwnMessage ? 'sent' : 'received'}`;
     
     const initials = getUserInitials(message.sender_name);
+    const photoUrl = message.sender_photo_url;
+    
+    const avatarHtml = photoUrl
+        ? `<img src="${photoUrl}" alt="${escapeHtml(message.sender_name)}" class="chat-avatar-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+           <div class="chat-avatar chat-avatar-fallback" style="display:none;">${initials}</div>`
+        : `<div class="chat-avatar">${initials}</div>`;
     
     let attachmentsHtml = '';
     if (message.attachments && message.attachments.length > 0) {
@@ -260,8 +282,8 @@ function displayMessage(message, prepend = false) {
     }
     
     messageElement.innerHTML = `
-        <div class="chat-avatar">
-            ${initials}
+        <div class="chat-avatar-wrapper">
+            ${avatarHtml}
         </div>
         <div class="message-body">
             <div class="message-meta mb-1">
@@ -308,6 +330,10 @@ async function sendMessage() {
     const sendButton = document.getElementById('sendButton');
     const originalHtml = sendButton.innerHTML;
     
+    // Optimistically clear input immediately
+    messageInput.value = '';
+    updateCharCount();
+    
     try {
         // Disable send button
         sendButton.disabled = true;
@@ -318,17 +344,15 @@ async function sendMessage() {
         });
         
         if (response.data.success) {
-            console.log('Message sent successfully:', response.data.data);
-            // Clear input
-            messageInput.value = '';
-            updateCharCount();
-            
-            // Message will be displayed via WebSocket broadcast
-            // Don't display locally to avoid duplicates and ensure consistent ordering
+            // Display the message immediately in the UI (no WebSocket needed)
+            displayMessage(response.data.data, false);
         }
         
     } catch (error) {
         console.error('Failed to send message:', error);
+        // Restore message input if send failed
+        messageInput.value = message;
+        updateCharCount();
         alert('Failed to send message. Please try again.');
     } finally {
         // Re-enable send button
@@ -355,9 +379,9 @@ async function uploadFile(file) {
         });
         
         if (response.data.success) {
-            // Attachment message is now broadcasted via WebSocket
-            // No need to manually display - it will come through the channel
-            console.log('Attachment uploaded and message broadcasted:', response.data.data);
+            // Display the attachment message immediately in UI
+            displayMessage(response.data.data, false);
+            removeAttachment();
         }
         
     } catch (error) {
@@ -414,7 +438,15 @@ function sendTyping(isTyping) {
  * Utility functions
  */
 function getChatRoute(action, projectId) {
-    const basePath = window.location.pathname.includes('/project_manager/') ? '/project_manager' : '/employee';
+    const path = window.location.pathname;
+    let basePath;
+    if (path.includes('/project_manager/')) {
+        basePath = '/project_manager';
+    } else if (path.includes('/hr/')) {
+        basePath = '/hr';
+    } else {
+        basePath = '/employee';
+    }
     return `${basePath}/chat/${projectId}/${action}`;
 }
 
@@ -528,6 +560,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const chatModal = document.getElementById('projectChatModal');
     if (chatModal) {
         chatModal.addEventListener('hidden.bs.modal', function() {
+            // Stop polling interval
+            if (chatPollInterval) {
+                clearInterval(chatPollInterval);
+                chatPollInterval = null;
+            }
+            
             // Unsubscribe from channel
             if (window.echo && window.currentChannel) {
                 window.echo.leave(`project.${window.currentChannel}`);
@@ -542,9 +580,8 @@ document.addEventListener('DOMContentLoaded', function() {
             // Clear notification context to re-enable notifications
             window.notificationContext = null;
             
-            // Note: Don't clear viewedChatMessages - they should persist to prevent duplicate notifications
-            // Messages viewed in chat should remain marked as viewed to suppress future notifications
-            
+            // Reset state
+            displayedMessageIds.clear();
             currentProjectId = null;
             isTyping = false;
         });

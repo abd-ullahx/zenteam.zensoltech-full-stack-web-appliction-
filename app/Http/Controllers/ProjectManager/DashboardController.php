@@ -80,12 +80,12 @@ class DashboardController extends Controller
         foreach($projects as $project) {
             $project->tasks_count = 0;
             $project->completed_tasks_count = 0;
-            $project->mock_progress = match($project->status) {
+            $statusProgress = [
                 'active' => 45,
                 'completed' => 100,
                 'on_hold' => 20,
-                default => 0
-            };
+            ];
+            $project->mock_progress = isset($statusProgress[$project->status]) ? $statusProgress[$project->status] : 0;
         }
 
         $stats['avg_progress'] = $projects->count() > 0 ? round($projects->avg('mock_progress')) : 0;
@@ -241,5 +241,39 @@ class DashboardController extends Controller
             }
             return back()->with('error', 'Error updating profile: ' . $e->getMessage())->withInput();
         }
+    }
+
+    public function uploadPhoto(Request $request)
+    {
+        $request->validate([
+            'profile_photo' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        $user = Auth::user();
+        
+        if ($request->hasFile('profile_photo')) {
+            $photo = $request->file('profile_photo');
+            $photoName = time() . '.' . $photo->getClientOriginalExtension();
+            $photo->move(public_path('uploads/profile_photos'), $photoName);
+            
+            if ($user->profile_photo) {
+                $oldPhotoPath = public_path('uploads/profile_photos/' . $user->profile_photo);
+                if (file_exists($oldPhotoPath)) {
+                    unlink($oldPhotoPath);
+                }
+            }
+            
+            $user->update(['profile_photo' => $photoName]);
+        }
+
+        \App\Models\Notification::createNotification(
+            $user->id,
+            'Profile Photo Updated',
+            'Your profile photo has been updated successfully.',
+            'info',
+            ['action' => 'photo_updated']
+        );
+
+        return back()->with('success', 'Profile photo updated successfully.');
     }
 }

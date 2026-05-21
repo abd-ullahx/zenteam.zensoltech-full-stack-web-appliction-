@@ -826,14 +826,60 @@ class DashboardController extends Controller
                 'employee_id' => $user->employeeProfile->employee_id ?? 'N/A',
                 'employee_initials' => strtoupper($initials),
                 'employee_color' => $colors[abs($colorIndex)],
-                'check_in' => $attendance->check_in ? $attendance->check_in->format('h:i A') : null,
-                'check_out' => $attendance->check_out ? $attendance->check_out->format('h:i A') : null,
+                'check_in' => $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null,
+                'check_out' => $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null,
                 'break_duration' => 0, // Could be calculated if breaks are tracked
                 'hours' => $attendance->total_hours ?? 0,
                 'payroll_hours' => $attendance->total_hours ?? 0,
                 'status' => 'present', // Since it's in the attendance table
             ];
         });
+
+        // 📍 HR User's own attendance summary (aligned with employee attendanceSummary method)
+        $hrUser = Auth::user();
+        
+        $myAttendances = Attendance::where('user_id', $hrUser->id)
+            ->whereDate('date', '>=', $startOfMonth)
+            ->whereDate('date', '<=', $endOfMonth)
+            ->orderBy('date', 'desc')
+            ->get();
+            
+        $myProcessedAttendances = $myAttendances->groupBy(function($attendance) {
+            return $attendance->date->format('Y-m-d');
+        })->map(function($dayAttendances) {
+            $attendance = $dayAttendances->sortByDesc('created_at')->first();
+            $date = $attendance->date;
+            $dayName = $date->format('l');
+            $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
+            
+            if ($attendance->check_in && $attendance->check_out) {
+                $hours = $attendance->check_in->diffInHours($attendance->check_out);
+                $payrollHours = min($hours, 8);
+                $status = 'present';
+            } else {
+                $hours = 0;
+                $payrollHours = 0;
+                $status = $isWeekend ? 'weekend' : 'absent';
+            }
+            
+            return [
+                'id' => $attendance->id,
+                'date' => $date,
+                'day_name' => $dayName,
+                'check_in' => $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null,
+                'check_out' => $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null,
+                'break_duration' => $attendance->break_duration ?? '-',
+                'hours' => $hours,
+                'payroll_hours' => $payrollHours,
+                'status' => $status,
+                'is_weekend' => $isWeekend,
+            ];
+        })->values();
+        
+        $myTotalWorkedHours = $myProcessedAttendances->sum('hours');
+        $myTotalPayrollHours = $myProcessedAttendances->sum('payroll_hours');
+        $myPresentDays = $myProcessedAttendances->where('status', 'present')->count();
+        $myAbsentDays = $myProcessedAttendances->where('status', 'absent')->count();
         
         return view('hr.attendance-summary', compact(
             'attendances',
@@ -843,7 +889,48 @@ class DashboardController extends Controller
             'totalPayrollHours',
             'presentDays',
             'lateDays',
-            'departments'
+            'departments',
+            
+            // HR's own summary
+            'myProcessedAttendances',
+            'myTotalWorkedHours',
+            'myTotalPayrollHours',
+            'myPresentDays',
+            'myAbsentDays'
         ));
+    }
+
+    public function uploadPhoto(Request $request)
+    {
+        $request->validate([
+            'profile_photo' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        $user = Auth::user();
+        
+        if ($request->hasFile('profile_photo')) {
+            $photo = $request->file('profile_photo');
+            $photoName = time() . '.' . $photo->getClientOriginalExtension();
+            $photo->move(public_path('uploads/profile_photos'), $photoName);
+            
+            if ($user->profile_photo) {
+                $oldPhotoPath = public_path('uploads/profile_photos/' . $user->profile_photo);
+                if (file_exists($oldPhotoPath)) {
+                    unlink($oldPhotoPath);
+                }
+            }
+            
+            $user->update(['profile_photo' => $photoName]);
+        }
+
+        \App\Models\Notification::createNotification(
+            $user->id,
+            'Profile Photo Updated',
+            'Your profile photo has been updated successfully.',
+            'info',
+            ['action' => 'photo_updated']
+        );
+
+        return back()->with('success', 'Profile photo updated successfully.');
     }
 }

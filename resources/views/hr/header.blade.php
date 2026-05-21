@@ -57,6 +57,13 @@
             'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M9 15h6"></path><path d="M12 12v6"></path></svg>',
             'role' => null,
         ],
+        'holidays' => [
+            'route' => 'hr.holidays',
+            'activeRoutes' => ['hr.holidays'],
+            'label' => 'Schedule Holidays',
+            'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line><path d="M8 14h8"></path><path d="M12 11v6"></path></svg>',
+            'role' => null,
+        ],
     ];
 @endphp
 
@@ -116,8 +123,8 @@
                         <div class="fw-semibold profile-name">{{ Auth::user()?->name ?? 'Guest' }}</div>
                         <small class="text-white-50 profile-clock" id="realtime-clock">{{ now('Asia/Karachi')->format('M d, h:i A') }}</small>
                     </div>
-                    <div class="profile-icon d-flex align-items-center justify-content-center">
-                        <i class="fas fa-user"></i>
+                    <div class="profile-icon d-flex align-items-center justify-content-center overflow-hidden rounded-circle">
+                        <img src="{{ Auth::user()?->profile_photo_url }}" class="w-100 h-100 object-fit-cover rounded-circle" alt="{{ Auth::user()?->name }}">
                     </div>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2 user-dropdown-menu">

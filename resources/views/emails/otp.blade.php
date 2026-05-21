@@ -121,7 +121,7 @@
         </div>
         
         <div class="warning">
-            <strong>⚠️ Important:</strong> This verification code will expire in <strong>10 minutes</strong> for security reasons. Please do not share this code with anyone, including ZenTeams support staff. We will never ask for your verification code.
+            <strong>⚠️ Important:</strong> This verification code will expire in <strong>1 minute</strong> for security reasons. Please do not share this code with anyone, including ZenTeams support staff. We will never ask for your verification code.
         </div>
         
         <div class="footer">

@@ -107,6 +107,37 @@ class EmployeeProfile extends Model
         return $this->hire_date ? $this->hire_date->diffInYears(now()) : 0;
     }
 
+    public function getEmergencyContactPhoneAttribute($value)
+    {
+        if (empty($value)) {
+            return $value;
+        }
+
+        if (strpos($value, '+') === 0) {
+            return $value;
+        }
+
+        if (strpos($value, '03') === 0 && strlen($value) === 11) {
+            return '+92' . substr($value, 1);
+        }
+
+        if (strpos($value, '3') === 0 && strlen($value) === 10) {
+            return '+92' . $value;
+        }
+
+        foreach (['92', '971', '31', '44', '1'] as $prefix) {
+            if (strpos($value, $prefix) === 0) {
+                return '+' . $value;
+            }
+        }
+
+        if (preg_match('/^[0-9]+$/', $value)) {
+            return '+' . $value;
+        }
+
+        return $value;
+    }
+
     // Scopes
     public function scopeRemoteEligible($query)
     {

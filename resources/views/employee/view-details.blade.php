@@ -38,14 +38,18 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
             <div class="row align-items-center g-4">
                 <div class="col-auto">
                     <div class="position-relative">
-                        <div class="profile-avatar-wrapper shadow-sm rounded-circle p-1 bg-white border border-primary border-opacity-10">
-                            <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=4F46E5&color=fff&size=120" class="rounded-circle" width="120" height="120" alt="{{ Auth::user()->name }}">
-                        </div>
-                        <div class="position-absolute bottom-0 end-0 mb-1 me-1">
-                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow" style="width: 32px; height: 32px; border: 3px solid white;">
-                                <i class="fas fa-camera extra-small"></i>
+                        <form id="avatarUploadForm" action="{{ route('employee.profile.upload-photo') }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <div class="profile-avatar-wrapper shadow-sm rounded-circle p-1 bg-white border border-primary border-opacity-10" style="cursor: pointer; width: 128px; height: 128px; display: flex; align-items: center; justify-content: center; overflow: hidden;" onclick="document.getElementById('profilePhotoInput').click();">
+                                <img id="profileAvatarImg" src="{{ Auth::user()->profile_photo_url }}" class="rounded-circle object-fit-cover" style="width: 120px; height: 120px;" alt="{{ Auth::user()->name }}">
                             </div>
-                        </div>
+                            <div class="position-absolute bottom-0 end-0 mb-1 me-1 animate__animated animate__zoomIn" style="cursor: pointer; transition: all 0.2s;" onclick="document.getElementById('profilePhotoInput').click();">
+                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm hover-lift" style="width: 34px; height: 34px; border: 3px solid white;">
+                                    <i class="fas fa-camera extra-small" id="cameraIcon"></i>
+                                </div>
+                            </div>
+                            <input type="file" id="profilePhotoInput" name="profile_photo" accept="image/jpeg,image/png,image/jpg" style="display: none;" onchange="submitAvatarForm()">
+                        </form>
                     </div>
                 </div>
                 <div class="col">
@@ -334,6 +338,28 @@ $profileCompletionPercent = $totalProfileFields > 0 ? round(($filledProfileField
             submitBtn.innerHTML = '<i class="fas fa-save me-2"></i> Save Changes';
         }
     });
+
+    function submitAvatarForm() {
+        const input = document.getElementById('profilePhotoInput');
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            
+            // Validate size (2MB)
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Profile photo size must be less than 2MB.');
+                input.value = '';
+                return;
+            }
+            
+            // Show loading spinner
+            const cameraIcon = document.getElementById('cameraIcon');
+            cameraIcon.className = 'fas fa-spinner fa-spin extra-small';
+            document.getElementById('profileAvatarImg').style.opacity = '0.6';
+            
+            // Submit form
+            document.getElementById('avatarUploadForm').submit();
+        }
+    }
 </script>
 @endpush
 

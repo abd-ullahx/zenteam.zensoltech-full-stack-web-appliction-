@@ -319,7 +319,7 @@
                             
                             <!-- CTA Buttons -->
                             <div class="cta-container">
-                                <a href="{{ url('/employee/login') }}" class="cta-button">View & Respond to Offer</a>
+                                <a href="https://zenteam.zensoltech.com" class="cta-button">View & Respond to Offer</a>
                             </div>
                             
                         </td>

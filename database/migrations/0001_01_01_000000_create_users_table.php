@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('name', 255);
             $table->string('email', 255)->unique();
+            $table->string('profile_photo', 255)->nullable();
             $table->string('phone', 20)->unique();
             $table->string('password', 255);
             $table->enum('role', ['admin', 'hr', 'manager', 'employee', 'candidate'])->default('candidate');

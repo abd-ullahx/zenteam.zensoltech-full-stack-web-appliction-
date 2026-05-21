@@ -30,7 +30,7 @@ class ProjectChatController extends Controller
         }
 
         $messages = ProjectUpdate::where('project_id', $projectId)
-            ->with('user:id,name,role')
+            ->with('user:id,name,role,profile_photo')
             ->with('attachments')
             ->orderBy('created_at', 'asc')
             ->get()
@@ -40,9 +40,10 @@ class ProjectChatController extends Controller
                     'user_id' => $message->user_id,
                     'message' => $message->message,
                     'created_at' => $message->created_at->toISOString(),
-                    'formatted_time' => $message->created_at->format('M d, Y h:i A'),
-                    'sender_name' => $message->user->name,
-                    'sender_role' => $message->user->role,
+                    'formatted_time' => $message->created_at->timezone('Asia/Karachi')->format('M d, g:i A'),
+                    'sender_name' => $message->user->name ?? 'Deleted User',
+                    'sender_role' => $message->user->role ?? 'employee',
+                    'sender_photo_url' => $message->user ? $message->user->profile_photo_url : null,
                     'attachments' => $message->attachments->map(function ($attachment) {
                         return [
                             'id' => $attachment->id,
@@ -89,24 +90,15 @@ class ProjectChatController extends Controller
         // Get project name for broadcasting
         $project = Project::find($projectId);
         
-        // Broadcast the message to all users (including sender)
-        broadcast(new ProjectMessageSent(
-            $projectUpdate,
-            $project->name,
-            $user->name,
-            $user->role
-        ));
-        
-        // Also create notifications for team members and broadcast
-        // This ensures users get toast notifications even if chat modal is closed
+        // Also create notifications for team members
+        // This ensures users get notifications in database
         $teamMembers = ProjectTeamMember::where('project_id', $projectId)
             ->where('user_id', '!=', $user->id) // Don't notify sender
             ->pluck('user_id');
         
-            
         foreach ($teamMembers as $memberId) {
-            // Create notification record
-            $notification = Notification::create([
+            // Create notification record in database
+            Notification::create([
                 'user_id' => $memberId,
                 'title' => 'New message from ' . $user->name,
                 'message' => $request->message,
@@ -119,11 +111,6 @@ class ProjectChatController extends Controller
                     'message_id' => $projectUpdate->id
                 ]
             ]);
-            
-            
-            // Broadcast to user's private channel
-            broadcast(new NotificationSent($memberId, $notification));
-            
         }
 
         return response()->json([
@@ -134,9 +121,11 @@ class ProjectChatController extends Controller
                 'user_id' => $projectUpdate->user_id,
                 'message' => $projectUpdate->message,
                 'created_at' => $projectUpdate->created_at->toISOString(),
-                'formatted_time' => $projectUpdate->created_at->format('M d, Y h:i A'),
+                'formatted_time' => $projectUpdate->created_at->timezone('Asia/Karachi')->format('M d, g:i A'),
                 'sender_name' => $user->name,
                 'sender_role' => $user->role,
+                'sender_photo_url' => $user->profile_photo_url,
+                'attachments' => [],
             ]
         ]);
     }
@@ -203,13 +192,6 @@ class ProjectChatController extends Controller
             // Get project name for broadcasting
             $project = Project::find($projectId);
             
-            // Broadcast the message with attachment info
-            broadcast(new ProjectMessageSent(
-                $attachmentMessage,
-                $project->name,
-                $user->name,
-                $user->role
-            ));
 
             return response()->json([
                 'success' => true,
@@ -219,9 +201,10 @@ class ProjectChatController extends Controller
                     'user_id' => $user->id,
                     'message' => $attachmentMessage->message,
                     'created_at' => $attachmentMessage->created_at->toISOString(),
-                    'formatted_time' => $attachmentMessage->created_at->format('M d, Y h:i A'),
+                    'formatted_time' => $attachmentMessage->created_at->timezone('Asia/Karachi')->format('M d, g:i A'),
                     'sender_name' => $user->name,
                     'sender_role' => $user->role,
+                    'sender_photo_url' => $user->profile_photo_url,
                     'attachments' => [
                         [
                             'id' => $attachment->id,
@@ -273,16 +256,6 @@ class ProjectChatController extends Controller
         if (!$this->canAccessProject($user, $projectId)) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
-
-        $isTyping = $request->boolean('typing', true);
-
-        // Broadcast typing event
-        broadcast(new ProjectTyping(
-            $projectId,
-            $user->id,
-            $user->name,
-            $isTyping
-        ))->toOthers();
 
         return response()->json(['success' => true]);
     }

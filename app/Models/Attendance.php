@@ -68,7 +68,7 @@ class Attendance extends Model
     public function getIsLateAttribute()
     {
         if ($this->check_in) {
-            return $this->check_in->format('H:i') > '09:15';
+            return $this->check_in->timezone('Asia/Karachi')->format('H:i') > '09:15';
         }
         return false;
     }

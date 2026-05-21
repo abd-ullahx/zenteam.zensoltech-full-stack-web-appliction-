@@ -92,10 +92,9 @@
                         <th class="ps-4 py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0">Date</th>
                         <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0">Day</th>
                         <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0 text-center">Check In</th>
-                        <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0 text-center">Break</th>
                         <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0 text-center">Check Out</th>
-                        <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0">Worked Hrs</th>
-                        <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0">Payroll Hrs</th>
+                        <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0">Worked</th>
+                        <th class="py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0">Payroll</th>
                         <th class="pe-4 py-3 text-secondary extra-small fw-bold text-uppercase tracking-wider border-0 text-end">Status</th>
                     </tr>
                 </thead>
@@ -114,9 +113,6 @@
                             @else
                                 <span class="text-secondary opacity-50">--</span>
                             @endif
-                        </td>
-                        <td class="text-center">
-                            <span class="text-secondary small fw-medium">{{ $attendance['break_duration'] }}m</span>
                         </td>
                         <td class="text-center">
                             @if($attendance['check_out'])
@@ -143,7 +139,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="text-center py-5">
+                        <td colspan="7" class="text-center py-5">
                             <div class="py-5">
                                 <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm" style="width: 80px; height: 80px;">
                                     <i class="fas fa-calendar-times fa-3x text-secondary opacity-25"></i>
