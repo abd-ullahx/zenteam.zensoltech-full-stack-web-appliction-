@@ -227,7 +227,7 @@
                         </thead>
                         <tbody id="teamMembersContainer">
                             @forelse($teamMembers as $member)
-                            <tr class="team-member-row">
+                            <tr class="team-member-row" data-name="{{ $member['name'] }}" data-role="{{ $member['position'] }}" data-department="{{ $member['department'] }}" data-status="{{ $member['status'] }}" data-projects="{{ $member['active_projects'] }}">
                                 <td data-label="Professional">
                                     <div class="d-flex align-items-center gap-3">
                                         @if($member['avatar'])
@@ -312,20 +312,77 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{{ asset('js/manager.js') }}"></script>
     <script>
-        document.getElementById('searchInput').addEventListener('keyup', function() {
-            let filter = this.value.toUpperCase();
-            let rows = document.querySelector("#teamTable tbody").rows;
-            for (let i = 0; i < rows.length; i++) {
-                let name = rows[i].cells[0].innerText;
-                let role = rows[i].cells[1].innerText;
-                if (name.toUpperCase().indexOf(filter) > -1 || role.toUpperCase().indexOf(filter) > -1) {
-                    rows[i].style.display = "";
-                } else {
-                    rows[i].style.display = "none";
-                }      
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            const departmentFilter = document.getElementById('departmentFilter');
+            const statusFilter = document.getElementById('statusFilter');
+            const refreshBtn = document.getElementById('refreshBtn');
+            const rows = document.querySelectorAll('#teamTable tbody tr');
+
+            let currentSearch = '';
+            let currentDept = '';
+            let currentStatus = '';
+
+            const filterRows = () => {
+                rows.forEach(row => {
+                    const name = row.dataset.name?.toUpperCase() || '';
+                    const role = row.dataset.role?.toUpperCase() || '';
+                    const dept = row.dataset.department || '';
+                    const status = row.dataset.status || '';
+                    let visible = true;
+                    if (currentSearch && !(name.includes(currentSearch) || role.includes(currentSearch))) {
+                        visible = false;
+                    }
+                    if (currentDept && dept !== currentDept) {
+                        visible = false;
+                    }
+                    if (currentStatus && status !== currentStatus) {
+                        visible = false;
+                    }
+                    row.style.display = visible ? '' : 'none';
+                });
+            };
+
+            // Search input debounce
+            let searchTimer;
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => {
+                        currentSearch = this.value.trim().toUpperCase();
+                        filterRows();
+                    }, 300);
+                });
+            }
+
+            // Department filter
+            if (departmentFilter) {
+                departmentFilter.addEventListener('change', function() {
+                    currentDept = this.value;
+                    filterRows();
+                });
+            }
+
+            // Status filter
+            if (statusFilter) {
+                statusFilter.addEventListener('change', function() {
+                    currentStatus = this.value;
+                    filterRows();
+                });
+            }
+
+            // Refresh button
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', function() {
+                    currentSearch = '';
+                    currentDept = '';
+                    currentStatus = '';
+                    if (searchInput) searchInput.value = '';
+                    if (departmentFilter) departmentFilter.value = '';
+                    if (statusFilter) statusFilter.value = '';
+                    filterRows();
+                });
             }
         });
     </script>

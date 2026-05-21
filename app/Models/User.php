@@ -179,7 +179,7 @@ class User extends Authenticatable
         }
 
         if (strpos($value, '+') === 0) {
-            return $value;
+            return '+92' . $value;
         }
 
         if (strpos($value, '03') === 0 && strlen($value) === 11) {

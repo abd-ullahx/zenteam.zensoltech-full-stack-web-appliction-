@@ -257,7 +257,7 @@
                         </div>
                         <div class="pro-table-container p-2 mb-3" id="employeeList" style="display: none; max-height: 200px; overflow-y: auto;">
                             @foreach($employees as $employee)
-                                <div class="employee-item p-2 rounded-3 hover-bg-light cursor-pointer" data-id="{{ $employee->id }}" data-name="{{ strtolower($employee->name) }}">
+                                <div class="employee-item p-2 rounded-3 hover-bg-light cursor-pointer" data-id="{{ $employee->id }}" data-name="{{ strtolower($employee->name) }}" data-emp-name="{{ $employee->name }}">
                                     <div class="form-check d-flex align-items-center gap-2">
                                         <input class="form-check-input" type="checkbox" name="team_members[]" value="{{ $employee->id }}">
                                         <label class="form-check-label fw-bold small">{{ $employee->name }}</label>
@@ -300,10 +300,10 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <label class="form-label small fw-bold text-secondary">Commencement</label>
-                                <input name="start_date" type="date" id="editStartDate" class="form-control rounded-3 border-light bg-light" required>
+                                <input name="start_date" type="date" id="editStartDate" class="form-control rounded-3 border-light bg-light" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold text-secondary">Estimated Delivery</label>
+                                <label class="form-label small fw-bold text-secondary">Extend Date</label>
                                 <input name="end_date" type="date" id="editEndDate" class="form-control rounded-3 border-light bg-light">
                             </div>
                         </div>
@@ -350,42 +350,7 @@
     <script src="{{ asset('js/shared/chat.js') }}"></script>
     
     <script>
-        function openEditModal(project) {
-            const modal = new bootstrap.Modal(document.getElementById('editProjectModal'));
-            document.getElementById('editProjectId').value = project.id;
-            document.getElementById('editProjectName').value = project.name;
-            document.getElementById('editProjectDescription').value = project.description;
-            document.getElementById('editStartDate').value = project.start_date;
-            document.getElementById('editEndDate').value = project.end_date;
-            document.getElementById('editStatus').value = project.status;
-            
-            const selectedList = document.getElementById('editSelectedEmployeesList');
-            selectedList.innerHTML = '';
-            document.querySelectorAll('.edit-member-checkbox').forEach(cb => cb.checked = false);
-            
-            if (project.team_members && Array.isArray(project.team_members)) {
-                project.team_members.forEach(member => {
-                    const checkbox = document.getElementById(`edit_member_${member.id}`);
-                    if (checkbox) {
-                        checkbox.checked = true;
-                        const badge = document.createElement('div');
-                        badge.className = 'badge bg-light text-primary border p-2 d-flex align-items-center gap-2 rounded-3';
-                        badge.id = `edit-selected-emp-${member.id}`;
-                        badge.innerHTML = `<span>${member.name}</span><i class="fas fa-times cursor-pointer" onclick="removeEditMember(${member.id})"></i>`;
-                        selectedList.appendChild(badge);
-                    }
-                });
-            }
-            document.getElementById('editProjectForm').action = `/project_manager/project/${project.id}`;
-            modal.show();
-        }
 
-        function removeEditMember(id) {
-            const checkbox = document.getElementById(`edit_member_${id}`);
-            if (checkbox) checkbox.checked = false;
-            const badge = document.getElementById(`edit-selected-emp-${id}`);
-            if (badge) badge.remove();
-        }
 
         // Project Search Filter
         document.getElementById('projectSearch').addEventListener('input', function() {

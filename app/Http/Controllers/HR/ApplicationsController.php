@@ -37,7 +37,19 @@ class ApplicationsController extends Controller
 
         // Filter by status
         if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
+            $statusMapping = [
+                'new' => ['submitted', 'under_review'],
+                'shortlisted' => ['shortlisted'],
+                'interview' => ['interview_scheduled', 'interview_completed'],
+                'accepted' => ['selected', 'offer_accepted'],
+                'rejected' => ['rejected'],
+            ];
+
+            if (isset($statusMapping[$request->status])) {
+                $query->whereIn('status', $statusMapping[$request->status]);
+            } else {
+                $query->where('status', $request->status);
+            }
         }
 
         // Filter by date range

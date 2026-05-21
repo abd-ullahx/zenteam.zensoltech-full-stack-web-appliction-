@@ -12,6 +12,35 @@
 
 </head>
 <body class="bg-dashboard-premium">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchUsers');
+            const roleFilter = document.getElementById('filterRole');
+            const statusFilter = document.getElementById('filterStatus');
+            const rows = document.querySelectorAll('#usersTable tbody tr');
+
+            function filterTable() {
+                const searchVal = searchInput.value.toLowerCase();
+                const roleVal = roleFilter.value;
+                const statusVal = statusFilter.value;
+
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    const rowRole = row.dataset.role;
+                    const rowStatus = row.dataset.status;
+                    const matchesSearch = text.includes(searchVal);
+                    const matchesRole = !roleVal || rowRole === roleVal;
+                    const matchesStatus = !statusVal || rowStatus === statusVal;
+                    row.style.display = (matchesSearch && matchesRole && matchesStatus) ? '' : 'none';
+                });
+            }
+
+            searchInput.addEventListener('input', filterTable);
+            roleFilter.addEventListener('change', filterTable);
+            statusFilter.addEventListener('change', filterTable);
+        });
+    </script>
+
     @include('Admin.header')
 
     <main class="main-content p-3 p-lg-4">
@@ -250,6 +279,11 @@
             form.reset();
             document.getElementById('status').value = 'active';
             
+            // Clear any self-protection locks from edit mode
+            document.getElementById('email').readOnly = false;
+            document.getElementById('role').removeAttribute('style');
+            document.getElementById('status').removeAttribute('style');
+            
             let pwdField = document.getElementById('password');
             pwdField.placeholder = "Auto Generated";
             pwdField.readOnly = true;
@@ -266,10 +300,27 @@
             form.action = "/admin/users/" + user.id;
             document.getElementById('formMethod').value = "PUT";
             document.getElementById('name').value = user.name;
-            document.getElementById('email').value = user.email;
+            
+            let emailField = document.getElementById('email');
+            let roleField = document.getElementById('role');
+            let statusField = document.getElementById('status');
+            
+            emailField.value = user.email;
             document.getElementById('phone').value = user.phone;
-            document.getElementById('role').value = user.role;
-            document.getElementById('status').value = user.status;
+            roleField.value = user.role;
+            statusField.value = user.status;
+            
+            // Self-protection: Prevent admin from changing their own email, role, or status
+            let isSelf = (user.id == {{ auth()->id() ?? 'null' }});
+            emailField.readOnly = isSelf;
+            if (isSelf) {
+                // If readonly via disabled, the value won't submit. Better to add pointer-events-none and readonly style
+                roleField.setAttribute('style', 'pointer-events: none; background-color: #e9ecef;');
+                statusField.setAttribute('style', 'pointer-events: none; background-color: #e9ecef;');
+            } else {
+                roleField.removeAttribute('style');
+                statusField.removeAttribute('style');
+            }
             
             // Normalize gender case (e.g. 'female' -> 'Female') so it matches dropdown options
             if (gender) {

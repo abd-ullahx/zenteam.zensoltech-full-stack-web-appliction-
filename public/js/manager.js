@@ -1,3 +1,4 @@
+/* jshint ignore:start */
 /**
  * Project Manager Panel JavaScript
  * Project management functionality without chat
@@ -31,7 +32,7 @@ function initCreateModalTeamMembers() {
     const searchInput = document.getElementById('employeeSearch');
     const employeeList = document.getElementById('employeeList');
     const employeeItems = document.querySelectorAll('.employee-item');
-    const selectedEmployeesList = document.getElementById('selectedEmployeesList');
+    const selectedEmployeesList = document.getElementById('editSelectedEmployeesList');
     
     if (!searchInput || !employeeList) return;
     
@@ -67,8 +68,8 @@ function initCreateModalTeamMembers() {
                     return;
                 }
                 
-                const matchesSearch = emp.name.includes(searchTerm) || 
-                                   emp.department.includes(searchTerm);
+                const matchesSearch = (emp.name || '').toLowerCase().includes(searchTerm) || 
+                                   (emp.department || '').toLowerCase().includes(searchTerm);
                 
                 emp.element.style.display = matchesSearch ? 'block' : 'none';
                 if (matchesSearch) hasResults = true;
@@ -212,9 +213,10 @@ function openEditModal(project) {
     document.getElementById('editProjectId').value = project.id;
     document.getElementById('editProjectName').value = project.name || '';
     document.getElementById('editProjectDescription').value = project.description || '';
-    document.getElementById('editStartDate').value = project.start_date || '';
-    document.getElementById('editEndDate').value = project.end_date || '';
-    document.getElementById('editTeamSizeInput').value = project.team_size || '';
+    document.getElementById('editStartDate').value = project.start_date ? project.start_date.substring(0, 10) : '';
+    document.getElementById('editEndDate').value = project.end_date ? project.end_date.substring(0, 10) : '';
+    const teamSizeEl = document.getElementById('editTeamSizeInput');
+    if (teamSizeEl) teamSizeEl.value = project.team_size || '';
     document.getElementById('editStatus').value = project.status || 'active';
 
     // Set form action URL for the project
@@ -222,10 +224,10 @@ function openEditModal(project) {
     form.action = `/project_manager/project/${project.id}`;
 
     // Clear previous team member selections
-    const checkboxes = document.querySelectorAll('.employee-item-edit input[type="checkbox"]');
+    const checkboxes = document.querySelectorAll('.edit-employee-item input[type="checkbox"]');
     checkboxes.forEach(checkbox => {
         checkbox.checked = false;
-        checkbox.closest('.employee-item-edit').style.display = 'block';
+        checkbox.closest('.edit-employee-item').style.display = 'block';
     });
 
     // Load current team members if available
@@ -237,14 +239,14 @@ function openEditModal(project) {
             const memberId = typeof member === 'object' ? member.id : member;
             const memberName = typeof member === 'object' ? member.name : null;
 
-            const checkbox = document.querySelector(`.employee-item-edit input[type="checkbox"][value="${memberId}"]`);
+            const checkbox = document.querySelector(`.edit-employee-item input[type="checkbox"][value="${memberId}"]`);
             if (checkbox) {
                 checkbox.checked = true;
                 // Hide selected items from the list
-                checkbox.closest('.employee-item-edit').style.display = 'none';
+                checkbox.closest('.edit-employee-item').style.display = 'none';
 
                 // Add to global store
-                const empName = memberName || checkbox.closest('.employee-item-edit').dataset.empName;
+                const empName = memberName || checkbox.closest('.edit-employee-item').dataset.empName;
                 window.editSelectedEmployees.set(memberId.toString(), {
                     id: memberId.toString(),
                     name: empName
@@ -271,7 +273,7 @@ if (typeof window.editSelectedEmployees === 'undefined') {
 
 // Update selected employees display for edit modal (global function)
 function updateSelectedDisplayEdit() {
-    const selectedEmployeesList = document.getElementById('selectedEmployeesListEdit');
+    const selectedEmployeesList = document.getElementById('editSelectedEmployeesList');
     if (!selectedEmployeesList) return;
     selectedEmployeesList.innerHTML = '';
 
@@ -288,9 +290,9 @@ function updateSelectedDisplayEdit() {
 
 // Initialize Edit Modal Team Member Functionality
 function initializeEditTeamMembers() {
-    const searchInput = document.getElementById('employeeSearchEdit');
-    const employeeList = document.getElementById('employeeListEdit');
-    const employeeItems = document.querySelectorAll('.employee-item-edit');
+    const searchInput = document.getElementById('editEmployeeSearch');
+    const employeeList = document.getElementById('editEmployeeList');
+    const employeeItems = document.querySelectorAll('.edit-employee-item');
 
     // Cache employee data
     const employeeData = [];
@@ -306,9 +308,9 @@ function initializeEditTeamMembers() {
 
     // Clear and re-initialize selected employees from current checkboxes
     window.editSelectedEmployees.clear();
-    const checkedBoxes = document.querySelectorAll('.employee-item-edit input[type="checkbox"]:checked');
+    const checkedBoxes = document.querySelectorAll('.edit-employee-item input[type="checkbox"]:checked');
     checkedBoxes.forEach(checkbox => {
-        const employeeItem = checkbox.closest('.employee-item-edit');
+        const employeeItem = checkbox.closest('.edit-employee-item');
         window.editSelectedEmployees.set(checkbox.value, {
             id: checkbox.value,
             name: employeeItem.dataset.empName
@@ -332,8 +334,8 @@ function initializeEditTeamMembers() {
                 
                 let hasResults = false;
                 employeeData.forEach(emp => {
-                    const matchesSearch = emp.name.includes(searchTerm) || 
-                                       emp.department.includes(searchTerm);
+                    const matchesSearch = (emp.name || '').toLowerCase().includes(searchTerm) || 
+                                       (emp.department || '').toLowerCase().includes(searchTerm);
                     
                     emp.element.style.display = matchesSearch ? 'block' : 'none';
                     if (matchesSearch) hasResults = true;
@@ -348,9 +350,9 @@ function initializeEditTeamMembers() {
     
     // Checkbox change listeners
     document.addEventListener('change', function(e) {
-        if (e.target && e.target.matches('.employee-item-edit input[type="checkbox"]')) {
+        if (e.target && e.target.matches('.edit-employee-item input[type="checkbox"]')) {
             const checkbox = e.target;
-            const employeeItem = checkbox.closest('.employee-item-edit');
+            const employeeItem = checkbox.closest('.edit-employee-item');
             const employeeId = employeeItem.dataset.id;
             const employeeName = employeeItem.dataset.empName;
             
@@ -381,10 +383,10 @@ function initializeEditTeamMembers() {
 
 // Remove employee from edit selection
 function removeEmployeeEdit(employeeId) {
-    const checkbox = document.querySelector(`.employee-item-edit input[value="${employeeId}"]`);
+    const checkbox = document.querySelector(`.edit-employee-item input[value="${employeeId}"]`);
     if (checkbox) {
         checkbox.checked = false;
-        checkbox.closest('.employee-item-edit').style.display = 'block';
+        checkbox.closest('.edit-employee-item').style.display = 'block';
     }
 
     // Remove from global store and update display
@@ -714,8 +716,8 @@ function initProjectPortfolio() {
         // 1. Filtering
         let visibleCount = 0;
         rows.forEach(row => {
-            const name = row.getAttribute('data-name');
-            const status = row.getAttribute('data-status');
+            const name = (row.getAttribute('data-name') || '').toLowerCase();
+            const status = row.getAttribute('data-status') || '';
             
             const matchesSearch = name.includes(searchTerm);
             const matchesStatus = statusValue === '' || status === statusValue;
@@ -730,8 +732,8 @@ function initProjectPortfolio() {
 
         // 2. Sorting (on visible + hidden rows, then re-append)
         rows.sort((a, b) => {
-            const nameA = a.getAttribute('data-name');
-            const nameB = b.getAttribute('data-name');
+            const nameA = (a.getAttribute('data-name') || '').toLowerCase();
+            const nameB = (b.getAttribute('data-name') || '').toLowerCase();
             return sortValue === 'asc' 
                 ? nameA.localeCompare(nameB) 
                 : nameB.localeCompare(nameA);

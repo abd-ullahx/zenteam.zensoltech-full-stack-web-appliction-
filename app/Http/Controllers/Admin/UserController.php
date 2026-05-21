@@ -120,9 +120,14 @@ class UserController extends Controller
             'email.email' => 'Please provide a valid email address.'
         ]);
 
-        // Self-protection: Admin cannot demote or deactivate themselves
-        if (auth()->id() == $id && ($request->role !== 'admin' || $request->status !== 'active')) {
-            return back()->withErrors(['error' => 'You cannot change your own administrative role or deactivate your own account.']);
+        // Self-protection: Admin restrictions
+        if (auth()->id() == $id) {
+            if ($request->role !== 'admin' || $request->status !== 'active') {
+                return back()->withErrors(['error' => 'You cannot change your own administrative role or deactivate your own account.']);
+            }
+            if ($user->email !== $request->email) {
+                return back()->withErrors(['error' => 'For security reasons, you cannot change your own administrative email address. You may only update your password and other profile details.']);
+            }
         }
 
         // Track changes

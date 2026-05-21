@@ -33,6 +33,14 @@ class LoginController extends Controller
 
         $user = Auth::user();
 
+        // ✅ Check if user account is active
+        if ($user->status === 'inactive') {
+            Auth::logout();
+            return response()->json([
+                'message' => 'Your account is inactive. Please contact administration.'
+            ], 403);
+        }
+
         // ✅ Check if user has a valid role assigned
         if (empty($user->role)) {
             Auth::logout();

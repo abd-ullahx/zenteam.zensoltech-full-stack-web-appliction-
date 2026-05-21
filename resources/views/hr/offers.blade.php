@@ -26,11 +26,12 @@
                 </div>
                 <div class="col-12 col-md-3">
                     <select name="status" class="form-select" onchange="this.form.submit()">
-                        <option value="all">All Offers</option>
+                        <option value="all" {{ request('status', 'all') == 'all' ? 'selected' : '' }}>All Offers</option>
                         <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>Sent</option>
                         <option value="accepted" {{ request('status') == 'accepted' ? 'selected' : '' }}>Accepted</option>
                         <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
                         <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Drafts</option>
+                        <option value="expired" {{ request('status') == 'expired' ? 'selected' : '' }}>Expired</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-1">

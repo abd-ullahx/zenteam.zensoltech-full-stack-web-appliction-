@@ -72,7 +72,8 @@ class AdminController extends Controller
             $query->where(function($q) use ($search) {
                 $q->whereHas('candidate', function($sq) use ($search) {
                     $sq->where('name', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
+                      ->orWhere('email', 'like', "%{$search}%")
+                      ->orWhere('phone', 'like', "%{$search}%");
                 })->orWhereHas('jobPosition', function($sq) use ($search) {
                     $sq->where('title', 'like', "%{$search}%");
                 });
@@ -80,7 +81,12 @@ class AdminController extends Controller
         }
 
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            // 'approved' on frontend covers both 'selected' and 'offer_accepted' DB statuses
+            if ($request->status === 'approved') {
+                $query->whereIn('status', ['selected', 'offer_accepted']);
+            } else {
+                $query->where('status', $request->status);
+            }
         }
 
         $applications = $query->latest()->paginate(5)->withQueryString();

@@ -46,7 +46,7 @@
                                 <select name="status" class="form-select form-control-premium bg-white border-0">
                                     <option value="">All Statuses</option>
                                     <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                                    <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Approved</option>
+                                    <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Approved (Hired)</option>
                                     <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
                                 </select>
                             </div>
@@ -84,8 +84,8 @@
                                                 <p class="fw-semibold text-dark mb-0 small">{{ $application->jobPosition->title ?? 'N/A' }}</p>
                                             </div>
                                             <div class="col-sm-4">
-                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Experience</p>
-                                                <p class="fw-semibold text-dark mb-0 small">{{ $application->candidate->experience ?? 'N/A' }}</p>
+                                                <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Phone</p>
+                                                <p class="fw-semibold text-dark mb-0 small">{{ $application->candidate->phone ?? 'N/A' }}</p>
                                             </div>
                                             <div class="col-sm-4">
                                                 <p class="text-uppercase small text-muted mb-1" style="font-size: 0.7rem;">Applied Date</p>
@@ -97,12 +97,12 @@
                                         <div class="mt-3">
                                             @if($application->status == 'pending')
                                                 <span class="badge bg-warning-subtle text-warning rounded-pill px-3 py-2"><i class="fas fa-clock me-1"></i>Pending</span>
-                                            @elseif($application->status == 'approved')
-                                                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2"><i class="fas fa-check me-1"></i>Approved</span>
+                                            @elseif(in_array($application->status, ['selected', 'offer_accepted']))
+                                                <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2"><i class="fas fa-check me-1"></i>Approved (Hired)</span>
                                             @elseif($application->status == 'rejected')
                                                 <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2"><i class="fas fa-times me-1"></i>Rejected</span>
                                             @else
-                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2">{{ ucfirst($application->status) }}</span>
+                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2">{{ ucfirst(str_replace('_', ' ', $application->status)) }}</span>
                                             @endif
                                         </div>
                                     </div>

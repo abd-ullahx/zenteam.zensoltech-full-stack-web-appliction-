@@ -24,10 +24,10 @@
                 <div class="col-6 col-md-3">
                     <select name="status" class="form-select" onchange="this.form.submit()">
                         <option value="all">All Status</option>
-                        <option value="submitted" {{ request('status') == 'submitted' ? 'selected' : '' }}>New</option>
-                        <option value="under_review" {{ request('status') == 'under_review' ? 'selected' : '' }}>Under Review</option>
+                        <option value="new" {{ request('status') == 'new' ? 'selected' : '' }}>New</option>
                         <option value="shortlisted" {{ request('status') == 'shortlisted' ? 'selected' : '' }}>Shortlisted</option>
-                        <option value="interview_scheduled" {{ request('status') == 'interview_scheduled' ? 'selected' : '' }}>Interview</option>
+                        <option value="interview" {{ request('status') == 'interview' ? 'selected' : '' }}>Interview</option>
+                        <option value="accepted" {{ request('status') == 'accepted' ? 'selected' : '' }}>Accepted</option>
                         <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
                     </select>
                 </div>

@@ -169,13 +169,18 @@ class DashboardController extends Controller
      */
     private function getLeaveTypeColor($name)
     {
-        return match(strtolower($name)) {
-            'casual leave' => '#6366f1',
-            'sick leave' => '#ef4444',
-            'annual leave' => '#10b981',
-            'other' => '#f59e0b',
-            default => '#6b7280',
-        };
+        switch (strtolower($name)) {
+            case 'casual leave':
+                return '#6366f1';
+            case 'sick leave':
+                return '#ef4444';
+            case 'annual leave':
+                return '#10b981';
+            case 'other':
+                return '#f59e0b';
+            default:
+                return '#6b7280';
+        }
     }
 
     /**
@@ -744,98 +749,188 @@ class DashboardController extends Controller
     /**
      * Show attendance summary page for HR with monthly filter
      */
+    /**
+     * Show attendance summary page for HR with monthly filter
+     */
     public function attendanceSummary(Request $request)
     {
         // Get filters
         $month = $request->input('month', now()->format('Y-m'));
         $search = $request->input('search');
-        $department = $request->input('department');
+        $dateFilter = $request->input('date_filter');
         $statusFilter = $request->input('status', 'all');
+        $activeTab = $request->input('active_tab', 'employees');
         
-        try {
-            $monthDate = \Carbon\Carbon::createFromFormat('Y-m', $month);
-        } catch (\Exception $e) {
-            $monthDate = now();
-            $month = $monthDate->format('Y-m');
-        }
-        
-        $startOfMonth = $monthDate->copy()->startOfMonth();
-        $endOfMonth = $monthDate->copy()->endOfMonth();
-        
-        // Base query for attendance records
-        $baseQuery = Attendance::with(['user.employeeProfile'])
-            ->whereDate('date', '>=', $startOfMonth)
-            ->whereDate('date', '<=', $endOfMonth);
+        $now = now();
+        if ($dateFilter === 'today') {
+            $startOfMonth = $now->copy()->startOfDay();
+            $endOfMonth = $now->copy()->endOfDay();
+            $endOfPeriod = $endOfMonth;
+            $month = $now->format('Y-m'); // Fallback for UI if needed
+        } elseif ($dateFilter === 'week') {
+            $startOfMonth = $now->copy()->startOfWeek();
+            $endOfMonth = $now->copy()->endOfWeek();
+            $endOfPeriod = $endOfMonth->isFuture() ? $now->copy()->endOfDay() : $endOfMonth;
+            $month = $now->format('Y-m');
+        } else {
+            // Default to month behavior
+            $month = $request->input('month', $now->format('Y-m'));
+            try {
+                $monthDate = \Carbon\Carbon::createFromFormat('Y-m', $month);
+            } catch (\Exception $e) {
+                $monthDate = $now;
+                $month = $monthDate->format('Y-m');
+            }
             
-        // Apply Search
-        if ($request->filled('search')) {
-            $baseQuery->whereHas('user', function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhereHas('employeeProfile', function($sq) use ($search) {
-                      $sq->where('employee_id', 'like', "%{$search}%");
+            $startOfMonth = $monthDate->copy()->startOfMonth();
+            $endOfMonth = $monthDate->copy()->endOfMonth();
+            $endOfPeriod = $now->format('Y-m') === $monthDate->format('Y-m') 
+                ? $now->copy() 
+                : $endOfMonth;
+        }
+            
+        // Get all active employees (role employee, manager, hr)
+        $users = User::whereIn('role', ['employee', 'manager', 'hr'])
+            ->where('status', 'active')
+            ->get();
+            
+        // Fetch all attendance records for this month
+        $attendances = Attendance::whereDate('date', '>=', $startOfMonth)
+            ->whereDate('date', '<=', $endOfMonth)
+            ->get()
+            ->groupBy(function($a) {
+                return $a->user_id . '_' . $a->date->format('Y-m-d');
+            });
+            
+        // Fetch all approved leave requests for this month
+        $leaves = LeaveRequest::where('status', 'approved')
+            ->where(function($q) use ($startOfMonth, $endOfMonth) {
+                $q->whereBetween('start_date', [$startOfMonth, $endOfMonth])
+                  ->orWhereBetween('end_date', [$startOfMonth, $endOfMonth])
+                  ->orWhere(function($sq) use ($startOfMonth, $endOfMonth) {
+                      $sq->where('start_date', '<=', $startOfMonth)
+                         ->where('end_date', '>=', $endOfMonth);
                   });
-            });
-        }
-        
-        // Apply Department Filter
-        if ($request->filled('department') && $department !== 'all') {
-            $baseQuery->whereHas('user.employeeProfile', function($q) use ($department) {
-                $q->where('department', $department);
-            });
-        }
-        
-        // Note: Since 'status' column doesn't exist, we filter based on check_in presence
-        // However, this table mostly only has check-ins. 
-        // If we want to support 'absent' filter, we would need to join with users.
-        // For now, we'll just handle 'present' and 'all'.
-        if ($statusFilter === 'present') {
-            $baseQuery->whereNotNull('check_in');
-        }
-        
-        // Clone for stats before pagination
-        $statsQuery = clone $baseQuery;
-        
-        $attendances = $baseQuery->orderBy('date', 'desc')
-            ->orderBy('user_id')
-            ->paginate(5)
-            ->withQueryString();
+            })
+            ->get();
             
-        // Calculate Stats
-        $totalWorkedHours = $statsQuery->sum('total_hours') ?? 0;
-        $totalPayrollHours = $totalWorkedHours; // Default to worked hours
-        
-        $presentDays = (clone $statsQuery)->whereNotNull('check_in')->count();
-        $lateDays = (clone $statsQuery)->whereTime('check_in', '>', '09:15:00')->count();
-        
         $departments = \App\Models\Department::pluck('department_name')->toArray();
         
-        // Process attendances for the view
-        $processedAttendances = $attendances->through(function($attendance) {
-            $user = $attendance->user;
-            $name = $user->name ?? 'Unknown';
-            $initials = collect(explode(' ', $name))->map(fn($n) => $n[0] ?? '')->take(2)->join('');
+        // Generate daily records for each user
+        $allRecords = collect();
+        
+        // Loop through each day of the month from endOfPeriod down to startOfMonth (newest first)
+        for ($date = $endOfPeriod->copy(); $date->gte($startOfMonth); $date->subDay()) {
+            $dateStr = $date->format('Y-m-d');
+            $dayName = $date->format('l');
+            $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
             
-            // Assign a consistent color based on name
-            $colors = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777'];
-            $colorIndex = crc32($name) % count($colors);
-            
-            return [
-                'date' => $attendance->date,
-                'day_name' => $attendance->date->format('l'),
-                'employee_name' => $name,
-                'employee_id' => $user->employeeProfile->employee_id ?? 'N/A',
-                'employee_initials' => strtoupper($initials),
-                'employee_color' => $colors[abs($colorIndex)],
-                'check_in' => $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null,
-                'check_out' => $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null,
-                'break_duration' => 0, // Could be calculated if breaks are tracked
-                'hours' => $attendance->total_hours ?? 0,
-                'payroll_hours' => $attendance->total_hours ?? 0,
-                'status' => 'present', // Since it's in the attendance table
-            ];
-        });
-
-        // 📍 HR User's own attendance summary (aligned with employee attendanceSummary method)
+            foreach ($users as $user) {
+                $key = $user->id . '_' . $dateStr;
+                $dayAttendances = $attendances->get($key);
+                $attendance = $dayAttendances ? $dayAttendances->sortByDesc('created_at')->first() : null;
+                
+                // Skip weekend if there is no check-in
+                if ($isWeekend && (!$attendance || !$attendance->check_in)) {
+                    continue;
+                }
+                
+                // Check if on leave
+                $onLeave = $leaves->first(function($leave) use ($user, $date) {
+                    return $leave->user_id === $user->id && 
+                           $leave->start_date->startOfDay() <= $date->startOfDay() && 
+                           $leave->end_date->startOfDay() >= $date->startOfDay();
+                });
+                
+                $status = 'absent';
+                $checkIn = null;
+                $checkOut = null;
+                $hours = 0;
+                $payrollHours = 0;
+                
+                if ($onLeave) {
+                    $status = 'leave';
+                } elseif ($attendance) {
+                    $checkIn = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
+                    $checkOut = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+                    $hours = $attendance->total_hours ?? 0;
+                    $payrollHours = min($hours, 8); // Cap payroll hours at 8
+                    
+                    if ($attendance->check_in) {
+                        $isLate = $attendance->check_in->timezone('Asia/Karachi')->format('H:i') > '09:15';
+                        $status = $isLate ? 'late' : 'present';
+                    } else {
+                        $status = $isWeekend ? 'weekend' : 'absent';
+                    }
+                } else {
+                    $status = $isWeekend ? 'weekend' : 'absent';
+                }
+                
+                $name = $user->name ?? 'Unknown';
+                $initials = collect(explode(' ', $name))->map(function($n) { return $n[0] ?? ''; })->take(2)->join('');
+                $colors = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777'];
+                $colorIndex = crc32($name) % count($colors);
+                $employeeColor = $colors[abs($colorIndex)];
+                
+                $allRecords->push([
+                    'date' => $date->copy(),
+                    'day_name' => $dayName,
+                    'employee_name' => $name,
+                    'employee_id' => $user->employeeProfile->employee_id ?? 'N/A',
+                    'employee_initials' => strtoupper($initials),
+                    'employee_color' => $employeeColor,
+                    'check_in' => $checkIn,
+                    'check_out' => $checkOut,
+                    'hours' => $hours,
+                    'payroll_hours' => $payrollHours,
+                    'status' => $status,
+                    'department' => $user->employeeProfile->department ?? 'General',
+                ]);
+            }
+        }
+        
+        // Apply Filters on the collection
+        // 1. Search Filter
+        if (!empty($search)) {
+            $allRecords = $allRecords->filter(function($record) use ($search) {
+                return str_contains(strtolower($record['employee_name']), strtolower($search)) ||
+                       str_contains(strtolower($record['employee_id']), strtolower($search));
+            });
+        }
+        
+        // Department Filter removed as per request
+        
+        // 3. Status Filter
+        if (!empty($statusFilter) && $statusFilter !== 'all') {
+            $allRecords = $allRecords->filter(function($record) use ($statusFilter) {
+                return $record['status'] === $statusFilter;
+            });
+        }
+        
+        // Calculate Stats based on the filtered set
+        $totalWorkedHours = $allRecords->sum('hours');
+        $totalPayrollHours = $allRecords->sum('payroll_hours');
+        $presentDays = $allRecords->whereIn('status', ['present', 'late'])->count();
+        $lateDays = $allRecords->where('status', 'late')->count();
+        
+        // Paginate manual collection
+        $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
+        $perPage = 10;
+        $currentItems = $allRecords->slice(($currentPage - 1) * $perPage, $perPage)->values();
+        
+        $processedAttendances = new \Illuminate\Pagination\LengthAwarePaginator(
+            $currentItems,
+            $allRecords->count(),
+            $perPage,
+            $currentPage,
+            ['path' => \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPath()]
+        );
+        $processedAttendances->withQueryString();
+        
+        // Compatibility
+        $attendances = $processedAttendances;
+        
+        // 📍 HR User's own attendance summary
         $hrUser = Auth::user();
         
         $myAttendances = Attendance::where('user_id', $hrUser->id)
@@ -844,42 +939,85 @@ class DashboardController extends Controller
             ->orderBy('date', 'desc')
             ->get();
             
-        $myProcessedAttendances = $myAttendances->groupBy(function($attendance) {
-            return $attendance->date->format('Y-m-d');
-        })->map(function($dayAttendances) {
-            $attendance = $dayAttendances->sortByDesc('created_at')->first();
-            $date = $attendance->date;
+        $myProcessedAttendances = collect();
+        for ($date = $endOfPeriod->copy(); $date->gte($startOfMonth); $date->subDay()) {
+            $dateStr = $date->format('Y-m-d');
             $dayName = $date->format('l');
             $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
             
-            if ($attendance->check_in && $attendance->check_out) {
-                $hours = $attendance->check_in->diffInHours($attendance->check_out);
-                $payrollHours = min($hours, 8);
-                $status = 'present';
+            // Check if there is an attendance record
+            $attendance = $myAttendances->first(function($a) use ($dateStr) {
+                return $a->date->format('Y-m-d') === $dateStr;
+            });
+            
+            // Skip weekend if there is no check-in
+            if ($isWeekend && (!$attendance || !$attendance->check_in)) {
+                continue;
+            }
+            
+            // Check if on leave
+            $onLeave = \App\Models\LeaveRequest::where('user_id', $hrUser->id)
+                ->where('status', 'approved')
+                ->whereDate('start_date', '<=', $date)
+                ->whereDate('end_date', '>=', $date)
+                ->exists();
+                
+            $status = 'absent';
+            $checkIn = null;
+            $checkOut = null;
+            $hours = 0;
+            $payrollHours = 0;
+            
+            if ($onLeave) {
+                $status = 'leave';
+            } elseif ($attendance) {
+                $checkIn = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
+                $checkOut = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+                $hours = $attendance->total_hours ?? 0;
+                $payrollHours = min($hours, 8); // Cap payroll hours at 8
+                
+                if ($attendance->check_in) {
+                    $isLate = $attendance->check_in->timezone('Asia/Karachi')->format('H:i') > '09:15';
+                    $status = $isLate ? 'late' : 'present';
+                } else {
+                    $status = $isWeekend ? 'weekend' : 'absent';
+                }
             } else {
-                $hours = 0;
-                $payrollHours = 0;
                 $status = $isWeekend ? 'weekend' : 'absent';
             }
             
-            return [
-                'id' => $attendance->id,
-                'date' => $date,
+            $myProcessedAttendances->push([
+                'id' => $attendance->id ?? null,
+                'date' => $date->copy(),
                 'day_name' => $dayName,
-                'check_in' => $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null,
-                'check_out' => $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null,
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
                 'break_duration' => $attendance->break_duration ?? '-',
                 'hours' => $hours,
                 'payroll_hours' => $payrollHours,
                 'status' => $status,
                 'is_weekend' => $isWeekend,
-            ];
-        })->values();
+            ]);
+        }
         
         $myTotalWorkedHours = $myProcessedAttendances->sum('hours');
         $myTotalPayrollHours = $myProcessedAttendances->sum('payroll_hours');
-        $myPresentDays = $myProcessedAttendances->where('status', 'present')->count();
+        $myPresentDays = $myProcessedAttendances->whereIn('status', ['present', 'late'])->count();
         $myAbsentDays = $myProcessedAttendances->where('status', 'absent')->count();
+        
+        $myCurrentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage('my_page');
+        $myPerPage = 10;
+        $myCurrentItems = $myProcessedAttendances->slice(($myCurrentPage - 1) * $myPerPage, $myPerPage)->values();
+        
+        $myPaginatedAttendances = new \Illuminate\Pagination\LengthAwarePaginator(
+            $myCurrentItems,
+            $myProcessedAttendances->count(),
+            $myPerPage,
+            $myCurrentPage,
+            ['path' => \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPath(), 'pageName' => 'my_page']
+        );
+        $myPaginatedAttendances->withQueryString();
+        $myProcessedAttendances = $myPaginatedAttendances;
         
         return view('hr.attendance-summary', compact(
             'attendances',

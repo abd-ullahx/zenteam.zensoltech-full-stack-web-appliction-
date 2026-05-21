@@ -19,6 +19,11 @@ class OfferController extends Controller
      */
     public function index(Request $request)
     {
+        // Update expired offers globally before querying
+        Offer::where('status', 'sent')
+             ->whereDate('valid_until', '<', now()->startOfDay())
+             ->update(['status' => 'expired']);
+
         $query = Offer::with(['candidate', 'jobApplication.jobPosition']);
 
         // Search by candidate name, email, or position
@@ -41,11 +46,6 @@ class OfferController extends Controller
 
         // Paginate
         $offers = $query->orderBy('created_at', 'desc')->paginate(5)->withQueryString();
-
-        // Update expired offers
-        foreach ($offers as $offer) {
-            $offer->checkAndUpdateExpired();
-        }
 
         // Get stats
         $stats = [

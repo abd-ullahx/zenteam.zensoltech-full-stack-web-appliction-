@@ -43,8 +43,8 @@
                     <div class="col-md px-md-4">
                         <div class="d-flex align-items-center gap-3 mb-2">
                             <h1 class="fw-bold text-dark fs-2 mb-0">{{ $application->candidate->name ?? 'Unknown' }}</h1>
-                            <span class="badge-premium {{ $application->status == 'approved' ? 'bg-success text-white' : ($application->status == 'rejected' ? 'bg-danger text-white' : 'bg-warning text-dark') }}">
-                                {{ ucfirst($application->status) }}
+                            <span class="badge-premium {{ in_array($application->status, ['selected', 'offer_accepted']) ? 'bg-success text-white' : ($application->status == 'rejected' ? 'bg-danger text-white' : 'bg-warning text-dark') }}">
+                                {{ in_array($application->status, ['selected', 'offer_accepted']) ? 'Approved (Hired)' : ucfirst(str_replace('_', ' ', $application->status)) }}
                             </span>
                         </div>
                         <p class="text-secondary mb-3 fs-6">
@@ -67,8 +67,8 @@
             <div class="row g-4">
                 <!-- Data Columns -->
                 <div class="col-lg-8">
-                    <!-- Professional Experience & Cover Letter -->
-                    <div class="stat-card-premium mb-4 h-100">
+                    <!-- Cover Letter + Documents -->
+                    <div class="stat-card-premium mb-4">
                         <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
                             <h6 class="fw-bold mb-0 text-dark">Professional Details</h6>
                         </div>
@@ -78,17 +78,40 @@
                                 {{ $application->cover_letter ?? 'No cover letter provided.' }}
                             </div>
 
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <div class="p-3 bg-light rounded-3 border">
-                                        <h6 class="text-secondary small text-uppercase mb-2">Experience</h6>
-                                        <div class="fw-bold">{{ $application->candidate->candidateProfile->experience ?? 'N/A' }}</div>
+                            <div class="row g-3 align-items-stretch">
+                                <!-- Phone -->
+                                <div class="col-md-4 d-flex">
+                                    <div class="p-3 bg-light rounded-3 border w-100 d-flex flex-column justify-content-center">
+                                        <h6 class="text-secondary small text-uppercase mb-2">Phone</h6>
+                                        <div class="fw-bold">
+                                            <i class="fas fa-phone me-2 text-muted"></i>{{ $application->candidate->phone ?? 'Unspecified' }}
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
-                                    <div class="p-3 bg-light rounded-3 border">
-                                        <h6 class="text-secondary small text-uppercase mb-2">Education</h6>
-                                        <div class="fw-bold">{{ $application->candidate->candidateProfile->education ?? 'N/A' }}</div>
+                                <!-- Resume -->
+                                <div class="col-md-4 d-flex">
+                                    <div class="p-3 bg-light rounded-3 border w-100 d-flex flex-column justify-content-center">
+                                        <h6 class="text-secondary small text-uppercase mb-2">Resume / CV</h6>
+                                        @if($application->resume_path)
+                                            <a href="{{ route('admin.candidates.resume', $application->id) }}" target="_blank" class="btn btn-outline-primary btn-sm w-100 rounded-pill">
+                                                <i class="fas fa-file-pdf me-2"></i>View Resume
+                                            </a>
+                                        @else
+                                            <span class="text-muted small">Not uploaded</span>
+                                        @endif
+                                    </div>
+                                </div>
+                                <!-- Additional Documents -->
+                                <div class="col-md-4 d-flex">
+                                    <div class="p-3 bg-light rounded-3 border w-100 d-flex flex-column justify-content-center">
+                                        <h6 class="text-secondary small text-uppercase mb-2">Additional Documents</h6>
+                                        @if($application->additional_documents_path)
+                                            <a href="{{ route('admin.candidates.document', $application->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm w-100 rounded-pill">
+                                                <i class="fas fa-file-alt me-2"></i>View Documents
+                                            </a>
+                                        @else
+                                            <span class="text-muted small">Not uploaded</span>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -96,51 +119,8 @@
                     </div>
                 </div>
 
-                <!-- Contact & Metadata -->
+                <!-- Quick Actions -->
                 <div class="col-lg-4">
-                    <div class="stat-card-premium mb-4">
-                        <div class="p-3 border-bottom">
-                            <h6 class="fw-bold mb-0 text-dark">Contact & Documents</h6>
-                        </div>
-                        <div class="p-3">
-                            <div class="mb-4">
-                                <label class="text-secondary small text-uppercase fw-bold mb-2">Communication</label>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="fas fa-phone text-muted"></i>
-                                    <span class="text-dark fw-semibold">{{ $application->candidate->phone ?? 'Unspecified' }}</span>
-                                </div>
-                            </div>
-                            
-                            <hr>
-
-                            <div class="mb-3">
-                                <label class="text-secondary small text-uppercase fw-bold mb-2">Resume / CV</label>
-                                <div>
-                                    @if($application->resume_path)
-                                        <a href="{{ route('admin.candidates.resume', $application->id) }}" target="_blank" class="btn btn-outline-primary btn-sm w-100 rounded-pill">
-                                            <i class="fas fa-file-pdf me-2"></i>View Resume
-                                        </a>
-                                    @else
-                                        <span class="text-muted small">Not uploaded</span>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="text-secondary small text-uppercase fw-bold mb-2">Additional Documents</label>
-                                <div>
-                                    @if($application->additional_documents_path)
-                                        <a href="{{ route('admin.candidates.document', $application->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm w-100 rounded-pill">
-                                            <i class="fas fa-file-alt me-2"></i>View Documents
-                                        </a>
-                                    @else
-                                        <span class="text-muted small">Not uploaded</span>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     @if($application->status == 'pending')
                     <div class="stat-card-premium bg-light border-0 shadow-sm">
                         <div class="p-3 border-bottom">

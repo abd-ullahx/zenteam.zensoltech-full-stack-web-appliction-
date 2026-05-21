@@ -49,22 +49,27 @@
                 <div class="card-body p-3">
                     <form action="{{ route('hr.attendance.summary') }}" method="GET" class="row g-3 align-items-center" id="employeesFilterForm">
                         <input type="hidden" name="active_tab" class="active-tab-input" value="employees">
-                        <div class="col-12 col-md-4">
+                        <div class="col-12 col-md-5">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
                                 <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="Search by employee name or ID..." value="{{ request('search') }}">
                             </div>
                         </div>
-                        <div class="col-12 col-md-3">
-                            <input type="month" name="month" class="form-select" value="{{ $month }}">
+
+                        <div class="col-12 col-md-2">
+                            <select name="date_filter" class="form-select">
+                                <option value="month" {{ request('date_filter') == 'month' ? 'selected' : '' }}>This Month</option>
+                                <option value="week" {{ request('date_filter') == 'week' ? 'selected' : '' }}>This Week</option>
+                                <option value="today" {{ request('date_filter') == 'today' ? 'selected' : '' }}>Today</option>
+                            </select>
                         </div>
                         <div class="col-12 col-md-3">
                             <select name="status" class="form-select">
                                 <option value="all">All Statuses</option>
                                 <option value="present" {{ request('status') == 'present' ? 'selected' : '' }}>Present</option>
+                                <option value="late" {{ request('status') == 'late' ? 'selected' : '' }}>Late</option>
                                 <option value="absent" {{ request('status') == 'absent' ? 'selected' : '' }}>Absent</option>
                                 <option value="leave" {{ request('status') == 'leave' ? 'selected' : '' }}>On Leave</option>
-                                <option value="weekend" {{ request('status') == 'weekend' ? 'selected' : '' }}>Weekend/Off</option>
                             </select>
                         </div>
                         <div class="col-12 col-md-2">
@@ -123,6 +128,7 @@
                                 @php
                                     $statusBadgeClass = match($attendance['status']) {
                                         'present' => 'success',
+                                        'late' => 'info',
                                         'absent' => 'danger',
                                         'leave' => 'warning',
                                         'weekend' => 'secondary',
@@ -189,7 +195,11 @@
                         </div>
                         <div class="col-12 col-md-3">
                             <div class="d-flex gap-2">
-                                <input type="month" name="month" class="form-select" value="{{ $month }}" onchange="document.getElementById('myFilterForm').submit()">
+                                <select name="date_filter" class="form-select" onchange="document.getElementById('myFilterForm').submit()">
+                                    <option value="month" {{ request('date_filter') == 'month' ? 'selected' : '' }}>This Month</option>
+                                    <option value="week" {{ request('date_filter') == 'week' ? 'selected' : '' }}>This Week</option>
+                                    <option value="today" {{ request('date_filter') == 'today' ? 'selected' : '' }}>Today</option>
+                                </select>
                                 <a href="{{ route('hr.attendance.summary') }}?active_tab=my" class="btn btn-light border">Reset</a>
                             </div>
                         </div>
@@ -265,6 +275,7 @@
                                 @php
                                     $statusBadgeClass = match($attendance['status']) {
                                         'present' => 'success',
+                                        'late' => 'info',
                                         'absent' => 'danger',
                                         'leave' => 'warning',
                                         'weekend' => 'secondary',
@@ -300,6 +311,12 @@
                     </table>
                 </div>
             </div>
+
+            @if($myProcessedAttendances->hasPages())
+                <div class="mt-4 animate__animated animate__fadeIn">
+                    {{ $myProcessedAttendances->appends(['active_tab' => 'my'])->links('pagination::bootstrap-5') }}
+                </div>
+            @endif
 
         </div>
     </div>
