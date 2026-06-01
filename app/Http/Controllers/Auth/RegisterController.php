@@ -107,7 +107,7 @@ class RegisterController extends Controller
             // Store OTP with extended expiration but track creation time
             $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             Cache::put('otp_' . $request->email, $otp, now()->addDays(30));
-            Cache::put('otp_created_' . $request->email, now(), now()->addDays(30));
+            Cache::put('otp_created_' . $request->email, time(), now()->addDays(30));
 
             try {
                 Mail::to($request->email)->send(new SendOtpMail($otp));

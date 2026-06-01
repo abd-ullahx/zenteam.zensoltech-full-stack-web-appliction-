@@ -178,8 +178,9 @@ class User extends Authenticatable
             return $value;
         }
 
+        // Already has a + prefix — return as-is (already formatted)
         if (strpos($value, '+') === 0) {
-            return '+92' . $value;
+            return $value;
         }
 
         if (strpos($value, '03') === 0 && strlen($value) === 11) {

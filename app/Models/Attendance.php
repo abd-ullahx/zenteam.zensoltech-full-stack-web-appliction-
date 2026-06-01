@@ -17,6 +17,7 @@ class Attendance extends Model
         'date',
         'check_in',
         'check_out',
+        'check_out_count',
         'total_hours',
         'latitude',
         'longitude',

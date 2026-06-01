@@ -156,7 +156,8 @@ class OtpController extends Controller
         }
 
         // Check if OTP expired (1 minute = 60 seconds)
-        if ($otpCreated && (time() - (int)$otpCreated) >= 60) {
+        $createdTimestamp = $otpCreated instanceof \Illuminate\Support\Carbon ? $otpCreated->timestamp : (is_numeric($otpCreated) ? (int)$otpCreated : 0);
+        if ($otpCreated && (time() - $createdTimestamp) >= 60) {
             // Clear registration data
             Cache::forget('otp_' . $email);
             Cache::forget('otp_created_' . $email);
@@ -201,16 +202,39 @@ class OtpController extends Controller
         }
 
         try {
-            // Create the user in database
+            // Check if user already exists (handles duplicate OTP submission)
+            $existingUser = User::where('email', $userData['email'])->first();
+            if ($existingUser) {
+                // User already created (likely duplicate form submission)
+                Cache::forget('otp_' . $email);
+                Cache::forget('otp_created_' . $email);
+                Cache::forget('register_user_' . $email);
+                Cache::forget('otp_resend_count_' . $email);
+                Cache::forget('otp_resend_' . $email);
+
+                if ($request->wantsJson()) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Your account is already verified. Please login.',
+                    ], 200);
+                }
+                return redirect()->route('login')
+                    ->with('success', 'Your account is already verified. Please login.');
+            }
+
+            // Create the user in database (without password initially)
             $user = User::create([
                 'name' => $userData['name'],
                 'email' => $userData['email'],
                 'phone' => $userData['phone'],
-                'password' => $userData['password'],
+                'password' => 'temp', // temporary, will be overwritten below
                 'role' => $userData['role'],
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]);
+
+            // Password is already hashed from RegisterController — update directly via DB to avoid double-hashing by model cast
+            \DB::table('users')->where('id', $user->id)->update(['password' => $userData['password']]);
 
             // Create candidate profile
             if ($user->role === 'candidate') {

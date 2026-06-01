@@ -32,8 +32,8 @@ class AttendanceController extends Controller
 
         $attendances->getCollection()->transform(function($attendance) {
             $data = $attendance->toArray();
-            $data['check_in'] = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
-            $data['check_out'] = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+            $data['check_in'] = $attendance->check_in ? \Carbon\Carbon::parse($attendance->check_in)->timezone('Asia/Karachi')->format('g:i A') : null;
+            $data['check_out'] = $attendance->check_out ? \Carbon\Carbon::parse($attendance->check_out)->timezone('Asia/Karachi')->format('g:i A') : null;
             return $data;
         });
 
@@ -55,8 +55,8 @@ class AttendanceController extends Controller
             ->get()
             ->map(function($attendance) {
                 $data = $attendance->toArray();
-                $data['check_in'] = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
-                $data['check_out'] = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+                $data['check_in'] = $attendance->check_in ? \Carbon\Carbon::parse($attendance->check_in)->timezone('Asia/Karachi')->format('g:i A') : null;
+                $data['check_out'] = $attendance->check_out ? \Carbon\Carbon::parse($attendance->check_out)->timezone('Asia/Karachi')->format('g:i A') : null;
                 return $data;
             });
 
@@ -81,8 +81,8 @@ class AttendanceController extends Controller
         }
 
         $data = $attendance->toArray();
-        $data['check_in'] = $attendance->check_in ? $attendance->check_in->timezone('Asia/Karachi')->format('g:i A') : null;
-        $data['check_out'] = $attendance->check_out ? $attendance->check_out->timezone('Asia/Karachi')->format('g:i A') : null;
+        $data['check_in'] = $attendance->check_in ? \Carbon\Carbon::parse($attendance->check_in)->timezone('Asia/Karachi')->format('g:i A') : null;
+        $data['check_out'] = $attendance->check_out ? \Carbon\Carbon::parse($attendance->check_out)->timezone('Asia/Karachi')->format('g:i A') : null;
 
         return response()->json([
             'status' => 'success',
@@ -184,24 +184,26 @@ class AttendanceController extends Controller
         $year = $request->year ?? now()->year;
 
         $attendances = Attendance::where('user_id', $user->id)
-            ->whereMonth('created_at', $month)
-            ->whereYear('created_at', $year)
+            ->whereMonth('date', $month)
+            ->whereYear('date', $year)
             ->get();
 
         $stats = [
             'total_days' => $attendances->count(),
             'present_days' => $attendances->whereNotNull('check_in')->count(),
             'absent_days' => $attendances->whereNull('check_in')->count(),
-            'late_arrivals' => $attendances->filter(fn($a) =>
-                $a->check_in && $a->check_in->format('H:i') > '09:15'
-            )->count(),
-            'total_hours' => $attendances->sum(fn($a) =>
-                $a->check_in && $a->check_out
-                    ? $a->check_in->diffInHours($a->check_out)
-                    : 0
-            ),
+            'late_arrivals' => $attendances->filter(function($a) {
+                return $a->check_in && \Carbon\Carbon::parse($a->check_in)->format('H:i') > '09:15';
+            })->count(),
+            'total_hours' => $attendances->sum(function($a) {
+                return $a->check_in && $a->check_out
+                    ? \Carbon\Carbon::parse($a->check_in)->diffInHours(\Carbon\Carbon::parse($a->check_out))
+                    : 0;
+            }),
             'avg_hours_per_day' => $attendances->whereNotNull('check_out')
-                ->avg(fn($a) => $a->check_in->diffInHours($a->check_out)) ?? 0,
+                ->avg(function($a) {
+                    return \Carbon\Carbon::parse($a->check_in)->diffInHours(\Carbon\Carbon::parse($a->check_out));
+                }) ?? 0,
         ];
 
         $stats['attendance_rate'] = $stats['total_days'] > 0
@@ -264,8 +266,9 @@ class AttendanceController extends Controller
             ]);
 
             $responseData = $attendance->toArray();
-            $responseData['check_in_time_formatted'] = $attendance->check_in->timezone('Asia/Karachi')->format('g:i A');
-            $responseData['check_in'] = $attendance->check_in->timezone('Asia/Karachi')->format('g:i A'); // Override for app display
+            $checkInParsed = \Carbon\Carbon::parse($attendance->check_in)->timezone('Asia/Karachi');
+            $responseData['check_in_time_formatted'] = $checkInParsed->format('g:i A');
+            $responseData['check_in'] = $checkInParsed->format('g:i A'); // Override for app display
 
             return response()->json([
                 'status' => 'success',
@@ -289,27 +292,46 @@ class AttendanceController extends Controller
 
             $attendance = Attendance::where('user_id', $user->id)
                 ->whereDate('date', today())
-                ->whereNull('check_out')
                 ->first();
 
             if (!$attendance) {
-                return response()->json(['error' => 'No active record'], 404);
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'No active record found for today.'
+                ], 200);
+            }
+            
+            if ($attendance->check_out_count >= 4) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Checkout limit reached for today'
+                ], 200);
             }
 
             $checkOutTime = now();
-            $hours = $attendance->check_in->diffInHours($checkOutTime);
+            
+            // Safe parse in case check_in is returned as a string
+            $checkInTime = \Carbon\Carbon::parse($attendance->check_in);
+            $hours = round($checkInTime->floatDiffInHours($checkOutTime), 2);
+            
+            $newCount = ($attendance->check_out_count ?? 0) + 1;
 
             $attendance->update([
                 'check_out' => $checkOutTime,
-                'total_hours' => $hours
+                'total_hours' => $hours,
+                'check_out_count' => $newCount
             ]);
+            
+            $remaining = 4 - $newCount;
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Check-out successful. You worked for ' . $hours . ' hours today.',
+                'message' => "Check-out successful. You have $remaining checkouts remaining for today.",
+                'remaining_checkouts' => $remaining,
                 'data' => [
                     'hours_worked' => $hours,
                     'check_out_time' => $checkOutTime->timezone('Asia/Karachi')->format('g:i A'),
+                    'remaining_checkouts' => $remaining
                 ]
             ], 200);
         } catch (\Exception $e) {

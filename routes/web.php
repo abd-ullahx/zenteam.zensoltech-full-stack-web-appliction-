@@ -133,6 +133,13 @@ Route::middleware(['auth', 'role:employee,candidate', 'profile.complete'])->pref
     Route::post('/chat/{projectId}/send', [App\Http\Controllers\ProjectChatController::class, 'sendMessage'])->name('chat.send');
     Route::post('/chat/{projectId}/upload', [App\Http\Controllers\ProjectChatController::class, 'uploadAttachment'])->name('chat.upload');
     Route::post('/chat/{projectId}/typing', [App\Http\Controllers\ProjectChatController::class, 'sendTyping'])->name('chat.typing');
+    // UI Routes for Tasks and Reports
+    // UI Routes for Tasks and Reports
+    Route::get('/tasks/create', [App\Http\Controllers\Employee\DailyTaskController::class, 'create'])->name('tasks.create');
+    Route::post('/tasks/store', [App\Http\Controllers\Employee\DailyTaskController::class, 'store'])->name('tasks.store');
+    
+    Route::get('/reports/monthly', [App\Http\Controllers\Employee\MonthlyProgressReportController::class, 'index'])->name('reports.monthly.index');
+    Route::get('/reports/monthly/{id}', [App\Http\Controllers\Employee\MonthlyProgressReportController::class, 'show'])->name('reports.monthly.show');
 });
 
 // Manager Routes
@@ -168,6 +175,17 @@ Route::middleware(['auth', 'role:manager', 'profile.complete'])->prefix('project
     Route::get('/notifications/list', [App\Http\Controllers\ProjectManager\NotificationController::class, 'index'])->name('notifications.list');
     Route::post('/notifications/{notification}/mark-as-read', [App\Http\Controllers\ProjectManager\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
     Route::post('/notifications/mark-all-as-read', [App\Http\Controllers\ProjectManager\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
+
+    // Daily Tasks Routes
+    Route::get('/tasks', [App\Http\Controllers\ProjectManager\DailyTaskController::class, 'index'])->name('tasks.index');
+    Route::post('/tasks/{id}/approve', [App\Http\Controllers\ProjectManager\DailyTaskController::class, 'approve'])->name('tasks.approve');
+
+    // Monthly Progress Report Routes
+    Route::get('/reports/progress', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'index'])->name('reports.progress');
+    Route::get('/reports/progress/create', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'create'])->name('reports.progress.create');
+    Route::get('/reports/progress/search', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'search'])->name('reports.progress.search');
+    Route::post('/reports/progress', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'store'])->name('reports.progress.store');
+    Route::get('/reports/progress/{id}', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'show'])->name('reports.progress.show');
 });
 
 // HR Routes
@@ -239,6 +257,8 @@ Route::middleware(['auth', 'role:hr', 'profile.complete'])->prefix('hr')->name('
     Route::get('/attendance-summary', [App\Http\Controllers\HR\DashboardController::class, 'attendanceSummary'])->name('attendance.summary');
     // Reports Routes
     Route::get('/reports', [App\Http\Controllers\HR\DashboardController::class, 'reports'])->name('reports');
+    Route::get('/reports/monthly', [App\Http\Controllers\HR\MonthlyProgressReportController::class, 'index'])->name('reports.monthly.index');
+    Route::get('/reports/monthly/{id}', [App\Http\Controllers\HR\MonthlyProgressReportController::class, 'show'])->name('reports.monthly.show');
     
     // Notifications Routes
     Route::get('/notifications', [App\Http\Controllers\HR\NotificationController::class, 'index'])->name('notifications');

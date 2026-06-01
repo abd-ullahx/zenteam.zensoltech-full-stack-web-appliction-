@@ -15,6 +15,7 @@ return new class extends Migration
             $table->date('date');
             $table->dateTime('check_in')->nullable();
             $table->dateTime('check_out')->nullable();
+            $table->integer('check_out_count')->default(0);
             $table->decimal('total_hours', 5, 2)->nullable();
             $table->decimal('latitude', 10, 8)->nullable();
             $table->decimal('longitude', 11, 8)->nullable();
