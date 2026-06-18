@@ -25,6 +25,7 @@ class EmployeeProfile extends Model
         'date_of_birth',
         'cnic',
         'nationality',
+        'base_salary',
     ];
 
     /**

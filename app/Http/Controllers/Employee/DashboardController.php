@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\Project;
 use App\Models\LeaveRequest;
 use App\Models\AttendanceCorrection;
+use App\Models\Holiday;
 
 use App\Models\JobApplication;
 use App\Models\Interview;
@@ -106,6 +107,9 @@ class DashboardController extends Controller
         // Get recent activities for the dashboard
         $recentActivities = $this->getRecentActivities($userId);
 
+        // Get company holidays (upcoming first, then past)
+        $holidays = Holiday::orderBy('start_date', 'asc')->get();
+
         return view('employee.dashboard', compact(
             'todayAttendance',
             'assignedProjects',
@@ -116,7 +120,8 @@ class DashboardController extends Controller
             'chartData',
             'dashboardStats',
             'quickActions',
-            'recentActivities'
+            'recentActivities',
+            'holidays'
         ));
     }
     

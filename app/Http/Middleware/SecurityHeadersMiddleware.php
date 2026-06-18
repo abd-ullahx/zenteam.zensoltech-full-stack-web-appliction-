@@ -32,7 +32,17 @@ class SecurityHeadersMiddleware
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         
         // Content Security Policy - added cdn.tailwindcss.com, js.pusher.com, unpkg.com for Laravel Reverb/WebSockets
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://js.pusher.com https://unpkg.com https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net https://js.pusher.com https://cdn.tailwindcss.com ws://127.0.0.1:8000 wss://127.0.0.1:8000 http://127.0.0.1:8000 ws://192.168.1.6:8000 wss://192.168.1.6:8000 http://192.168.1.6:8000 ws://192.168.1.8:8000 wss://192.168.1.8:8000 http://192.168.1.8:8000 ws://192.168.1.11:8000 wss://192.168.1.11:8000 http://192.168.1.11:8000 ws://192.168.18.57:8000 wss://192.168.18.57:8000 http://192.168.18.57:8000;");
+        $host = $request->getHost();
+        $dynamicConnectSrc = "ws://{$host} wss://{$host} ws://{$host}:* wss://{$host}:* http://{$host}:* https://{$host}:*";
+        
+        $csp = "default-src 'self'; " .
+               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://js.pusher.com https://unpkg.com https://cdn.tailwindcss.com; " .
+               "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; " .
+               "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; " .
+               "img-src 'self' data: https:; " .
+               "connect-src 'self' https://cdn.jsdelivr.net https://js.pusher.com https://cdn.tailwindcss.com {$dynamicConnectSrc} ws://127.0.0.1:8000 wss://127.0.0.1:8000 http://127.0.0.1:8000 ws://192.168.1.6:8000 wss://192.168.1.6:8000 http://192.168.1.6:8000 ws://192.168.1.8:8000 wss://192.168.1.8:8000 http://192.168.1.8:8000 ws://192.168.1.11:8000 wss://192.168.1.11:8000 http://192.168.1.11:8000 ws://192.168.18.57:8000 wss://192.168.18.57:8000 http://192.168.18.57:8000;";
+
+        $response->headers->set('Content-Security-Policy', $csp);
         
         // HSTS (HTTPS Strict Transport Security)
         if (config('app.env') === 'production') {

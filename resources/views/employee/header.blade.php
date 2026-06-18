@@ -84,6 +84,13 @@
             'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"></path><path d="M8 10v4"></path><path d="M12 10v2"></path><path d="M16 10v6"></path></svg>',
             'role' => 'employee',
         ],
+        'complaints' => [
+            'route' => 'employee.complaints.index',
+            'activeRoutes' => ['employee.complaints.*'],
+            'label' => 'Complaints',
+            'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M12 4h9"></path><path d="M4 9h16"></path><path d="M4 15h16"></path><path d="M3 4h.01"></path><path d="M3 20h.01"></path></svg>',
+            'role' => 'employee',
+        ],
         'add_new_task' => [
             'route' => 'employee.tasks.create',
             'activeRoutes' => ['employee.tasks.create'],
@@ -283,11 +290,11 @@
 </script>
 
 <!-- Shared UI Utilities -->
-<script src="{{ asset('js/shared/ui-utils.js') }}"></script>
+<script src="{{ asset('js/shared/ui-utils.js') }}?v=1.0.1"></script>
 <!-- Shared Notification JS -->
-<script src="{{ asset('js/shared/notifications.js') }}"></script>
+<script src="{{ asset('js/shared/notifications.js') }}?v=1.0.1"></script>
 <!-- Employee Panel JS -->
-<script src="{{ asset('js/employee.js') }}"></script>
+<script src="{{ asset('js/employee.js') }}?v=1.0.1"></script>
 
 <!-- Real-time Clock Script -->
 <script>

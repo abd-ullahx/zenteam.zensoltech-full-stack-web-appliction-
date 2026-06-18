@@ -22,6 +22,13 @@
             'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="m9 15 2 2 4-4"></path></svg>',
             'role' => null,
         ],
+        'complaints' => [
+            'route' => 'hr.complaints.index',
+            'activeRoutes' => ['hr.complaints.*'],
+            'label' => 'Complaints',
+            'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M12 4h9"></path><path d="M4 9h16"></path><path d="M4 15h16"></path><path d="M3 4h.01"></path><path d="M3 20h.01"></path></svg>',
+            'role' => null,
+        ],
         'job_postings' => [
             'route' => 'hr.job-postings',
             'activeRoutes' => ['hr.job-postings'],
@@ -69,6 +76,20 @@
             'activeRoutes' => ['hr.reports.monthly.*'],
             'label' => 'Monthly Reports',
             'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>',
+            'role' => null,
+        ],
+        'salaries' => [
+            'route' => 'hr.salaries.index',
+            'activeRoutes' => ['hr.salaries.index'],
+            'label' => 'Salaries',
+            'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="2" y2="22"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
+            'role' => null,
+        ],
+        'salary_reports' => [
+            'route' => 'hr.salaries.reports',
+            'activeRoutes' => ['hr.salaries.reports'],
+            'label' => 'Salary Reports',
+            'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>',
             'role' => null,
         ],
     ];
@@ -195,11 +216,11 @@
 <script src="https://unpkg.com/laravel-echo@1.15.3/dist/echo.iife.js"></script>
 
 <!-- Shared UI Utilities -->
-<script src="{{ asset('js/shared/ui-utils.js') }}"></script>
+<script src="{{ asset('js/shared/ui-utils.js') }}?v=1.0.1"></script>
 <!-- Shared Notification JS -->
-<script src="{{ asset('js/shared/notifications.js') }}"></script>
+<script src="{{ asset('js/shared/notifications.js') }}?v=1.0.1"></script>
 <!-- HR Panel JS -->
-<script src="{{ asset('js/hr.js') }}"></script>
+<script src="{{ asset('js/hr.js') }}?v=1.0.1"></script>
 
 <!-- Real-time Clock Script -->
 <script>

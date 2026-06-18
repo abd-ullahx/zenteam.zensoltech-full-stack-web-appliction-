@@ -8,14 +8,105 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h3 class="fw-bold text-dark mb-1">Monthly Progress Reports</h3>
-            <p class="text-secondary small mb-0">Search by employee name and month to view evaluation records.</p>
+            <p class="text-secondary small mb-0">Manage employee evaluations, complaints, and HR responses.</p>
         </div>
     </div>
 
-    {{-- Filter Card --}}
+    {{-- Alerts --}}
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4" role="alert">
+            <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    {{-- ==================== PENDING COMPLAINTS SECTION ==================== --}}
+    @if($pendingComplaints->count() > 0)
+    <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-5 border-danger animate__animated animate__fadeIn">
+        <div class="card-body p-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center bg-danger bg-opacity-10" style="width:48px; height:48px;">
+                    <i class="fas fa-exclamation-triangle text-danger fa-lg"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold text-danger mb-0">
+                        {{ $pendingComplaints->count() }} Pending Complaint{{ $pendingComplaints->count() > 1 ? 's' : '' }} Awaiting HR Response
+                    </h5>
+                    <p class="text-muted small mb-0">These employees have disputed their monthly evaluation. Respond to resolve the complaint.</p>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 bg-white rounded-3 overflow-hidden">
+                    <thead class="bg-danger bg-opacity-10 text-muted small text-uppercase">
+                        <tr>
+                            <th class="ps-4">Employee</th>
+                            <th>Report Month</th>
+                            <th>Complaint Filed</th>
+                            <th>Complaint Preview</th>
+                            <th class="text-end pe-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pendingComplaints as $complaint)
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="emp-avatar-sm">
+                                        @if($complaint->employee && $complaint->employee->profile_photo)
+                                            <img src="{{ $complaint->employee->profile_photo_url }}" alt="Profile">
+                                        @else
+                                            {{ substr($complaint->employee->name ?? '?', 0, 1) }}
+                                        @endif
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold small">{{ $complaint->employee->name ?? 'Unknown' }}</div>
+                                        <div class="text-muted" style="font-size:0.72rem">{{ $complaint->employee->email ?? '' }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small fw-semibold">{{ \Carbon\Carbon::createFromFormat('Y-m', $complaint->report_month)->format('F Y') }}</td>
+                            <td class="small text-muted">{{ \Carbon\Carbon::parse($complaint->complained_at)->format('d M Y') }}</td>
+                            <td>
+                                <span class="small text-dark" style="max-width:200px; display:inline-block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ $complaint->complaint }}">
+                                    {{ $complaint->complaint }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="{{ route('hr.reports.monthly.show', $complaint->id) }}" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold shadow-sm">
+                                    <i class="fas fa-reply me-1"></i> Respond
+                                </a>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @else
+    <div class="alert alert-success border-0 bg-success bg-opacity-10 text-success rounded-3 mb-4 d-flex align-items-center gap-2">
+        <i class="fas fa-check-double fa-lg"></i>
+        <div>
+            <strong>No pending complaints!</strong> All employee complaints have been addressed.
+        </div>
+    </div>
+    @endif
+
+    {{-- ==================== EVALUATED REPORTS SECTION ==================== --}}
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-4">
-            <form method="GET" action="{{ route('hr.reports.monthly.index') }}" id="filterForm">
+            <h5 class="fw-bold text-dark mb-3"><i class="fas fa-file-alt me-2 text-primary"></i>Evaluated Monthly Reports</h5>
+
+            {{-- Filter Form --}}
+            <form method="GET" action="{{ route('hr.reports.monthly.index') }}" id="filterForm" class="mb-4">
                 <div class="row g-3 align-items-end">
                     {{-- Employee Search --}}
                     <div class="col-md-5">
@@ -50,7 +141,7 @@
                     {{-- Buttons --}}
                     <div class="col-md-3 d-flex gap-2">
                         <button type="submit" class="btn btn-primary rounded-3 flex-grow-1 fw-bold shadow-sm" style="height:42px;">
-                            <i class="fas fa-search me-2"></i>Search
+                            <i class="fas fa-search me-2"></i>Filter
                         </button>
                         <a href="{{ route('hr.reports.monthly.index') }}" class="btn btn-light border rounded-3 fw-bold shadow-sm" style="height:42px; min-width:42px;" title="Reset">
                             <i class="fas fa-undo"></i>
@@ -58,24 +149,8 @@
                     </div>
                 </div>
             </form>
-        </div>
-    </div>
 
-    {{-- Results --}}
-    @if(!$filtersApplied)
-    {{-- Default empty state --}}
-    <div class="empty-state-box">
-        <div class="empty-state-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" stroke="#94a3b8" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        </div>
-        <h5 class="fw-bold text-muted">Search to view reports</h5>
-        <p class="text-muted small">Enter an employee name, email, or select a month above and click <strong>Search</strong>.</p>
-    </div>
-
-    @else
-    {{-- Results Table --}}
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-0">
+            {{-- Results Table --}}
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="bg-light text-muted small text-uppercase">
@@ -89,7 +164,7 @@
                             <th>Interpersonal</th>
                             <th>Work Habits</th>
                             <th>Evaluated By</th>
-                            <th>Submitted On</th>
+                            <th>Complaint</th>
                             <th class="text-end pe-4">Actions</th>
                         </tr>
                     </thead>
@@ -129,7 +204,19 @@
                             <td>
                                 <div class="small fw-semibold">{{ $report->manager->name ?? 'Unknown' }}</div>
                             </td>
-                            <td class="small text-muted">{{ $report->created_at->format('M d, Y') }}</td>
+                            <td>
+                                @if($report->complaint && !$report->hr_response)
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1">
+                                        <i class="fas fa-exclamation-circle me-1"></i> Pending
+                                    </span>
+                                @elseif($report->complaint && $report->hr_response)
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1">
+                                        <i class="fas fa-check-circle me-1"></i> Resolved
+                                    </span>
+                                @else
+                                    <span class="text-muted small">—</span>
+                                @endif
+                            </td>
                             <td class="text-end pe-4">
                                 <a href="{{ route('hr.reports.monthly.show', $report->id) }}" class="btn btn-sm btn-outline-primary rounded-sm">
                                     View
@@ -140,8 +227,8 @@
                         <tr>
                             <td colspan="11" class="text-center py-5 text-muted">
                                 <i class="fas fa-file-alt fa-3x mb-3 opacity-25"></i>
-                                <h5>No reports found.</h5>
-                                <p class="small">No records match the selected filters.</p>
+                                <h5>No evaluated reports found.</h5>
+                                <p class="small">No records match the selected filters. Reports appear here after managers evaluate them.</p>
                             </td>
                         </tr>
                         @endforelse
@@ -155,14 +242,12 @@
         </div>
         @endif
     </div>
-    @endif
 
 </div>
 
 <style>
     .hover-lift { transition: all 0.3s ease; }
     .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important; }
-    .transition-all { transition: all 0.3s ease; }
 
     /* Filter Search Styles */
     .filter-search-wrapper { position: relative; }
@@ -203,21 +288,5 @@
         flex-shrink: 0; overflow: hidden;
     }
     .emp-avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
-
-    /* Empty state */
-    .empty-state-box {
-        border: 2px dashed #e2e8f0;
-        border-radius: 1rem;
-        padding: 60px 20px;
-        text-align: center;
-        color: #94a3b8;
-    }
-    .empty-state-icon {
-        width: 72px; height: 72px;
-        background: #f1f5f9;
-        border-radius: 50%;
-        display: inline-flex; align-items: center; justify-content: center;
-        margin-bottom: 16px;
-    }
 </style>
 @endsection

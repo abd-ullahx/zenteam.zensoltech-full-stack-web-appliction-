@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <link rel="stylesheet" href="{{ asset('css/manager.css') }}">
     <title>Monthly Evaluations - ZenTeams</title>
     <style>
@@ -125,19 +126,105 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h3 class="fw-bold text-dark mb-1">Monthly Evaluations</h3>
-                <p class="text-secondary small mb-0">Search by employee and month to view evaluation records.</p>
+                <p class="text-secondary small mb-0">Evaluate employee monthly reports and view evaluation history.</p>
             </div>
-            <div>
-                <a href="{{ route('manager.reports.progress.create') }}" class="btn btn-primary fw-bold shadow-sm rounded-pill px-4 hover-lift">
-                    <i class="fa fa-plus me-2"></i>Create Report
+            <div class="d-flex gap-2">
+                <a href="{{ route('manager.tasks.index') }}" class="btn btn-outline-primary fw-bold rounded-pill px-3 hover-lift">
+                    <i class="fas fa-tasks me-2"></i>Daily Tasks
                 </a>
             </div>
         </div>
 
-        {{-- Filter Card --}}
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
+        {{-- ==================== PENDING EVALUATIONS SECTION ==================== --}}
+        @if($pendingReports->count() > 0)
+        <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-5 border-warning animate__animated animate__fadeIn">
             <div class="card-body p-4">
-                <form method="GET" action="{{ route('manager.reports.progress') }}" id="filterForm">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning bg-opacity-10" style="width:48px; height:48px;">
+                        <i class="fas fa-star-half-alt text-warning fa-lg"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <span class="badge bg-danger rounded-pill me-2">{{ $pendingReports->count() }}</span>
+                            Employee Report{{ $pendingReports->count() > 1 ? 's' : '' }} Awaiting Your Evaluation
+                        </h5>
+                        <p class="text-muted small mb-0">These employees submitted their monthly reports. Review their daily tasks and assign scores.</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 bg-white rounded-3 overflow-hidden">
+                        <thead class="bg-warning bg-opacity-10 text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-4">Employee</th>
+                                <th>Report Month</th>
+                                <th>Daily Tasks Count</th>
+                                <th>Submitted On</th>
+                                <th>Status</th>
+                                <th class="text-end pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($pendingReports as $p_report)
+                            @php
+                                [$py, $pm] = explode('-', $p_report->report_month);
+                                $taskCount = \App\Models\DailyTask::where('user_id', $p_report->employee_id)
+                                    ->whereYear('date', $py)->whereMonth('date', $pm)->count();
+                            @endphp
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="emp-avatar-sm" style="width:36px;height:36px;">
+                                            @if($p_report->employee && $p_report->employee->profile_photo)
+                                                <img src="{{ $p_report->employee->profile_photo_url }}" alt="Profile">
+                                            @else
+                                                {{ substr($p_report->employee->name ?? '?', 0, 1) }}
+                                            @endif
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold small">{{ $p_report->employee->name ?? 'Unknown' }}</div>
+                                            <div class="text-muted" style="font-size:0.72rem">{{ $p_report->employee->email ?? '' }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small fw-semibold">{{ \Carbon\Carbon::createFromFormat('Y-m', $p_report->report_month)->format('F Y') }}</td>
+                                <td>
+                                    <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3">
+                                        <i class="fas fa-tasks me-1"></i> {{ $taskCount }} task{{ $taskCount != 1 ? 's' : '' }}
+                                    </span>
+                                </td>
+                                <td class="small text-muted">{{ $p_report->created_at->format('M d, Y') }}</td>
+                                <td>
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-3 py-1">
+                                        ⏳ Awaiting Evaluation
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="{{ route('manager.reports.progress.evaluate', $p_report->id) }}" class="btn btn-sm btn-warning fw-bold rounded-pill px-3 shadow-sm hover-lift text-dark">
+                                        <i class="fas fa-star-half-alt me-1"></i> Evaluate Now
+                                    </a>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        @else
+        <div class="alert alert-success border-0 bg-success bg-opacity-10 text-success rounded-3 mb-4 d-flex align-items-center gap-2">
+            <i class="fas fa-check-double fa-lg"></i>
+            <div><strong>All caught up!</strong> No monthly reports are currently awaiting your evaluation.</div>
+        </div>
+        @endif
+
+        {{-- ==================== EVALUATION HISTORY ==================== --}}
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-dark mb-4"><i class="fas fa-history me-2 text-primary"></i>Evaluation History</h5>
+
+                {{-- Filter Card --}}
+                <form method="GET" action="{{ route('manager.reports.progress') }}" id="filterForm" class="mb-4">
                     {{-- Hidden employee_id submitted with form --}}
                     <input type="hidden" name="employee_id" id="filterEmployeeId" value="{{ request('employee_id') }}">
 
@@ -204,24 +291,20 @@
                         </div>
                     </div>
                 </form>
-            </div>
-        </div>
 
-        {{-- Results --}}
-        @if(!$filtersApplied)
-        {{-- Default empty state --}}
-        <div class="empty-state-box">
-            <div class="empty-state-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" stroke="#94a3b8" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            </div>
-            <h5 class="fw-bold text-muted">Search to view evaluations</h5>
-            <p class="text-muted small">Select an employee, a month, or both above and click <strong>Search</strong>.</p>
-        </div>
+                {{-- Results --}}
+                @if(!$filtersApplied)
+                {{-- Default empty state --}}
+                <div class="empty-state-box">
+                    <div class="empty-state-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" stroke="#94a3b8" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    </div>
+                    <h5 class="fw-bold text-muted">Search to view past evaluations</h5>
+                    <p class="text-muted small">Select an employee, a month, or both above and click <strong>Search</strong>.</p>
+                </div>
 
-        @else
-        {{-- Results Table --}}
-        <div class="card border-0 shadow-sm rounded-4">
-            <div class="card-body p-0">
+                @else
+                {{-- Results Table --}}
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="bg-light text-muted small text-uppercase">
@@ -290,14 +373,14 @@
                         </tbody>
                     </table>
                 </div>
+                @if(method_exists($reports, 'hasPages') && $reports->hasPages())
+                <div class="border-top pt-3 mt-3">
+                    {{ $reports->appends(request()->query())->links() }}
+                </div>
+                @endif
+                @endif
             </div>
-            @if(method_exists($reports, 'hasPages') && $reports->hasPages())
-            <div class="card-footer bg-white border-0 py-3">
-                {{ $reports->appends(request()->query())->links() }}
-            </div>
-            @endif
         </div>
-        @endif
 
     </div>{{-- container-fluid --}}
     </main>

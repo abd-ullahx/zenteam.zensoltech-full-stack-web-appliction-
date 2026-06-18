@@ -32,9 +32,9 @@ function initCreateModalTeamMembers() {
     const searchInput = document.getElementById('employeeSearch');
     const employeeList = document.getElementById('employeeList');
     const employeeItems = document.querySelectorAll('.employee-item');
-    const selectedEmployeesList = document.getElementById('editSelectedEmployeesList');
+    const selectedEmployeesList = document.getElementById('selectedEmployeesList');
     
-    if (!searchInput || !employeeList) return;
+    if (!searchInput || !employeeList || !selectedEmployeesList) return;
     
     // Cache employee data
     const employeeData = [];
@@ -50,19 +50,22 @@ function initCreateModalTeamMembers() {
     
     // Store selected employees
     const selectedEmployees = new Map();
+    window.projectSelectedEmployees = selectedEmployees;
     
     // Search functionality
     searchInput.addEventListener('input', function() {
         const searchTerm = this.value.toLowerCase().trim();
         
         if (searchTerm === '') {
-            employeeList.style.display = 'none';
+            employeeList.style.display = 'block';
+            employeeData.forEach(emp => {
+                emp.element.style.display = selectedEmployees.has(emp.id) ? 'none' : 'block';
+            });
         } else {
             employeeList.style.display = 'block';
             
             let hasResults = false;
             employeeData.forEach(emp => {
-                // Skip if already selected
                 if (selectedEmployees.has(emp.id)) {
                     emp.element.style.display = 'none';
                     return;
@@ -79,6 +82,10 @@ function initCreateModalTeamMembers() {
                 employeeList.style.display = 'none';
             }
         }
+    });
+    
+    searchInput.addEventListener('focus', function() {
+        employeeList.style.display = 'block';
     });
     
     // Checkbox change listeners - use event delegation
@@ -134,12 +141,16 @@ function removeEmployee(employeeId) {
         checkbox.checked = false;
         checkbox.closest('.employee-item').style.display = 'block';
     }
+    
+    if (window.projectSelectedEmployees instanceof Map) {
+        window.projectSelectedEmployees.delete(employeeId);
+    }
+    
     updateSelectedCount();
     
     // Refresh the display - find and remove the badge
     const selectedList = document.getElementById('selectedEmployeesList');
     if (selectedList) {
-        // Rebuild the list
         const checkboxes = document.querySelectorAll('.employee-item input[type="checkbox"]:checked');
         selectedList.innerHTML = '';
         checkboxes.forEach(cb => {

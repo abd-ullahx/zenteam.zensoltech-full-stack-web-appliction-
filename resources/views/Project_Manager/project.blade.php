@@ -253,19 +253,21 @@
                                     <span class="input-group-text bg-light border-light"><i class="fas fa-search small text-muted"></i></span>
                                     <input type="text" id="employeeSearch" class="form-control border-light bg-light" placeholder="Search talent pool...">
                                 </div>
+                                <div class="small text-muted mt-2">Scroll or search to select team members for this project.</div>
                             </div>
                         </div>
-                        <div class="pro-table-container p-2 mb-3" id="employeeList" style="display: none; max-height: 200px; overflow-y: auto;">
+                        <div class="pro-table-container p-2 mb-3" id="employeeList" style="max-height: 200px; overflow-y: auto;">
                             @foreach($employees as $employee)
-                                <div class="employee-item p-2 rounded-3 hover-bg-light cursor-pointer" data-id="{{ $employee->id }}" data-name="{{ strtolower($employee->name) }}" data-emp-name="{{ $employee->name }}">
+                                <div class="employee-item p-2 rounded-3 hover-bg-light cursor-pointer" data-id="{{ $employee->id }}" data-name="{{ strtolower($employee->name) }}" data-emp-name="{{ $employee->name }}" data-department="{{ $employee->employeeProfile?->department ?? '' }}">
                                     <div class="form-check d-flex align-items-center gap-2">
-                                        <input class="form-check-input" type="checkbox" name="team_members[]" value="{{ $employee->id }}">
-                                        <label class="form-check-label fw-bold small">{{ $employee->name }}</label>
+                                        <input class="form-check-input" type="checkbox" name="team_members[]" value="{{ $employee->id }}" id="team_member_{{ $employee->id }}">
+                                        <label class="form-check-label fw-bold small" for="team_member_{{ $employee->id }}">{{ $employee->name }}</label>
                                     </div>
                                 </div>
                             @endforeach
                         </div>
                         <div id="selectedEmployeesList" class="d-flex flex-wrap gap-2"></div>
+                        <div class="small text-secondary mt-2">Selected team members: <span id="selectedCount">0</span></div>
                     </div>
                     <div class="modal-footer border-0 p-4 pt-0">
                         <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>

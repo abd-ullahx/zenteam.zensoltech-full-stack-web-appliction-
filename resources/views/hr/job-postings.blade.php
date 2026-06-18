@@ -123,13 +123,13 @@
                             </td>
                             <td>
                                 <div class="job-actions">
-                                    <button class="btn-job-action edit" data-bs-toggle="tooltip" title="Edit Job" onclick="jobPostingsManager.editJob({{ $job->id }})">
+                                    <button class="btn-job-action edit" data-bs-toggle="tooltip" title="Edit Job" data-job-id="{{ $job->id }}">
                                         <i class="fas fa-pen"></i>
                                     </button>
                                     <button class="btn-job-action toggle" data-bs-toggle="modal" data-bs-target="#toggleStatusModal{{ $job->id }}">
                                         <i class="fas fa-power-off"></i>
                                     </button>
-                                    <button class="btn-job-action" data-bs-toggle="tooltip" title="Duplicate Job" onclick="jobPostingsManager.duplicateJob({{ $job->id }})">
+                                    <button class="btn-job-action" data-bs-toggle="tooltip" title="Duplicate Job" data-job-id="{{ $job->id }}" data-action="duplicate">
                                         <i class="fas fa-copy"></i>
                                     </button>
                                     <button class="btn-job-action delete" data-bs-toggle="modal" data-bs-target="#deleteJobModal{{ $job->id }}">

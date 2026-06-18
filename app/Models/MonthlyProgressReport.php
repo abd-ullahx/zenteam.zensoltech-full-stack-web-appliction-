@@ -19,6 +19,16 @@ class MonthlyProgressReport extends Model
         'interpersonal_teamwork_marks',
         'basic_work_habits_marks',
         'feedback',
+        'status',
+        'complaint',
+        'hr_response',
+        'complained_at',
+        'hr_responded_at',
+    ];
+
+    protected $casts = [
+        'complained_at'   => 'datetime',
+        'hr_responded_at' => 'datetime',
     ];
 
     public function manager()

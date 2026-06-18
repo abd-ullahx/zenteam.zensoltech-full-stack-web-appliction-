@@ -100,12 +100,12 @@ class NotificationManager {
         }
         
         console.log('Initializing WebSocket...');
+        let retries = 0;
+        const maxRetries = 10;
         
         // Wait for Echo to be available
         const checkAndSubscribe = () => {
             if (this.webSocketSubscribed) return; // Double-check
-            
-            console.log('Checking Echo availability:', typeof window.Echo, 'Echo.socketId:', window.Echo?.socketId);
             
             if (typeof window.Echo !== 'undefined' && window.Echo.socketId) {
                 console.log('Echo available with socketId, subscribing to notifications');
@@ -119,9 +119,14 @@ class NotificationManager {
                 // Fallback to Pusher if Echo library not loaded
                 this.initializeEcho();
             } else {
-                console.log('Echo/Pusher not available, retrying in 1s...');
-                // Libraries not loaded yet, retry after delay
-                setTimeout(checkAndSubscribe, 1000);
+                retries++;
+                if (retries <= maxRetries) {
+                    console.log(`Echo/Pusher not available, retrying (${retries}/${maxRetries}) in 1s...`);
+                    // Libraries not loaded yet, retry after delay
+                    setTimeout(checkAndSubscribe, 1000);
+                } else {
+                    console.warn('Real-time notifications (Laravel Echo/Pusher) could not be loaded after multiple attempts. System will fallback to polling.');
+                }
             }
         };
         
@@ -164,7 +169,6 @@ class NotificationManager {
                 }
             });
             
-            // Add connection state listeners
             window.Echo.connector.pusher.connection.bind('connected', () => {
                 console.log('WebSocket connected successfully');
             });
@@ -175,6 +179,21 @@ class NotificationManager {
             
             window.Echo.connector.pusher.connection.bind('error', (error) => {
                 console.error('WebSocket connection error:', error);
+            });
+            
+            let connectionFailures = 0;
+            window.Echo.connector.pusher.connection.bind('state_change', (states) => {
+                if (states.current === 'connected') {
+                    connectionFailures = 0;
+                }
+                if (states.current === 'unavailable') {
+                    connectionFailures++;
+                    console.log(`WebSocket connection unavailable (attempt ${connectionFailures}/3)`);
+                    if (connectionFailures >= 3) {
+                        console.warn('WebSocket connection failed multiple times. Disconnecting real-time listener to prevent console spam.');
+                        window.Echo.disconnect();
+                    }
+                }
             });
             
             this.subscribeToNotifications();

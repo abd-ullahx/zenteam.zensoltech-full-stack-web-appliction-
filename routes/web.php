@@ -68,6 +68,7 @@ Route::middleware(['auth', 'role:employee,candidate', 'profile.complete'])->pref
     Route::get('/projects', [App\Http\Controllers\Employee\ProjectController::class, 'index'])->name('projects');
     Route::post('/apply-leave', [App\Http\Controllers\Employee\LeaveController::class, 'store'])->name('apply-leave.store');
 
+
     Route::get('/manual-attendance', [App\Http\Controllers\Employee\AttendanceController::class, 'manualAttendance'])->name('manual-attendance');
     Route::get('/progress-report', [App\Http\Controllers\Employee\DashboardController::class, 'progressReport'])->name('progress-report');
     Route::get('/recent-activities', [App\Http\Controllers\Employee\DashboardController::class, 'recentActivities'])->name('recent-activities');
@@ -140,6 +141,14 @@ Route::middleware(['auth', 'role:employee,candidate', 'profile.complete'])->pref
     
     Route::get('/reports/monthly', [App\Http\Controllers\Employee\MonthlyProgressReportController::class, 'index'])->name('reports.monthly.index');
     Route::get('/reports/monthly/{id}', [App\Http\Controllers\Employee\MonthlyProgressReportController::class, 'show'])->name('reports.monthly.show');
+    Route::post('/reports/monthly/submit', [App\Http\Controllers\Employee\MonthlyProgressReportController::class, 'submit'])->name('reports.monthly.submit');
+    Route::post('/reports/monthly/{id}/complain', [App\Http\Controllers\Employee\MonthlyProgressReportController::class, 'complain'])->name('reports.monthly.complain');
+    
+    // Complaints Routes - Employee
+    Route::get('/complaints', [App\Http\Controllers\Employee\ComplaintController::class, 'index'])->name('complaints.index');
+    Route::get('/complaints/create', [App\Http\Controllers\Employee\ComplaintController::class, 'create'])->name('complaints.create');
+    Route::post('/complaints', [App\Http\Controllers\Employee\ComplaintController::class, 'store'])->name('complaints.store');
+    Route::get('/complaints/{id}', [App\Http\Controllers\Employee\ComplaintController::class, 'show'])->name('complaints.show');
 });
 
 // Manager Routes
@@ -168,6 +177,9 @@ Route::middleware(['auth', 'role:manager', 'profile.complete'])->prefix('project
         Route::get('/', [App\Http\Controllers\ProjectManager\LeaveController::class, 'index'])->name('index');
         Route::post('/', [App\Http\Controllers\ProjectManager\LeaveController::class, 'store'])->name('store');
     });
+
+    // Holidays Route
+    Route::get('/holidays', [App\Http\Controllers\ProjectManager\HolidayController::class, 'index'])->name('holidays');
     
     // Notifications Routes
     Route::get('/notifications', [App\Http\Controllers\ProjectManager\NotificationController::class, 'show'])->name('notifications');
@@ -179,6 +191,8 @@ Route::middleware(['auth', 'role:manager', 'profile.complete'])->prefix('project
     // Daily Tasks Routes
     Route::get('/tasks', [App\Http\Controllers\ProjectManager\DailyTaskController::class, 'index'])->name('tasks.index');
     Route::post('/tasks/{id}/approve', [App\Http\Controllers\ProjectManager\DailyTaskController::class, 'approve'])->name('tasks.approve');
+    Route::post('/tasks/{id}/like', [App\Http\Controllers\ProjectManager\DailyTaskController::class, 'like'])->name('tasks.like');
+    Route::post('/tasks/{id}/comment', [App\Http\Controllers\ProjectManager\DailyTaskController::class, 'comment'])->name('tasks.comment');
 
     // Monthly Progress Report Routes
     Route::get('/reports/progress', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'index'])->name('reports.progress');
@@ -186,6 +200,14 @@ Route::middleware(['auth', 'role:manager', 'profile.complete'])->prefix('project
     Route::get('/reports/progress/search', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'search'])->name('reports.progress.search');
     Route::post('/reports/progress', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'store'])->name('reports.progress.store');
     Route::get('/reports/progress/{id}', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'show'])->name('reports.progress.show');
+    Route::get('/reports/progress/{id}/evaluate', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'evaluateForm'])->name('reports.progress.evaluate');
+    Route::post('/reports/progress/{id}/evaluate', [App\Http\Controllers\ProjectManager\MonthlyProgressReportController::class, 'evaluateStore'])->name('reports.progress.evaluate.store');
+    
+    // Complaints Routes - Manager
+    Route::get('/complaints', [App\Http\Controllers\ProjectManager\ComplaintController::class, 'index'])->name('complaints.index');
+    Route::get('/complaints/create', [App\Http\Controllers\ProjectManager\ComplaintController::class, 'create'])->name('complaints.create');
+    Route::post('/complaints', [App\Http\Controllers\ProjectManager\ComplaintController::class, 'store'])->name('complaints.store');
+    Route::get('/complaints/{id}', [App\Http\Controllers\ProjectManager\ComplaintController::class, 'show'])->name('complaints.show');
 });
 
 // HR Routes
@@ -259,6 +281,7 @@ Route::middleware(['auth', 'role:hr', 'profile.complete'])->prefix('hr')->name('
     Route::get('/reports', [App\Http\Controllers\HR\DashboardController::class, 'reports'])->name('reports');
     Route::get('/reports/monthly', [App\Http\Controllers\HR\MonthlyProgressReportController::class, 'index'])->name('reports.monthly.index');
     Route::get('/reports/monthly/{id}', [App\Http\Controllers\HR\MonthlyProgressReportController::class, 'show'])->name('reports.monthly.show');
+    Route::post('/reports/monthly/{id}/respond', [App\Http\Controllers\HR\MonthlyProgressReportController::class, 'respondToComplaint'])->name('reports.monthly.respond');
     
     // Notifications Routes
     Route::get('/notifications', [App\Http\Controllers\HR\NotificationController::class, 'index'])->name('notifications');
@@ -289,6 +312,25 @@ Route::middleware(['auth', 'role:hr', 'profile.complete'])->prefix('hr')->name('
     Route::get('/schedule-holidays', [App\Http\Controllers\HR\HolidayController::class, 'index'])->name('holidays');
     Route::post('/holidays', [App\Http\Controllers\HR\HolidayController::class, 'store'])->name('holidays.store');
     Route::delete('/holidays/{id}', [App\Http\Controllers\HR\HolidayController::class, 'destroy'])->name('holidays.destroy');
+    
+    // Complaints Routes - HR
+    Route::get('/complaints', [App\Http\Controllers\HR\ComplaintController::class, 'index'])->name('complaints.index');
+    Route::get('/complaints/{id}', [App\Http\Controllers\HR\ComplaintController::class, 'show'])->name('complaints.show');
+    Route::get('/complaints/{id}/download', [App\Http\Controllers\HR\ComplaintController::class, 'downloadEvidence'])->name('complaints.download');
+    Route::post('/complaints/{id}/assign', [App\Http\Controllers\HR\ComplaintController::class, 'assign'])->name('complaints.assign');
+    Route::post('/complaints/{id}/respond', [App\Http\Controllers\HR\ComplaintController::class, 'respond'])->name('complaints.respond');
+
+    // Salary Management Routes
+    Route::prefix('salaries')->name('salaries.')->group(function () {
+        Route::get('/', [App\Http\Controllers\HR\SalaryController::class, 'index'])->name('index');
+        Route::get('/data', [App\Http\Controllers\HR\SalaryController::class, 'getSalaryData'])->name('data');
+        Route::post('/generate', [App\Http\Controllers\HR\SalaryController::class, 'generate'])->name('generate');
+        Route::post('/update-base', [App\Http\Controllers\HR\SalaryController::class, 'updateBaseSalary'])->name('update-base');
+        Route::get('/{id}/details', [App\Http\Controllers\HR\SalaryController::class, 'showDetails'])->name('details');
+        Route::put('/{id}', [App\Http\Controllers\HR\SalaryController::class, 'update'])->name('update');
+        Route::post('/bulk-status', [App\Http\Controllers\HR\SalaryController::class, 'bulkUpdateStatus'])->name('bulk-status');
+        Route::get('/reports', [App\Http\Controllers\HR\SalaryController::class, 'reports'])->name('reports');
+    });
 });
 
 // Admin Routes

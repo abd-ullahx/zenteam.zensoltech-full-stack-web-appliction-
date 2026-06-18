@@ -16,7 +16,13 @@ class DailyTask extends Model
         'description',
         'challenges',
         'status',
-        'date'
+        'date',
+        'manager_comment',
+        'is_liked',
+    ];
+
+    protected $casts = [
+        'is_liked' => 'boolean',
     ];
 
     public function user()

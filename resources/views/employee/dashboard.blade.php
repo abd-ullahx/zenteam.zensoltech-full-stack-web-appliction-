@@ -122,25 +122,57 @@
                 </div>
             </div>
 
-            <!-- Leave Distribution Chart -->
+            <!-- Company Holidays -->
             <div class="col-lg-4 animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
                 <div class="card border-0 shadow-sm rounded-4 bg-white h-100 overflow-hidden">
-                    <div class="card-header bg-white border-0 py-3 px-4">
-                        <h5 class="fw-bold mb-0 text-dark">Leave Balance</h5>
-                        <small class="text-secondary opacity-75">Available vs Used days</small>
+                    <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold mb-0 text-dark">
+                                <i class="fas fa-umbrella-beach text-primary me-2"></i>Company Holidays
+                            </h5>
+                            <small class="text-secondary opacity-75">HR scheduled off days</small>
+                        </div>
+                        @php $upcomingCount = $holidays->filter(fn($h) => $h->start_date->isFuture() || $h->start_date->isToday())->count(); @endphp
+                        @if($upcomingCount > 0)
+                        <span class="badge bg-primary rounded-pill px-2">{{ $upcomingCount }} upcoming</span>
+                        @endif
                     </div>
-                    <div class="card-body px-4 pb-4 pt-0 d-flex flex-column">
-                        <div class="flex-grow-1 d-flex align-items-center justify-content-center mb-3">
-                            <div style="height: 200px; width: 100%;">
-                                <canvas id="leaveChart"></canvas>
+                    <div class="card-body px-3 pb-3 pt-0" style="max-height: 320px; overflow-y: auto;">
+                        @forelse($holidays as $holiday)
+                            @php
+                                $isUpcoming = $holiday->start_date->isFuture() || $holiday->start_date->isToday();
+                                $days = $holiday->start_date->diffInDays($holiday->end_date) + 1;
+                            @endphp
+                            <div class="d-flex align-items-center gap-3 py-2 border-bottom border-light">
+                                <!-- Mini calendar icon -->
+                                <div class="text-center rounded-3 flex-shrink-0 {{ $isUpcoming ? 'bg-primary bg-opacity-10 text-primary' : 'bg-light text-secondary' }}" style="min-width:52px; height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                                    <span class="text-uppercase fw-bold d-block" style="font-size:0.65rem; letter-spacing:0.5px; line-height:1;">{{ $holiday->start_date->format('M') }}</span>
+                                    <span class="fw-bold lh-1" style="font-size:1.1rem;">
+                                        @if($holiday->start_date->format('d') == $holiday->end_date->format('d'))
+                                            {{ $holiday->start_date->format('d') }}
+                                        @else
+                                            {{ $holiday->start_date->format('d') }}-{{ $holiday->end_date->format('d') }}
+                                        @endif
+                                    </span>
+                                </div>
+                                <!-- Info -->
+                                <div class="flex-grow-1 min-width-0">
+                                    <h6 class="fw-bold mb-0 small truncate {{ $isUpcoming ? 'text-dark' : 'text-secondary' }}">{{ $holiday->event_name }}</h6>
+                                    <div class="d-flex align-items-center gap-2 mt-1">
+                                        <span class="badge {{ $isUpcoming ? 'bg-success bg-opacity-10 text-success border border-success border-opacity-25' : 'bg-light text-secondary border' }} rounded-pill" style="font-size:0.65rem;">
+                                            {{ $isUpcoming ? 'Upcoming' : 'Past' }}
+                                        </span>
+                                        <span class="text-secondary" style="font-size:0.7rem;">{{ $days }} {{ $days == 1 ? 'day' : 'days' }}</span>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="mt-auto">
-                            <div class="d-flex justify-content-between align-items-center mb-2 p-2 rounded-3 bg-light">
-                                <span class="small fw-medium">Annual Leaves</span>
-                                <span class="badge bg-primary rounded-pill px-2">Available</span>
+                        @empty
+                            <div class="text-center py-5 text-muted">
+                                <i class="far fa-calendar-times fa-3x mb-3 d-block"></i>
+                                <p class="small fw-semibold mb-0">No holidays scheduled</p>
+                                <p class="extra-small">HR will post holidays here.</p>
                             </div>
-                        </div>
+                        @endforelse
                     </div>
                 </div>
             </div>
@@ -250,9 +282,6 @@
     window.employeeAttendanceLabels = @json($chartData['attendance']['labels']);
     window.employeeAttendancePresent = @json($chartData['attendance']['present']);
     window.employeeAttendanceAbsent = @json($chartData['attendance']['absent']);
-    window.employeeLeaveLabels = @json($chartData['leave']['labels']);
-    window.employeeLeaveAvailable = @json($chartData['leave']['available']);
-    window.employeeLeaveUsed = @json($chartData['leave']['used']);
     window.employeeWeeklyHoursLabels = @json($chartData['weeklyHours']['labels']);
     window.employeeWeeklyHoursData = @json($chartData['weeklyHours']['data']);
     @endif
@@ -293,32 +322,6 @@
                     scales: {
                         x: { grid: { display: false } },
                         y: { beginAtZero: true, grid: { borderDash: [5, 5] } }
-                    }
-                }
-            });
-        }
-
-        const ctxLeave = document.getElementById('leaveChart')?.getContext('2d');
-        if (ctxLeave) {
-            new Chart(ctxLeave, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Used', 'Remaining'],
-                    datasets: [{
-                        data: [
-                            window.employeeLeaveUsed.reduce((a, b) => a + b, 0),
-                            window.employeeLeaveAvailable.reduce((a, b) => a + b, 0)
-                        ],
-                        backgroundColor: ['#F59E0B', '#4F46E5'],
-                        borderWidth: 0,
-                        cutout: '75%'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
                     }
                 }
             });

@@ -85,7 +85,7 @@
                 $color = $colors[$index % count($colors)];
                 $isPast = $interview->scheduled_at->lt(now()->startOfDay()) && $interview->status === 'scheduled';
             @endphp
-            <div class="card border-0 shadow-sm mb-3 animate__animated animate__fadeInUp {{ $isPast ? 'border-start border-4 border-warning' : '' }}" style="animation-delay: {{ $index * 0.05 }}s">
+            <div class="card border-0 shadow-sm mb-3 animate__animated animate__fadeInUp {{ $isPast ? 'border-start border-4 border-warning' : '' }}" style="animation-delay: {{ $index * 0.05 }}s;">
                 <div class="card-body p-3">
                     <div class="row align-items-center">
                         <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">

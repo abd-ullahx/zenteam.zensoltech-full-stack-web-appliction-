@@ -20,7 +20,7 @@ class ProjectController extends Controller
         try {
             // Get user's assigned projects through the relationship
             $projects = $user->projects()
-                ->with(['createdBy'])
+                ->with(['createdBy', 'teamMembers'])
                 ->orderBy('projects.created_at', 'desc')
                 ->get();
             

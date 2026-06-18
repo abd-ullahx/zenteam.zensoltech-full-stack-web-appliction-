@@ -247,9 +247,25 @@ setInterval(updateHeaderClock, 60000);
 })();
 </script>
 
+<!-- User ID for WebSocket Authentication -->
+<script>
+    window.authenticatedUserId = {{ Auth::id() ?? 'null' }};
+</script>
+
+<!-- Laravel Echo for Real-time Notifications (Reverb) -->
+<script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.16.1/dist/echo.iife.js"></script>
+<script>
+    // Reverb configuration
+    window.reverbKey = '{{ env('REVERB_APP_KEY', 'reverb-key') }}';
+    window.reverbHost = '{{ env('REVERB_HOST', 'localhost') }}';
+    window.reverbPort = {{ env('REVERB_PORT', 8080) }};
+    window.reverbScheme = '{{ env('REVERB_SCHEME', 'http') }}';
+</script>
+
 <!-- Real Notifications System for Admin Panel -->
-<script src="{{ asset('js/shared/ui-utils.js') }}"></script>
-<script src="{{ asset('js/shared/notifications.js') }}"></script>
+<script src="{{ asset('js/shared/ui-utils.js') }}?v=1.0.1"></script>
+<script src="{{ asset('js/shared/notifications.js') }}?v=1.0.1"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     if (document.getElementById('notificationDropdown')) {

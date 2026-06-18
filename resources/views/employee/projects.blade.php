@@ -138,6 +138,20 @@
                                         </div>
                                     </div>
                                 </div>
+                                @if($project->teamMembers->isNotEmpty())
+                                <div class="row g-2 mt-3">
+                                    <div class="col-12">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            @foreach($project->teamMembers->take(4) as $member)
+                                                <span class="badge bg-light text-dark border">{{ $member->name }}</span>
+                                            @endforeach
+                                            @if($project->teamMembers->count() > 4)
+                                                <span class="badge bg-secondary text-white">+{{ $project->teamMembers->count() - 4 }} more</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                                @endif
                             </div>
                             
                             <div class="d-flex flex-lg-column gap-2 flex-shrink-0 align-items-stretch">

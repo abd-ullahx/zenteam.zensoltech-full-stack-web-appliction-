@@ -86,6 +86,11 @@ class User extends Authenticatable
         return $this->hasMany(LeaveRequest::class);
     }
 
+    public function monthlySalaries()
+    {
+        return $this->hasMany(MonthlySalary::class);
+    }
+
     public function jobApplications()
     {
         return $this->hasMany(JobApplication::class, 'candidate_id');

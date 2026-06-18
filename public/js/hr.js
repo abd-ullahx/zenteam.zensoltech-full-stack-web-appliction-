@@ -270,11 +270,12 @@ function initHRCharts() {
 // Initialize Job Postings Manager when on job postings page
 document.addEventListener('DOMContentLoaded', function() {
     if (document.getElementById('jobPostingsPage')) {
-        window.jobPostingsManager = new JobPostingsManager();
+        window.jobPostingsManager = new window.JobPostingsManager();
     }
 });
 
-class JobPostingsManager {
+if (typeof window.JobPostingsManager === 'undefined') {
+    window.JobPostingsManager = class JobPostingsManager {
     constructor() {
         this.csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
         this.init();
@@ -899,6 +900,7 @@ class JobPostingsManager {
             setTimeout(() => toast.remove(), 3000);
         }
     }
+};
 }
 
 /* ============================================
@@ -907,7 +909,8 @@ class JobPostingsManager {
  * Manages candidate modal interactions and status updates
  * for the HR applications page.
  */
-class CandidateManager {
+if (typeof window.CandidateManager === 'undefined') {
+    window.CandidateManager = class CandidateManager {
     /**
      * Initialize CandidateManager
      * @param {Array} applicationsData - Array of candidate application objects
@@ -1277,12 +1280,13 @@ class CandidateManager {
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 3000);
     }
+};
 }
 
 // Initialize CandidateManager when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
     // Only initialize if on applications page
     if (document.getElementById('candidateModalBody') || document.querySelector('.applications-table')) {
-        window.candidateManager = new CandidateManager();
+        window.candidateManager = new window.CandidateManager();
     }
 });

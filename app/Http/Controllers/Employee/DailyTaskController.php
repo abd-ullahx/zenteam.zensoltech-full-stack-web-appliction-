@@ -48,11 +48,16 @@ class DailyTaskController extends Controller
             return redirect()->back()->with('error', 'You have already submitted a daily task for today.');
         }
 
-        // Find manager based on project
+        // Find manager based on the employee's project membership
         $manager_id = null;
-        $project = $user->projects()->first();
+        $project = $user->projects()->wherePivot('role', 'team_member')->first();
+        if (!$project) {
+            $project = $user->projects()->first();
+        }
+
         if ($project) {
-            $manager_id = $project->created_by;
+            $projectManager = $project->teamMembers()->wherePivot('role', 'manager')->first();
+            $manager_id = $projectManager ? $projectManager->id : $project->created_by;
         }
 
         $task = DailyTask::create([

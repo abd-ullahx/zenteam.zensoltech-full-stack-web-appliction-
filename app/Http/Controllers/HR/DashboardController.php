@@ -815,6 +815,11 @@ class DashboardController extends Controller
             ->get();
             
         $departments = \App\Models\Department::pluck('department_name')->toArray();
+
+        // Pre-load all company holidays that overlap the selected period
+        $companyHolidays = \App\Models\Holiday::where('start_date', '<=', $endOfPeriod)
+            ->where('end_date', '>=', $startOfMonth)
+            ->get();
         
         // Generate daily records for each user
         $allRecords = collect();
@@ -823,15 +828,23 @@ class DashboardController extends Controller
         for ($date = $endOfPeriod->copy(); $date->gte($startOfMonth); $date->subDay()) {
             $dateStr = $date->format('Y-m-d');
             $dayName = $date->format('l');
-            $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
-            
+
+            // Only Sunday is the weekly off day
+            $isWeekend = ($dayName === 'Sunday');
+
+            // Check if this date is a company holiday posted by HR
+            $isHoliday = $companyHolidays->first(function ($holiday) use ($date) {
+                return $holiday->start_date->startOfDay() <= $date->copy()->startOfDay()
+                    && $holiday->end_date->startOfDay() >= $date->copy()->startOfDay();
+            }) !== null;
+
             foreach ($users as $user) {
                 $key = $user->id . '_' . $dateStr;
                 $dayAttendances = $attendances->get($key);
                 $attendance = $dayAttendances ? $dayAttendances->sortByDesc('created_at')->first() : null;
-                
-                // Skip weekend if there is no check-in
-                if ($isWeekend && (!$attendance || !$attendance->check_in)) {
+
+                // Skip Sunday or company holiday if no check-in — employee is not marked absent
+                if (($isWeekend || $isHoliday) && (!$attendance || !$attendance->check_in)) {
                     continue;
                 }
                 
@@ -943,15 +956,23 @@ class DashboardController extends Controller
         for ($date = $endOfPeriod->copy(); $date->gte($startOfMonth); $date->subDay()) {
             $dateStr = $date->format('Y-m-d');
             $dayName = $date->format('l');
-            $isWeekend = in_array($dayName, ['Saturday', 'Sunday']);
-            
+
+            // Only Sunday is the weekly off day
+            $isWeekend = ($dayName === 'Sunday');
+
+            // Check if this date is a company holiday posted by HR
+            $isHoliday = $companyHolidays->first(function ($holiday) use ($date) {
+                return $holiday->start_date->startOfDay() <= $date->copy()->startOfDay()
+                    && $holiday->end_date->startOfDay() >= $date->copy()->startOfDay();
+            }) !== null;
+
             // Check if there is an attendance record
             $attendance = $myAttendances->first(function($a) use ($dateStr) {
                 return $a->date->format('Y-m-d') === $dateStr;
             });
-            
-            // Skip weekend if there is no check-in
-            if ($isWeekend && (!$attendance || !$attendance->check_in)) {
+
+            // Skip Sunday or company holiday if no check-in — not marked absent
+            if (($isWeekend || $isHoliday) && (!$attendance || !$attendance->check_in)) {
                 continue;
             }
             

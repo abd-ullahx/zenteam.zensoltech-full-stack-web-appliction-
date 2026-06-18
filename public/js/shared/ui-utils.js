@@ -3,7 +3,8 @@
  * Toast notifications, error handling, and common UI functions
  */
 
-class UIManager {
+if (typeof window.UIManager === 'undefined') {
+    window.UIManager = class UIManager {
     constructor() {
         this.toastContainer = null;
         this.initToastContainer();
@@ -245,15 +246,16 @@ class UIManager {
             modal.remove();
         });
     }
-}
+    };
+    
+    // Create global instance
+    window.uiManager = new window.UIManager();
 
-// Create global instance
-window.uiManager = new UIManager();
+    // Create alias for easier access
+    window.uiUtils = window.uiManager;
 
-// Create alias for easier access
-window.uiUtils = window.uiManager;
-
-// Export for module usage if needed
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = UIManager;
+    // Export for module usage if needed
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = window.UIManager;
+    }
 }

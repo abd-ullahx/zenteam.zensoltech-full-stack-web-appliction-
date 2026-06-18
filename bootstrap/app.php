@@ -113,7 +113,9 @@ return Application::configure(basePath: dirname(__DIR__))
             ], 429);
         });
         
-        // Handle all other exceptions
+         // Handle all other exceptions
+         /*
+
         $exceptions->render(function (\Throwable $e, Request $request) {
             // Do not override Laravel's built-in Validation and HTTP exceptions
             if ($e instanceof \Illuminate\Validation\ValidationException ||
@@ -139,5 +141,5 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             
             return response()->view('errors.500', [], 500);
-        });
+        });*/
     })->create();

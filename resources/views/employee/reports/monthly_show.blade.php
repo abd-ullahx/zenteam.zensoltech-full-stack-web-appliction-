@@ -84,6 +84,21 @@
         <i class="fa fa-arrow-left me-1"></i> All Reports
     </a>
 
+    <!-- Alerts -->
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+            <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>{{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     {{-- Hero --}}
     <div class="report-hero d-flex align-items-center gap-4">
         <div>
@@ -179,7 +194,7 @@
 
     {{-- Reviewer Comments --}}
     @if($report->feedback)
-    <div class="card border-0 shadow-sm rounded-4">
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-4">
             <h6 class="fw-bold text-uppercase text-muted small mb-3">
                 <i class="fa fa-message me-2"></i> Reviewer Comments
@@ -192,6 +207,60 @@
             </div>
         </div>
     </div>
+    @endif
+
+    {{-- Complaint & Resolution Section --}}
+    @if($report->complaint)
+        <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-4 border-danger">
+            <div class="card-body p-4">
+                <h6 class="fw-bold text-uppercase text-danger small mb-3">
+                    <i class="fa fa-exclamation-circle me-2"></i> Your Complaint / Dispute
+                </h6>
+                <div class="p-3 bg-light rounded-3 mb-3" style="color: #334155;">
+                    {{ $report->complaint }}
+                    <div class="text-muted small mt-2">Filed on: {{ \Carbon\Carbon::parse($report->complained_at)->format('d M Y, h:i A') }}</div>
+                </div>
+
+                @if($report->hr_response)
+                    <hr>
+                    <h6 class="fw-bold text-uppercase text-success small mb-3 mt-3">
+                        <i class="fa fa-reply me-2"></i> HR Resolution & Response
+                    </h6>
+                    <div class="p-3 bg-success bg-opacity-10 rounded-3 border-start border-4 border-success small" style="color: #0f5132; border-color: #badbcc !important;">
+                        {{ $report->hr_response }}
+                        <div class="text-muted small mt-2">Responded on: {{ \Carbon\Carbon::parse($report->hr_responded_at)->format('d M Y, h:i A') }}</div>
+                    </div>
+                @else
+                    <div class="text-muted small mt-3"><i class="fa fa-spinner fa-spin me-2"></i> Under review by HR. Awaiting response...</div>
+                @endif
+            </div>
+        </div>
+    @else
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4">
+                <h6 class="fw-bold text-dark small mb-2">
+                    Unhappy with this Evaluation?
+                </h6>
+                <p class="text-secondary small mb-3">If you believe there has been an error or you wish to dispute the marks or feedback given by your manager, you can file a complaint/dispute which will be reviewed directly by HR.</p>
+                
+                <button class="btn btn-outline-danger btn-sm rounded-pill px-4 fw-bold shadow-sm" type="button" data-bs-toggle="collapse" data-bs-target="#complaintFormCollapse" aria-expanded="false" aria-controls="complaintFormCollapse">
+                    <i class="fas fa-file-invoice me-2"></i>File a Complaint
+                </button>
+
+                <div class="collapse mt-3" id="complaintFormCollapse">
+                    <form action="{{ route('employee.reports.monthly.complain', $report->id) }}" method="POST" class="border rounded-3 p-3 bg-light">
+                        @csrf
+                        <div class="mb-3">
+                            <label for="complaint" class="form-label fw-bold text-dark small">Provide your reasons and detailed explanation <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="complaint" id="complaint" rows="4" placeholder="Explain why you are filing a complaint..." required maxlength="1000"></textarea>
+                        </div>
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-danger btn-sm rounded-pill px-4 fw-bold shadow-sm">Submit Complaint to HR</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     @endif
 
 </div>
